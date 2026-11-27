@@ -63,7 +63,12 @@ This preserves the original job ID, URL, score and first-seen feed provenance
 job eligible even if its discovery score was low; it does not rewrite that
 score. An identical submission is safe to replay. A different review cannot
 replace a submitted or claimed script. Use `--seed` without `--lead` for
-standalone ideas. Leads inserted before this change may lack feed/date metadata.
+standalone ideas. Standalone submissions do not fetch feeds or score the
+backlog, even without `--offline`. The result lists each submitted job ID,
+current status and queue eligibility. An identical pending seed from an older
+worker is safe to resubmit, and an identical completed seed is not requeued.
+Use a versioned source ID if you intentionally want a distinct new script.
+Leads inserted before the provenance change may lack feed/date metadata.
 
 Financial disclaimers and rights notes are enforced where configured. The shared
 motifs are illustrations, never evidence of a real app screen or chart.

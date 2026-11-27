@@ -128,15 +128,20 @@ def score_batch(state,cfg,items):
     return {x["index"]:x["score"] for x in result["scores"]}
 
 
-def research(state,cfg,files,network,paid):
-    cid = cfg["channel_id"]
-    inserted = 0
-    for path in files:
-        seed = read(path)
+def submit_seeds(state, cfg, paths):
+    seeds = [read(path) for path in paths]
+    for seed in seeds:
         reviewed_script(seed,cfg)
-        inserted += state.discover(cid,"editorial:"+seed["source_id"],seed["script"]["title"],
-                                   {"origin":"reviewed_editorial","production_ready":True,"seed":seed})
-    inserted += collect(state,cfg) if network else 0
+    score=cfg["scoring"]
+    results=[state.submit_reviewed(cfg["channel_id"],seed,score["editorial_priority"],score["minimum_score"])
+             for seed in seeds]
+    return {"channel_id":cfg["channel_id"],"discovered":sum(r["inserted"] for r in results),
+            "scored":sum(r["scored_now"] for r in results),"llm_batches":0,"submissions":results}
+
+
+def research(state,cfg,network,paid):
+    cid = cfg["channel_id"]
+    inserted = collect(state,cfg) if network else 0
     score_cfg = cfg["scoring"]
     token, rows = state.claim_discovered(cid,score_cfg["batch_limit"])
     error=None
@@ -174,13 +179,15 @@ def main():
     p.add_argument("--seed",type=Path,action="append",default=[])
     p.add_argument("--lead",help="Attach exactly one reviewed --seed to this scored RSS job ID")
     p.add_argument("--list-leads",action="store_true",help="List unreviewed scored leads in a channel")
-    p.add_argument("--offline",action="store_true",help="Skip RSS; read reviewed local seeds only")
+    p.add_argument("--offline",action="store_true",help="Skip RSS; score only the pending discovery backlog")
     p.add_argument("--paid-scoring",action="store_true",help="Allow one reserved scoring call per channel per run")
     a = p.parse_args()
     if (a.seed or a.lead or a.list_leads) and a.channel == "all":
         p.error("Seed and lead operations require a selected channel")
     if a.lead and (len(a.seed)!=1 or a.list_leads or a.paid_scoring):
         p.error("--lead requires exactly one --seed, without listing or paid scoring")
+    if a.seed and a.paid_scoring:
+        p.error("Reviewed seed submission does not use paid scoring")
     if a.list_leads and (a.seed or a.paid_scoring):
         p.error("--list-leads cannot be combined with seed submission or paid scoring")
     cfgs = channel_configs(ROOT,a.channel)
@@ -192,8 +199,10 @@ def main():
             seed=read(a.seed[0])
             reviewed_script(seed,cfgs[0])
             result={"job_id":a.lead,"attached":state.attach_review(a.channel,a.lead,seed)}
+        elif a.seed:
+            result=[submit_seeds(state,cfgs[0],a.seed)]
         else:
-            result=[research(state,cfg,a.seed,not a.offline,a.paid_scoring) for cfg in cfgs]
+            result=[research(state,cfg,not a.offline,a.paid_scoring) for cfg in cfgs]
         print(json.dumps(result,ensure_ascii=False))
     finally:
         state.close()

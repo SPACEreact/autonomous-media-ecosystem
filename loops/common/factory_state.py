@@ -83,6 +83,35 @@ class State:
           (key, channel_id, key, title, encode(payload)))
         return result.rowcount == 1
 
+    def submit_reviewed(self, channel_id, seed, score, minimum_score):
+        """Admit one explicitly reviewed seed without consuming a feed batch."""
+        job_id = digest([channel_id, "editorial:" + seed["source_id"]])
+        fresh_payload = {"origin": "reviewed_editorial", "seed": seed, "score": score,
+                         "score_method": "reviewed", "production_ready": score >= minimum_score}
+        with self.write():
+            row = self.db.execute(f"""SELECT status,payload_json,
+                (lease_until IS NOT NULL AND lease_until >= {NOW}) AS actively_leased
+                FROM jobs WHERE source_hash=?""", (job_id,)).fetchone()
+            if row is None:
+                self.db.execute(f"""INSERT INTO jobs
+                    (id,channel_id,source_hash,title,status,payload_json,updated_at)
+                    VALUES (?,?,?,?,'SCORED',?,{NOW})""",
+                    (job_id,channel_id,job_id,seed["script"]["title"],encode(fresh_payload)))
+                status,payload,inserted,scored,leased = "SCORED",fresh_payload,True,True,False
+            else:
+                status,payload,leased = row["status"],json.loads(row["payload_json"]),row["actively_leased"]
+                if payload.get("origin") != "reviewed_editorial" or payload.get("seed") != seed:
+                    raise ValueError("A different reviewed seed already has this source_id; use a new explicit version")
+                inserted,scored = False,False
+                if status == "DISCOVERED" and not leased:
+                    payload.update(fresh_payload)
+                    self.db.execute(f"""UPDATE jobs SET status='SCORED',payload_json=?,error_log=NULL,
+                        lease_token=NULL,lease_until=NULL,updated_at={NOW} WHERE id=?""",
+                        (encode(payload),job_id))
+                    status,scored = "SCORED",True
+        return {"job_id":job_id,"status":status,"inserted":inserted,"scored_now":scored,
+                "eligible":status=="SCORED" and bool(payload.get("production_ready")) and not leased}
+
     def claim_discovered(self, channel_id, limit):
         token = uuid.uuid4().hex
         with self.write():

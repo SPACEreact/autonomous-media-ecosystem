@@ -42,6 +42,9 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(self.seed("work-and-outcome")["discovered"],1)
         self.assertEqual(self.seed("work-and-outcome")["discovered"],0)
         original=self.production()
+        replay=self.seed("work-and-outcome")["submissions"][0]
+        self.assertEqual((replay["job_id"],replay["status"],replay["eligible"]),
+                         (original["job_id"],"QA_PASSED",False))
         self.seed("action-not-inaction")
         hit=self.production()
         self.assertEqual((original["recipe_lookup"],original["attempts"]),("MISS",2))
@@ -156,6 +159,41 @@ class FactoryTests(unittest.TestCase):
         self.assertNotEqual(failure.returncode,0)
         current=state.db.execute("SELECT payload_json,lease_token FROM jobs WHERE id=?",(job["id"],)).fetchone()
         self.assertEqual((current["payload_json"],current["lease_token"]),(job["payload_json"],job["lease_token"]))
+
+    def test_standalone_submission_bypasses_feed_batch_and_recovers_legacy_seed(self):
+        finance="04_finance_wealth"
+        path=ROOT/"channels"/finance/"factory_examples"/"bank-account-safety.json"
+        seed=read(path)
+        state=State(self.db)
+        self.addCleanup(state.close)
+        for i in range(12):
+            self.assertTrue(state.discover(finance,f"https://example.org/{i}",f"Lead {i}",
+                                           {"origin":"rss","production_ready":False}))
+        # Default online CLI syntax still never fetches or processes feeds for a reviewed submission.
+        result=self.run_command("run_research.py","--channel",finance,"--seed",str(path))[0]
+        review=result["submissions"][0]
+        self.assertTrue(review["eligible"])
+        self.assertEqual(review["status"],"SCORED")
+        self.assertEqual(state.db.execute("SELECT count(*) FROM jobs WHERE status='DISCOVERED'").fetchone()[0],12)
+        claimed=state.claim(finance)
+        self.assertEqual(claimed["id"],review["job_id"])
+        # A second document with the same identity cannot change an existing job.
+        changed=self.folder/"changed.json"
+        seed["script"]["title"]="Different script title"
+        changed.write_text(json.dumps(seed),encoding="utf-8")
+        rejected=subprocess.run([sys.executable,str(ROOT/"run_research.py"),"--db",str(self.db),
+                                 "--channel",finance,"--seed",str(changed)],
+                                capture_output=True,encoding="utf-8",timeout=15)
+        self.assertNotEqual(rejected.returncode,0)
+        self.assertIn("different reviewed seed",rejected.stderr)
+
+        seed["source_id"]+=":legacy"
+        self.assertTrue(state.discover(finance,"editorial:"+seed["source_id"],seed["script"]["title"],
+                                      {"origin":"reviewed_editorial","seed":seed,"production_ready":True}))
+        old_id=state.db.execute("SELECT id FROM jobs WHERE title=?",(seed["script"]["title"],)).fetchone()[0]
+        changed.write_text(json.dumps(seed),encoding="utf-8")
+        submission=self.run_command("run_research.py","--channel",finance,"--offline","--seed",str(changed))[0]["submissions"][0]
+        self.assertEqual((submission["job_id"],submission["inserted"],submission["eligible"]),(old_id,False,True))
 
     def test_strict_configs_and_feed_metadata(self):
         configs=channel_configs(ROOT,"all")
