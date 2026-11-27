@@ -25,7 +25,7 @@ Ref 01 is Clouded Studio's [Unstrung Machine](https://cloudedstudio.com/press-ki
 
 ## Recommended order
 
-1. **Papercraft finance comparison:** one small shot, two treatments, identical numbers. It tests whether style improves comprehension.
+1. **Papercraft finance comparison:** a local [payslip proof](../../channels/04_finance_wealth/films/paper_payslip/README.md) is now available: one small shot, two treatments, identical numbers. Viewer testing and recipe approval are pending.
 2. **One PixelFX accent:** a clearly useful reusable input with a narrow scope.
 3. **True sprite stacking for a Story reveal:** move up only when a shot actually needs camera movement around a volume.
 4. Keep wrappers and indicators of source, commit/release, license, settings and pixel checks. Use one proven technique per shot before considering a new dependency.

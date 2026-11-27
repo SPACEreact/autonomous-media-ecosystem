@@ -203,7 +203,6 @@ def run_pipeline(
     brief = load_json(brief_path)
     work_dir = (out_dir / channel_id / brief["brief_id"]) if out_dir else (cdir / "productions" / brief["brief_id"])
     work_dir.mkdir(parents=True, exist_ok=True)
-    (work_dir / "renders").mkdir(parents=True, exist_ok=True)
 
     resolved_preset = _resolve_style_preset(channel_id, style_preset)
     style_contract = load_studio_visual_style(repo_root, channel_id)
@@ -217,6 +216,32 @@ def run_pipeline(
     vo_txt_path = work_dir / "vo_narration.txt"
     vo_txt_path.write_text(" ".join(s["narration"] for s in script_pkg["scenes"]), encoding="utf-8")
 
+    # Audit the source brief and script before dispatch; some engines encode
+    # immediately rather than returning commands for the later execution loop.
+    qa_audit = audit_production_package(repo_root, channel_id, brief, script_pkg["script_markdown"])
+    qa_path = work_dir / "qa_audit.json"
+    save_json(qa_path, qa_audit)
+    mode = "live" if live else "local_render" if render_local else "dry_run"
+    metric = {"channel_id": channel_id, "brief_id": brief["brief_id"], "render_engine": render_engine, "mode": mode}
+    if not qa_audit["passed"] and (live or render_local):
+        log_metric(repo_root, "production_pipeline", "run_pipeline", "blocked", metric)
+        # Do not present plans or outputs from an older run as current.
+        return {
+            "work_dir": str(work_dir),
+            "render_engine": render_engine,
+            "engine_artifacts": {},
+            "script_path": str(script_md_path),
+            "storyboard_path": None,
+            "project_path": None,
+            "execution_plan_path": None,
+            "qa_audit_path": str(qa_path),
+            "learned_knowledge_count": 0,
+            "vision_preset_matches": 0,
+            "qa_passed": False,
+        }
+
+    # Pure dry runs still produce planning artifacts, even when QA rejects.
+    (work_dir / "renders").mkdir(parents=True, exist_ok=True)
     # Stage 2: Channel-Specific Visual Render Engine Dispatch
     if render_engine == "sprite_anchor_hybrid":
         engine_out = build_anchor_plan(repo_root, manifest, brief, script_pkg["scenes"], work_dir)
@@ -262,7 +287,7 @@ def run_pipeline(
 
     # Stage 3: Combine visual + audio commands and write resumable project.json shot cache
     steps = [*engine_out["commands"], *_build_audio_commands(manifest, work_dir)]
-    save_json(work_dir / "execution_plan.json", {"mode": "live" if live else "dry_run", "render_engine": render_engine, "commands": [s["cmd"] for s in steps]})
+    save_json(work_dir / "execution_plan.json", {"mode": mode, "render_engine": render_engine, "commands": [s["cmd"] for s in steps]})
 
     shot_records: list[dict[str, Any]] = []
     for step in steps:
@@ -290,17 +315,12 @@ def run_pipeline(
     project_path = work_dir / "project.json"
     save_json(project_path, project_manifest)
 
-    # Stage 4: Mandatory QA & Compliance Gate
-    qa_audit = audit_production_package(repo_root, channel_id, brief, script_pkg["script_markdown"])
-    qa_path = work_dir / "qa_audit.json"
-    save_json(qa_path, qa_audit)
-
     log_metric(
         repo_root,
         "production_pipeline",
         "run_pipeline",
         "passed" if qa_audit["passed"] else "blocked",
-        {"channel_id": channel_id, "brief_id": brief["brief_id"], "render_engine": render_engine, "mode": "live" if live else "dry_run"},
+        metric,
     )
     return {
         "work_dir": str(work_dir),
@@ -364,4 +384,5 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
