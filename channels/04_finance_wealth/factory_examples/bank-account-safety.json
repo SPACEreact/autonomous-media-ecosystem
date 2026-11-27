@@ -1,0 +1,38 @@
+{
+  "channel_id": "04_finance_wealth",
+  "source_id": "rbi:press:64062:money-mule-awareness-v1",
+  "visual_goal_tag": "plain_language_fraud_awareness",
+  "rights_note": "Original narration and abstract bars, no copied bank interface, actual messages, photographs, or logos.",
+  "script": {
+    "title": "Don't lend out your bank account",
+    "scenes": [
+      {
+        "duration_sec": 7,
+        "narration": "Someone offers you a fee to move money through your bank account? Say no.",
+        "evidence": {
+          "url": "https://rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf",
+          "locator": "BE(A)WARE, item 14: Money mules; warning and precautions",
+          "reviewed_narration": "Someone offers you a fee to move money through your bank account? Say no."
+        }
+      },
+      {
+        "duration_sec": 9,
+        "narration": "The Reserve Bank of India warns: Don't let anyone use your account to receive or forward money.",
+        "evidence": {
+          "url": "https://rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf",
+          "locator": "BE(A)WARE, item 14: Money mules; precautions",
+          "reviewed_narration": "The Reserve Bank of India warns: Don't let anyone use your account to receive or forward money."
+        }
+      },
+      {
+        "duration_sec": 5,
+        "narration": "Educational content only, not financial advice.",
+        "evidence": {
+          "url": "https://rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf",
+          "locator": "BE(A)WARE, purpose: public awareness of financial fraud; disclaimer is publisher wording",
+          "reviewed_narration": "Educational content only, not financial advice."
+        }
+      }
+    ]
+  }
+}

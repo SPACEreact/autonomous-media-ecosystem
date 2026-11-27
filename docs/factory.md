@@ -92,6 +92,28 @@ that recipe directly, with QA still on. Verify both outputs at the reported path
 python -m unittest discover -s tests -p test_shared_factory.py -v
 ```
 
+## Finance: rehearse the same-job feed handoff
+
+The internal bank-account safety example shows the path from an RBI lead
+to a local MP4, not a finished channel episode. Its timely discovery reference
+was RBI release [2026-2027/1584](https://www.rbi.org.in/SCRIPTS/BS_PressReleaseDisplay.aspx?prid=64062).
+The short uses the RBI's evergreen BE(A)WARE advice (item 14), not the new
+rule's effective date, and includes the configured educational disclaimer.
+
+```sh
+CH=04_finance_wealth
+DB=finance-example.sqlite
+python run_research.py --channel "$CH" --db "$DB"
+python run_research.py --channel "$CH" --db "$DB" --list-leads
+# Only select the listed RBI item whose URL ends in prid=64062.
+python run_research.py --channel "$CH" --db "$DB" --lead JOB_ID --seed "channels/$CH/factory_examples/bank-account-safety.json"
+python run_production.py --channel "$CH" --db "$DB" --limit 1
+```
+
+The feed is rolling. If this release is no longer listed in a fresh database,
+use the seed without `--lead` to rehearse only local production. Do not
+attach the script to an unrelated live item.
+
 ## State, cache and worker deployment
 
 - Jobs advance from discovery to scoring, script, assets, render, QA, and
