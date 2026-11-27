@@ -24,9 +24,11 @@ Three.js, paid media generation, or publishing APIs.
 python run_research.py --channel all
 ```
 
-Only RSS metadata gets fetched. Apple Newsroom is the current automatic
-source; the other channels have editorial catalogs and need reviewed local
-seeds until you configure a reliable feed. RSS/Atom parsing is capped and
+The worker uses feed metadata, not full articles. Rhea discovers Apple
+Newsroom items and Vikram discovers RBI press releases. RBI headlines are
+leads, not personal financial guidance. Use the regulator's underlying
+notice and check its scope before writing. Storytelling and Bhakti use
+reviewed local seeds until reliable live feeds are configured. RSS/Atom parsing is capped and
 canonical links dedupe per channel. The default is free deterministic
 scoring. With `--paid-scoring` the worker optionally makes one real OpenAI
 Chat Completions request per nonempty RSS batch per channel. Set

@@ -6,6 +6,14 @@
     {
       "kind": "editorial",
       "url": "https://www.investor.gov/"
+    },
+    {
+      "kind": "rss",
+      "url": "https://rbi.org.in/pressreleases_rss.xml"
+    },
+    {
+      "kind": "editorial",
+      "url": "https://investor.sebi.gov.in/spot-any-scam.html"
     }
   ],
   "scoring": {
@@ -13,7 +21,18 @@
       "budget",
       "saving",
       "fee",
-      "interest"
+      "interest",
+      "deposit",
+      "deposits",
+      "borrower",
+      "payment",
+      "payments",
+      "mule",
+      "fraud",
+      "frauds",
+      "scam",
+      "impersonation",
+      "repayment"
     ],
     "match_weight": 18,
     "editorial_priority": 85,
