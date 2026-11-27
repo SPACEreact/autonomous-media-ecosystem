@@ -1,0 +1,403 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-11-27T11:30:00+05:30",
+  "sources": [
+    {
+      "id": "stickman-video-director",
+      "name": "Stickman Video Director",
+      "repo_url": "https://github.com/kaomei/stickman-video-director",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "stickman-animation",
+        "faceless-explainers",
+        "director-mode-storyboard",
+        "3-beat-clip-pacing",
+        "visual-continuity-locks",
+        "resumable-shot-caching",
+        "character-sheet-3view"
+      ],
+      "best_fit_channels": [
+        "01_tech_lifestyle_news",
+        "04_finance_wealth",
+        "02_ai_storytelling"
+      ],
+      "install_hint": "Local patterns adapted in .agents/skills/stickman-explainer-director/SKILL.md; optional upstream clone for style templates."
+    },
+    {
+      "id": "excalidraw",
+      "name": "Excalidraw Concept Sketchboard",
+      "repo_url": "https://github.com/excalidraw/excalidraw",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "concept-sketching",
+        "hand-drawn-diagrams",
+        "architecture-whiteboard",
+        "explainer-storyboards"
+      ],
+      "best_fit_channels": [
+        "01_tech_lifestyle_news",
+        "04_finance_wealth"
+      ],
+      "install_hint": "Use for whiteboard diagram keyframes before Nano Banana 2.1 / Omni 1.2 Flash animation."
+    },
+    {
+      "id": "rough-js",
+      "name": "Rough.js Hand-Drawn Graphics",
+      "repo_url": "https://github.com/rough-stuff/rough",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "sketch-style-rendering",
+        "hand-drawn-charts",
+        "whiteboard-motion-graphics"
+      ],
+      "best_fit_channels": [
+        "04_finance_wealth",
+        "01_tech_lifestyle_news"
+      ],
+      "install_hint": "Use via SVG/Canvas HTML templates rendered locally for crisp whiteboard finance/tech data visuals."
+    },
+    {
+      "id": "ui-ux-pro-max-skill",
+      "name": "UI/UX Pro Max Design System Skill",
+      "repo_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "industry-palettes",
+        "font-pairings",
+        "anti-slop-design-system",
+        "saas-fintech-ui-direction"
+      ],
+      "best_fit_channels": [
+        "01_tech_lifestyle_news",
+        "04_finance_wealth",
+        "clients"
+      ],
+      "install_hint": "npx skills i nextlevelbuilder/ui-ux-pro-max-skill (adapted rules in .agents/skills/anti-slop-visual-direction/SKILL.md)."
+    },
+    {
+      "id": "taste-skill",
+      "name": "Taste Skill (Anti-Slop Art Direction)",
+      "repo_url": "https://github.com/Leonxlnx/taste-skill",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "art-direction",
+        "anti-generic-layout",
+        "contrast-typography-discipline",
+        "b2b-brand-polish"
+      ],
+      "best_fit_channels": [
+        "01_tech_lifestyle_news",
+        "04_finance_wealth",
+        "clients"
+      ],
+      "install_hint": "npx skills add https://github.com/Leonxlnx/taste-skill --skill design-taste-frontend"
+    },
+    {
+      "id": "magicui",
+      "name": "Magic UI Animated Components",
+      "repo_url": "https://github.com/magicuidesign/magicui",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "animated-ui-components",
+        "saas-product-demos",
+        "kinetic-ui-overlays"
+      ],
+      "best_fit_channels": [
+        "01_tech_lifestyle_news",
+        "clients"
+      ],
+      "install_hint": "Copy-paste animated UI components for B2B SaaS and consumer tech ad mockups."
+    },
+    {
+      "id": "huashu-motion",
+      "name": "Huashu Motion (Launch Film & Music)",
+      "repo_url": "https://github.com/alchaincyf/huashu-motion",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "commercial-launch-films",
+        "procedural-motion-pacing",
+        "custom-music-scoring",
+        "frame-level-revision-loops"
+      ],
+      "best_fit_channels": [
+        "01_tech_lifestyle_news",
+        "clients"
+      ],
+      "install_hint": "Adapted in .agents/skills/anti-slop-visual-direction/SKILL.md for B2B client launch films."
+    },
+    {
+      "id": "anatomy-mechanical-diagrams",
+      "name": "Anatomy Mechanical Diagram Animator",
+      "repo_url": "https://github.com/wheresryan22/anatomy",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "mechanical-diagrams",
+        "isometric-machines",
+        "svg-webgl-animation",
+        "technical-explainers"
+      ],
+      "best_fit_channels": [
+        "01_tech_lifestyle_news",
+        "04_finance_wealth",
+        "clients"
+      ],
+      "install_hint": "npx skills add wheresryan22/anatomy (patterns adapted in .agents/skills/anatomy-mechanical-animator/SKILL.md)"
+    },
+    {
+      "id": "tohd-local-upscaler",
+      "name": "ToHD Local WebGPU Video Upscaler",
+      "repo_url": "https://tohd.video",
+      "license": "free_local_webgpu",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": [
+        "local-ai-upscaling",
+        "video-super-resolution",
+        "720p-to-hd-mastering",
+        "zero-watermark"
+      ],
+      "best_fit_channels": [
+        "02_ai_storytelling",
+        "03_bhakti_spiritual",
+        "01_tech_lifestyle_news"
+      ],
+      "install_hint": "Run locally in WebGPU browser at https://tohd.video (Real-ESRGAN, no cloud upload, no watermark)"
+    },
+    {
+      "id": "line-art-animation",
+      "name": "Line-Art Ink Character Animation",
+      "repo_url": "https://github.com/JDhruv14/line-art-animation",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["line-art-characters", "svg-ink-animation", "day-night-cycles"],
+      "best_fit_channels": ["02_ai_storytelling", "01_tech_lifestyle_news"],
+      "install_hint": "Installed in .agents/skills/line-art-animation and runtime/motion_kit/vendor/line-art-animation"
+    },
+    {
+      "id": "sakuga-vfx",
+      "name": "Sakuga VFX Anime Bursts & Smoke",
+      "repo_url": "https://github.com/finktheartist/sakuga-vfx",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["sakuga-vfx", "anime-impact-bursts", "manga-sfx", "smoke-splashes"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "02_ai_storytelling", "03_bhakti_spiritual"],
+      "install_hint": "Installed in .agents/skills/sakuga-vfx and runtime/motion_kit/vendor/sakuga-vfx"
+    },
+    {
+      "id": "pixelfx",
+      "name": "PixelFX Procedural Particle Effects (244)",
+      "repo_url": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["procedural-particles", "pixel-vfx", "fire-weather-embers"],
+      "best_fit_channels": ["02_ai_storytelling"],
+      "install_hint": "Installed in .agents/skills/pixelfx and runtime/motion_kit/vendor/pixelfx"
+    },
+    {
+      "id": "motionmaxxing",
+      "name": "MotionMaxxing Film Craft & Pacing",
+      "repo_url": "https://github.com/Tejashmakwana/motionmaxxing",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["motion-craft", "typography-pacing", "film-composition"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "02_ai_storytelling", "04_finance_wealth", "clients"],
+      "install_hint": "Installed in .agents/skills/motionmaxxing"
+    },
+    {
+      "id": "reanimate",
+      "name": "Reanimate Frame-by-Frame Reverse Engineering",
+      "repo_url": "https://github.com/NiazMorshed2007/reanimate",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["animation-reverse-engineering", "frame-timing-extraction", "motion-cloning"],
+      "best_fit_channels": ["02_ai_storytelling", "01_tech_lifestyle_news"],
+      "install_hint": "Installed in .agents/skills/reanimate"
+    },
+    {
+      "id": "hallmark",
+      "name": "Hallmark Anti-AI-Slop Design Skill",
+      "repo_url": "https://github.com/Nutlope/hallmark",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["human-made-polish", "anti-slop-themes", "visual-auditing"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "03_bhakti_spiritual", "clients"],
+      "install_hint": "Installed in .agents/skills/hallmark"
+    },
+    {
+      "id": "kubai-icons",
+      "name": "Kubai Consistent Animated Icons",
+      "repo_url": "https://github.com/kubai087/kubai-icons",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["animated-icons", "duotone-icons", "line-icons"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "04_finance_wealth", "clients"],
+      "install_hint": "Installed in .agents/skills/kubai-icons"
+    },
+    {
+      "id": "video-explainer",
+      "name": "Video Explainer 1-Minute Director",
+      "repo_url": "https://github.com/petergyang/video-explainer",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["1-min-explainers", "script-to-visual", "url-to-explainer"],
+      "best_fit_channels": ["04_finance_wealth", "01_tech_lifestyle_news"],
+      "install_hint": "Installed in .agents/skills/video-explainer"
+    },
+    {
+      "id": "idol-sdk",
+      "name": "Idol Single-Photo 3D Gaussian Splat SDK",
+      "repo_url": "https://github.com/speridlabs/idol-sdk",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["single-photo-3d", "gaussian-splats", "threejs-ply-environments"],
+      "best_fit_channels": ["03_bhakti_spiritual", "02_ai_storytelling"],
+      "install_hint": "Skill card in .agents/skills/idol-3d-splat/SKILL.md"
+    },
+    {
+      "id": "mg-styles-15",
+      "name": "MG Styles 15 Motion Design Presets",
+      "repo_url": "https://github.com/Vincentwei1021/mg-styles-15",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["15-motion-presets", "code-driven-mg", "title-openers"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "04_finance_wealth", "clients"],
+      "install_hint": "Installed in .agents/skills/mg-styles-15"
+    },
+    {
+      "id": "three-quarks",
+      "name": "Three.quarks GPU Particle System",
+      "repo_url": "https://github.com/Alchemist0823/three.quarks",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["threejs-particles", "sparks-trails-glow", "webgl-vfx"],
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual", "04_finance_wealth"],
+      "install_hint": "Installed via npm in runtime/motion_kit"
+    },
+    {
+      "id": "gsap",
+      "name": "GSAP Timeline & Motion Engine",
+      "repo_url": "https://github.com/greensock/GSAP",
+      "license": "Standard",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["paused-timeline-scrubbing", "tween-choreography", "eased-camera-rails"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "02_ai_storytelling", "03_bhakti_spiritual", "04_finance_wealth"],
+      "install_hint": "Installed via npm in runtime/motion_kit/node_modules/gsap"
+    },
+    {
+      "id": "motion-dev",
+      "name": "Motion Spring & Gesture Library",
+      "repo_url": "https://github.com/motiondivision/motion",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["spring-physics", "gesture-motion", "ui-transitions"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "04_finance_wealth", "clients"],
+      "install_hint": "Installed via npm in runtime/motion_kit/node_modules/motion"
+    },
+    {
+      "id": "theatre-js",
+      "name": "Theatre.js Keyframe Animation Editor",
+      "repo_url": "https://github.com/theatre-js/theatre",
+      "license": "Apache-2.0",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["keyframe-sequences", "threejs-camera-choreography", "timeline-sheets"],
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual", "04_finance_wealth"],
+      "install_hint": "Installed via npm in runtime/motion_kit/node_modules/@theatre/core"
+    },
+    {
+      "id": "react-three-fiber",
+      "name": "React Three Fiber Declarative 3D",
+      "repo_url": "https://github.com/pmndrs/react-three-fiber",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["declarative-threejs", "component-3d-scenes"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "04_finance_wealth", "clients"],
+      "install_hint": "Documented in .agents/skills/motion-web-stack/SKILL.md"
+    },
+    {
+      "id": "three-js",
+      "name": "Three.js WebGL 3D Core",
+      "repo_url": "https://github.com/mrdoob/three.js",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["webgl-3d", "aces-tonemapping", "postprocessing-bloom", "custom-shaders"],
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual", "04_finance_wealth"],
+      "install_hint": "Linked from C:\\godmode-25d-anime-studio\\node_modules\\three"
+    },
+    {
+      "id": "manim",
+      "name": "Manim Mathematical Animation Engine",
+      "repo_url": "https://github.com/ManimCommunity/manim",
+      "license": "MIT",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["math-animations", "equation-morphing", "finance-charts"],
+      "best_fit_channels": ["04_finance_wealth", "01_tech_lifestyle_news"],
+      "install_hint": "Documented in .agents/skills/motion-web-stack/SKILL.md"
+    },
+    {
+      "id": "impeccable",
+      "name": "Impeccable Visual Quality Critic",
+      "repo_url": "https://github.com/pbakaus/impeccable",
+      "license": "Apache-2.0",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["design-critique", "anti-ai-slop", "contrast-audit"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "02_ai_storytelling", "03_bhakti_spiritual", "04_finance_wealth"],
+      "install_hint": "Installed in .agents/skills/impeccable"
+    },
+    {
+      "id": "hyperframes",
+      "name": "Hyperframes Programmatic HTML/JS Video",
+      "repo_url": "https://github.com/heygen-com/hyperframes",
+      "license": "Apache-2.0",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["html-to-mp4", "motion-doctrine", "captions-overlay", "seam-craft"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "02_ai_storytelling", "04_finance_wealth", "clients"],
+      "install_hint": "Installed in .agents/skills/hyperframes + loops/production_pipeline/engines/arsenal_hyperframes_engine.py"
+    },
+    {
+      "id": "remotion",
+      "name": "Remotion React Video Framework",
+      "repo_url": "https://github.com/remotion-dev/remotion",
+      "license": "Remotion",
+      "cost": "free_open_source",
+      "requires_ceo_approval": false,
+      "capabilities": ["react-frame-rendering", "programmatic-video"],
+      "best_fit_channels": ["01_tech_lifestyle_news", "04_finance_wealth", "clients"],
+      "install_hint": "Documented in .agents/skills/motion-web-stack/SKILL.md"
+    }
+  ]
+}

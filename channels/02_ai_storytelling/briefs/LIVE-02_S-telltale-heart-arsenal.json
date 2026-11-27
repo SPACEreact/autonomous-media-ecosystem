@@ -1,0 +1,23 @@
+{
+  "brief_id": "LIVE-02_S-telltale-heart-arsenal",
+  "channel_id": "02_ai_storytelling",
+  "topic": "The Tell-Tale Heart — Poe's Descent into Paranoia (1843)",
+  "score_breakdown": {
+    "total_score": 94.0,
+    "retention_potential": 96.0,
+    "search_demand": 90.0,
+    "b2b_sponsor_alignment": 92.0,
+    "production_feasibility": 98.0
+  },
+  "hook": "True! Nervous — very, very dreadfully nervous I had been and am; why will you say that I am mad?",
+  "core_narrative": "Every midnight I crept to his door with a shuttered lantern, until one thin ray fell cleanly upon his pale vulture eye. Now beneath the floorboards, the beating of his hideous heart grows louder and louder.",
+  "visual_style_notes": "hyperframes_motion_arsenal: GSAP paused timeline + Rough.js gothic charcoal ink + line-art narrator silhouette + Sakuga impact bursts + PixelFX ember dust (9:16 vertical, zero purple/cyan AI slop).",
+  "b2b_cta": "Publishers & IP holders: adapt classic stories into automated vertical films with our B2B Video-Ad System — link in pinned comment.",
+  "compliance_flags": {
+    "sources": [
+      "Edgar Allan Poe — The Tell-Tale Heart (1843, Public Domain)"
+    ],
+    "public_domain_verified": true
+  },
+  "created_at": "2026-11-27T13:58:00+05:30"
+}

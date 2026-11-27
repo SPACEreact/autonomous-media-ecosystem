@@ -1,0 +1,316 @@
+{
+  "total": 23.55,
+  "words": [
+    {
+      "word": "This",
+      "start": 0.0,
+      "end": 0.35
+    },
+    {
+      "word": "sounds",
+      "start": 0.35,
+      "end": 0.7
+    },
+    {
+      "word": "completely",
+      "start": 0.7,
+      "end": 1.05
+    },
+    {
+      "word": "illegal,",
+      "start": 1.05,
+      "end": 1.4
+    },
+    {
+      "word": "but",
+      "start": 1.4,
+      "end": 1.75
+    },
+    {
+      "word": "billionaires",
+      "start": 1.75,
+      "end": 2.1
+    },
+    {
+      "word": "use",
+      "start": 2.1,
+      "end": 2.45
+    },
+    {
+      "word": "this",
+      "start": 2.45,
+      "end": 2.8
+    },
+    {
+      "word": "tax",
+      "start": 2.8,
+      "end": 3.15
+    },
+    {
+      "word": "rule",
+      "start": 3.15,
+      "end": 3.5
+    },
+    {
+      "word": "every",
+      "start": 3.5,
+      "end": 3.85
+    },
+    {
+      "word": "day,",
+      "start": 3.85,
+      "end": 4.2
+    },
+    {
+      "word": "and",
+      "start": 4.2,
+      "end": 4.55
+    },
+    {
+      "word": "it",
+      "start": 4.55,
+      "end": 4.9
+    },
+    {
+      "word": "is",
+      "start": 4.9,
+      "end": 5.4
+    },
+    {
+      "word": "100%",
+      "start": 5.4,
+      "end": 5.9
+    },
+    {
+      "word": "legal.",
+      "start": 5.9,
+      "end": 6.4
+    },
+    {
+      "word": "99",
+      "start": 7.0,
+      "end": 7.275
+    },
+    {
+      "word": "%",
+      "start": 7.275,
+      "end": 7.55
+    },
+    {
+      "word": "of",
+      "start": 7.55,
+      "end": 7.825
+    },
+    {
+      "word": "people",
+      "start": 7.825,
+      "end": 8.1
+    },
+    {
+      "word": "sell",
+      "start": 8.1,
+      "end": 8.375
+    },
+    {
+      "word": "assets",
+      "start": 8.375,
+      "end": 8.65
+    },
+    {
+      "word": "for",
+      "start": 8.65,
+      "end": 8.925
+    },
+    {
+      "word": "cash",
+      "start": 8.925,
+      "end": 9.2
+    },
+    {
+      "word": "and",
+      "start": 9.2,
+      "end": 9.475
+    },
+    {
+      "word": "pay",
+      "start": 9.475,
+      "end": 9.75
+    },
+    {
+      "word": "up",
+      "start": 9.75,
+      "end": 10.025
+    },
+    {
+      "word": "to",
+      "start": 10.025,
+      "end": 10.3
+    },
+    {
+      "word": "37",
+      "start": 10.3,
+      "end": 10.575
+    },
+    {
+      "word": "%",
+      "start": 10.575,
+      "end": 10.85
+    },
+    {
+      "word": "in",
+      "start": 10.85,
+      "end": 11.125
+    },
+    {
+      "word": "taxes.",
+      "start": 11.125,
+      "end": 11.4
+    },
+    {
+      "word": "The",
+      "start": 11.8,
+      "end": 12.175
+    },
+    {
+      "word": "wealthy",
+      "start": 12.175,
+      "end": 12.55
+    },
+    {
+      "word": "never",
+      "start": 12.55,
+      "end": 12.925
+    },
+    {
+      "word": "sell.",
+      "start": 12.925,
+      "end": 13.3
+    },
+    {
+      "word": "They",
+      "start": 13.5,
+      "end": 13.84
+    },
+    {
+      "word": "borrow",
+      "start": 13.84,
+      "end": 14.18
+    },
+    {
+      "word": "cash",
+      "start": 14.18,
+      "end": 14.52
+    },
+    {
+      "word": "against",
+      "start": 14.52,
+      "end": 14.86
+    },
+    {
+      "word": "their",
+      "start": 14.86,
+      "end": 15.2
+    },
+    {
+      "word": "portfolio",
+      "start": 15.2,
+      "end": 15.54
+    },
+    {
+      "word": "at",
+      "start": 15.54,
+      "end": 15.88
+    },
+    {
+      "word": "0",
+      "start": 15.88,
+      "end": 16.22
+    },
+    {
+      "word": "%",
+      "start": 16.22,
+      "end": 16.56
+    },
+    {
+      "word": "tax",
+      "start": 16.56,
+      "end": 16.9
+    },
+    {
+      "word": "while",
+      "start": 16.9,
+      "end": 17.24
+    },
+    {
+      "word": "their",
+      "start": 17.24,
+      "end": 17.58
+    },
+    {
+      "word": "investments",
+      "start": 17.58,
+      "end": 17.92
+    },
+    {
+      "word": "keep",
+      "start": 17.92,
+      "end": 18.26
+    },
+    {
+      "word": "compounding.",
+      "start": 18.26,
+      "end": 18.6
+    },
+    {
+      "word": "Educational",
+      "start": 19.3,
+      "end": 19.65
+    },
+    {
+      "word": "content",
+      "start": 19.65,
+      "end": 20.0
+    },
+    {
+      "word": "only,",
+      "start": 20.0,
+      "end": 20.35
+    },
+    {
+      "word": "not",
+      "start": 20.35,
+      "end": 20.7
+    },
+    {
+      "word": "personalized",
+      "start": 20.7,
+      "end": 21.05
+    },
+    {
+      "word": "financial",
+      "start": 21.05,
+      "end": 21.4
+    },
+    {
+      "word": "investment",
+      "start": 21.4,
+      "end": 21.75
+    },
+    {
+      "word": "or",
+      "start": 21.75,
+      "end": 22.1
+    },
+    {
+      "word": "tax",
+      "start": 22.1,
+      "end": 22.45
+    },
+    {
+      "word": "advice.",
+      "start": 22.45,
+      "end": 22.8
+    }
+  ],
+  "disclaimer": "Educational content only — not personalized financial, investment, or tax advice."
+}

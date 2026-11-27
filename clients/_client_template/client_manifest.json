@@ -1,0 +1,21 @@
+{
+  "client_id": "_client_template",
+  "client_name": "Template B2B Subscriber",
+  "vertical": "saas",
+  "subscription_tier": "starter",
+  "status": "template",
+  "aspect_ratio": "9:16",
+  "target_audience": "Define buyer persona and pain point",
+  "brand_tone": "Clear, credible, conversion-focused",
+  "visual_palette": {
+    "primary_hex": "#111827",
+    "accent_hex": "#2563EB",
+    "font_style": "Clean geometric sans-serif"
+  },
+  "compliance_requirements": {
+    "require_brand_claim_verification": true,
+    "require_financial_disclaimer": false
+  },
+  "cta_url": "[CLIENT_LANDING_PAGE_URL]",
+  "created_at": "2026-11-27T00:00:00Z"
+}

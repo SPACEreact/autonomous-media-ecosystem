@@ -1,0 +1,19 @@
+{
+  "channel_id": "01_tech_lifestyle_news",
+  "prospects": [
+    {
+      "company": "FocusFlow Productivity (Sample Target)",
+      "vertical": "Productivity SaaS",
+      "observed_ad_gap": "Static screen-recording ads with slow 5-second intro and no clear daily problem hook.",
+      "proposed_demo_angle": "45s 9:16 problem-solution visual demo showing 3-hour morning chaos turned into 1-tap focus block.",
+      "priority": "high"
+    },
+    {
+      "company": "VaultNote Cloud (Sample Target)",
+      "vertical": "Consumer Tech",
+      "observed_ad_gap": "Feature-list voiceover lacking visual storytelling or retention pacing.",
+      "proposed_demo_angle": "Split-screen daily commute capture-to-summary narrative with kinetic captions.",
+      "priority": "medium"
+    }
+  ]
+}

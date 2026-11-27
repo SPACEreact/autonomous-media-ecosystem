@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "rules": [
+    {
+      "rule_id": "paid_external_account",
+      "description": "Skill requires paid external SaaS account, API billing, or payment credentials outside the Google Ultra subscription.",
+      "patterns": [
+        "stripe_secret",
+        "paid_subscription",
+        "credit_card",
+        "billing_api",
+        "external_paid_key",
+        "elevenlabs_api_key",
+        "openai_api_key"
+      ]
+    },
+    {
+      "rule_id": "irreversible_publishing",
+      "description": "Skill performs irreversible external publishing, deletion, or live outreach transmission.",
+      "patterns": [
+        "youtube_publish_live",
+        "tiktok_publish_live",
+        "instagram_publish_live",
+        "send_live_email",
+        "irreversible_publish",
+        "delete_remote_video"
+      ]
+    },
+    {
+      "rule_id": "legal_financial_commitment",
+      "description": "Skill executes legal contracts, ad spend commitments, or overrides copyright safeguards.",
+      "patterns": [
+        "sign_contract",
+        "ad_spend_commit",
+        "bypass_copyright",
+        "financial_transaction",
+        "legal_commitment"
+      ]
+    }
+  ]
+}

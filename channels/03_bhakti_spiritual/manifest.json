@@ -1,0 +1,42 @@
+{
+  "channel_id": "03_bhakti_spiritual",
+  "display_name": "Aarav's Morning Temple Katha [CEO_CONFIRM_NAME]",
+  "creator_id": "creator_aarav_shastri",
+  "creator_name": "Aarav Shastri",
+  "creator_persona_ref": "creator_persona.json",
+  "visual_identity_ref": "visual_identity.json",
+  "status": "pilot_pending_ceo_signoff",
+  "niche": "Devotional, spiritual, and cultural storytelling for deep community trust and repeat viewing",
+  "content_positioning": "Devotional, spiritual, and cultural storytelling designed for deep community trust and repeat viewing via the Godmode Swarm-Reel & Untold Katha pipeline.",
+  "production_format": "Swarm-Reel 2.5D Cel-Anime (Three.js + Theatre.js + Untold Katha Profile + Mixkit audio + Rhubarb lip-sync).",
+  "render_engine": "godmode_swarm_bhakti",
+  "aspect_ratio": "9:16",
+  "arsenal_skills": ["threejs-25d-playbook", "sakuga-vfx", "idol-3d-splat", "impeccable", "hallmark", "motion-web-stack"],
+  "godmode_studio_root": "C:\\godmode-25d-anime-studio",
+  "swarm_reel_skill": "C:\\godmode-25d-anime-studio\\.agents\\skills\\swarm-reel\\SKILL.md",
+  "untold_katha_profile": "C:\\godmode-25d-anime-studio\\UNTOLD_KATHA_PROFILE.md",
+  "existing_swarm_projects": ["ekalavya_mitti_ka_guru", "abhimanyu_chakravyuha", "kumbhakarna_last_day"],
+  "tone": "Reverent, serene, culturally authentic, uplifting, non-sensationalist",
+  "visual_style": "Brahma-Muhurta Sunlit Courtyard HD-2D (radiant morning sandstone #F4E4CC temple courtyard & lotus pond in Nano Banana 32-bit pixel art + Three.js depth, golden sunrise grade)",
+  "research_sources": [
+    "Hindu Panchang & major festival/ekadashi calendar",
+    "Canonical Bhakti saint biographies & Puranic parables",
+    "Cultural heritage & devotional music traditions"
+  ],
+  "compliance_rules": {
+    "require_devotional_sensitivity": true,
+    "prohibit_sensationalism_or_fear_clickbait": true,
+    "prohibit_miracle_medical_claims": true
+  },
+  "b2b_target_verticals": [
+    "Spiritual ad collaborations",
+    "Faith-tech startups",
+    "Cultural & wellness platforms"
+  ],
+  "inbound_cta": "Building a faith-tech app or spiritual brand? Partner with our automated devotional video studio for respectful, high-trust storytelling.",
+  "monetization_target": {
+    "primary": "Repeat Community Watch Time + Faith-Tech Sponsorships",
+    "secondary": "Faith-Tech B2B Video-Ad Subscriptions",
+    "target_rpm_usd": 8.0
+  }
+}

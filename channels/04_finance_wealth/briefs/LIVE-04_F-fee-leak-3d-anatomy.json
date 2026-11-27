@@ -1,0 +1,24 @@
+{
+  "brief_id": "LIVE-04_F-fee-leak-3d-anatomy",
+  "channel_id": "04_finance_wealth",
+  "topic": "The 1% Hidden Fee Leak — INR 1,000/Month 3D Compounding Machine",
+  "score_breakdown": {
+    "total_score": 97.0,
+    "retention_potential": 96.0,
+    "search_demand": 95.0,
+    "b2b_sponsor_alignment": 96.0,
+    "production_feasibility": 98.0
+  },
+  "hook": "A tiny one percent annual fee sounds harmless—until you watch it drain thirty-eight percent of your lifetime compounding inside a real wealth engine.",
+  "core_narrative": "Put just one thousand rupees a month into two identical compounding cylinders. With a one percent hidden fee valve leaking every cycle, over a third of your final gold evaporates—while a low-fee index keeps the engine locked and growing.",
+  "visual_style_notes": "threejs_3d_animator_finance + anatomy-mechanical-animator: Real-metre machined brass interlocking gears, twin glass cylinders, GLSL Fresnel + uMelt dissolve crystal columns, fwidth fading grid floor, linear HDR + ACES + RoomEnvironment reflections.",
+  "b2b_cta": "Fintech teams: explain complex wealth math clearly with our automated 3D engine — subscribe via pinned link.",
+  "compliance_flags": {
+    "sources": [
+      "SEC Investor.gov — How Fees and Expenses Affect Your Investment Portfolio",
+      "SEBI Passive Direct Plan Expense Ratio Disclosures"
+    ],
+    "financial_disclaimer_verified": true
+  },
+  "created_at": "2026-11-27T17:05:00+05:30"
+}

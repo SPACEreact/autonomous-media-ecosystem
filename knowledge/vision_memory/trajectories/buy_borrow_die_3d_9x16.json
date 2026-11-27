@@ -1,0 +1,149 @@
+{
+  "trajectory_id": "buy_borrow_die_3d_9x16",
+  "title": "Buy-Borrow-Die 3D Executive Desk & CRT Terminal (9:16)",
+  "channel_id": "04_finance_wealth",
+  "engine": "threejs_3d_animator_finance",
+  "visual_type": "3d_terminal_explainer",
+  "aspect_ratio": "9:16",
+  "goal_summary": "Beveled 3D CRT financial terminal + crimson/emerald showdown pillars + neon-to-lit lighting flip in 9:16.",
+  "status": "approved",
+  "reference_origin": "vision_loop",
+  "tags": [
+    "threejs",
+    "crt",
+    "terminal",
+    "9x16",
+    "finance",
+    "3d-animator"
+  ],
+  "iterations": [
+    {
+      "step": 1,
+      "timestamp": "2026-11-27T12:03:33+00:00",
+      "parameters": {
+        "camera": {
+          "fov": 46,
+          "rail_z_range": [
+            0.58,
+            0.95
+          ],
+          "subframes": 2
+        },
+        "post": {
+          "bloom_strength": 0.22,
+          "bloom_radius": 0.4,
+          "bloom_threshold": 0.92,
+          "exposure": 0.95,
+          "caption_y": 980,
+          "disclaimer_bar_h": 64
+        },
+        "chromium": {
+          "gl": "swiftshader",
+          "angle": "default"
+        }
+      },
+      "parameter_deltas": [],
+      "vision_critique": "Close camera RAIL Z cropped CRT terminal bezel in 9:16 portrait frame and software SwiftShader slowed subframe accumulation.",
+      "verdict": "needs_refinement",
+      "image_path": "",
+      "quota_cost_units": 1
+    },
+    {
+      "step": 2,
+      "timestamp": "2026-11-27T12:03:33+00:00",
+      "parameters": {
+        "camera": {
+          "fov": 46,
+          "rail_z_range": [
+            0.78,
+            1.18
+          ],
+          "subframes": 4
+        },
+        "post": {
+          "bloom_strength": 0.22,
+          "bloom_radius": 0.4,
+          "bloom_threshold": 0.92,
+          "exposure": 0.95,
+          "caption_y": 980,
+          "disclaimer_bar_h": 64
+        },
+        "chromium": {
+          "gl": "angle",
+          "angle": "d3d11"
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "camera.rail_z_range",
+          "from": [
+            0.58,
+            0.95
+          ],
+          "to": [
+            0.78,
+            1.18
+          ],
+          "reason": "Prevent CRT bezel horizontal cropping in 9:16 viewport"
+        },
+        {
+          "param": "camera.subframes",
+          "from": 2,
+          "to": 4,
+          "reason": "Clean bokeh DoF and motion blur once hardware D3D11 ANGLE is enabled"
+        },
+        {
+          "param": "chromium.angle",
+          "from": "default",
+          "to": "d3d11",
+          "reason": "Hardware GPU acceleration via --use-gl=angle --use-angle=d3d11"
+        },
+        {
+          "param": "chromium.gl",
+          "from": "swiftshader",
+          "to": "angle",
+          "reason": ""
+        }
+      ],
+      "vision_critique": "Full CRT terminal bezel, gold bullion, and showdown bars stay comfortably inside 9:16 frame with smooth 4x GPU DoF.",
+      "verdict": "approved",
+      "image_path": "pilots/contact_sheets/04_finance_wealth_v3_3d_sheet.png",
+      "quota_cost_units": 1
+    }
+  ],
+  "golden_preset": {
+    "camera": {
+      "fov": 46,
+      "rail_z_range": [
+        0.78,
+        1.18
+      ],
+      "subframes": 4
+    },
+    "post": {
+      "bloom_strength": 0.22,
+      "bloom_radius": 0.4,
+      "bloom_threshold": 0.92,
+      "exposure": 0.95,
+      "caption_y": 980,
+      "disclaimer_bar_h": 64
+    },
+    "chromium": {
+      "gl": "angle",
+      "angle": "d3d11"
+    }
+  },
+  "anti_patterns": [
+    {
+      "anti_pattern": "crt_bezel_crop_on_9x16",
+      "symptom": "Camera RAIL Z below 0.78m crops the beveled CRT terminal edges in 9:16 portrait mode.",
+      "fix": "Maintain CubicBezierCurve3 RAIL Z in [0.78, 1.18] at FOV 46 and pass --use-gl=angle --use-angle=d3d11."
+    }
+  ],
+  "final_image_path": "pilots/contact_sheets/04_finance_wealth_v3_3d_sheet.png",
+  "source_artifact_path": "channels/04_finance_wealth/films/buy_borrow_die_3d/film.js",
+  "quota_cost_total": 2.0,
+  "notes": "",
+  "created_at": "2026-11-27T12:03:33+00:00",
+  "updated_at": "2026-11-27T12:03:33+00:00"
+}

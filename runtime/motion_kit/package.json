@@ -1,0 +1,13 @@
+{
+  "name": "autonomous-media-motion-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared local Three.js, GSAP, Rough.js, Motion, Theatre.js, and particle runtime for Autonomous Media Ecosystem channels (zero Blender).",
+  "dependencies": {
+    "gsap": "^3.12.7",
+    "roughjs": "^4.6.6",
+    "three.quarks": "^0.15.2",
+    "motion": "^12.4.7",
+    "@theatre/core": "^0.7.2"
+  }
+}

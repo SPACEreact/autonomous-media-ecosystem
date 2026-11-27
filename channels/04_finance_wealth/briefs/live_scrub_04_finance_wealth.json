@@ -1,0 +1,26 @@
+{
+  "scrubbed_at": "2026-11-27T07:36:02+00:00",
+  "channel_id": "04_finance_wealth",
+  "data": {
+    "topic_id": "live-fin-001",
+    "title": "Why Billionaires Borrow Against Assets Instead of Selling (0% Tax Event)",
+    "hook_sounds_illegal_100_legal": "This sounds completely illegal, but billionaires use this tax rule every single day—and it is 100% legal.",
+    "layman_translation": "Instead of selling stocks and losing up to 37% to taxes, pledge appreciating assets to a bank credit line (SBLOC) and spend loan cash tax-free while the portfolio compounds.",
+    "legal_mechanism_steps": [
+      "1. Own appreciating assets (index funds, equity, or real estate)",
+      "2. Borrow against the portfolio via a Securities-Backed Line of Credit",
+      "3. Spend loan proceeds at 0% taxable income while assets keep compounding"
+    ],
+    "winning_short_format_notes": "9:16 vertical, 1.5-2.2s visual punches, word-by-word neon-green/gold captions, boom SFX on hook, seamless loop ending.",
+    "sources": [
+      "Live Google Search Viral Finance Format Scrub (2026-11-27)",
+      "IRS Sec. 1014 & Securities-Backed Lending Mechanics"
+    ],
+    "signals": {
+      "retention_potential": 96,
+      "search_demand": 94,
+      "b2b_sponsor_alignment": 92,
+      "production_feasibility": 98
+    }
+  }
+}

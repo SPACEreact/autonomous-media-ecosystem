@@ -1,0 +1,28 @@
+{
+  "brief_id": "LIVE-04_F-hd2d-sunlit-chai-rule",
+  "channel_id": "04_finance_wealth",
+  "creator_id": "creator_vikram_mehta",
+  "creator_name": "Vikram Mehta",
+  "visual_identity_name": "Sunlit Chai-Table Tactile Ledger HD-2D",
+  "topic": "The Rs 50 Chai Rule: How Tiny Daily Habits Compound Past Rs 15 Lakhs",
+  "score_breakdown": {
+    "total_score": 97.0,
+    "retention_potential": 98.0,
+    "search_demand": 96.0,
+    "b2b_sponsor_alignment": 94.0,
+    "production_feasibility": 98.0
+  },
+  "hook": "Fifty rupees a day feels like one cup of chai—barely anything.",
+  "core_narrative": "Vikram Mehta scales everyday rupee habits across a bright sunlit Indian balcony cafe table using handcrafted HD-2D Nano Banana pixel props and growing Three.js 3D voxel gold stacks.",
+  "visual_style_notes": "Sunlit Chai-Table Tactile Ledger HD-2D (NOT dark): Three.js Linear HDR daylight + Kodak Portra grading + NearestFilter Nano Banana pixel art + real PCFShadowMap sunlight shadows + 3D voxel gold towers.",
+  "b2b_cta": "Fintech teams: explain complex products simply and boost ad conversion with our compliance-checked B2B Video-Ad System — link in pinned comment.",
+  "compliance_flags": {
+    "sources": [
+      "Systematic Micro-Investing & Long-Horizon Equity Index Compounding Math (Standard Educational Illustration)",
+      "Reserve Bank of India / Consumer Retail Savings Habits Overview"
+    ],
+    "requires_financial_disclaimer": true,
+    "mandatory_disclaimer_text": "Educational content only — not personalized financial, investment, or tax advice."
+  },
+  "created_at": "2026-11-27T18:32:00+05:30"
+}

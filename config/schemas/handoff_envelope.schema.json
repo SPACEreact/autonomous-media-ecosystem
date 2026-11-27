@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HandoffEnvelope",
+  "type": "object",
+  "required": [
+    "task_id",
+    "from_agent",
+    "to_agent",
+    "tier_transition",
+    "channel_or_client_id",
+    "payload_type",
+    "payload",
+    "quality_gate_status",
+    "escalation_required",
+    "timestamp"
+  ],
+  "properties": {
+    "task_id": { "type": "string", "minLength": 1 },
+    "from_agent": { "type": "string", "minLength": 1 },
+    "to_agent": { "type": "string", "minLength": 1 },
+    "tier_transition": {
+      "type": "string",
+      "enum": ["0->1", "1->2", "2->3", "3->2", "2->1", "1->0", "2->2"]
+    },
+    "channel_or_client_id": { "type": "string", "minLength": 1 },
+    "payload_type": {
+      "type": "string",
+      "enum": [
+        "ceo_directive",
+        "research_brief",
+        "script_package",
+        "visual_storyboard",
+        "audio_master",
+        "qa_audit",
+        "publish_package",
+        "b2b_prospect",
+        "client_onboarding",
+        "capability_gap_ticket"
+      ]
+    },
+    "payload": { "type": "object" },
+    "quality_gate_status": {
+      "type": "string",
+      "enum": ["pending", "passed", "failed", "blocked_ceo_approval"]
+    },
+    "escalation_required": { "type": "boolean" },
+    "timestamp": { "type": "string", "minLength": 1 }
+  }
+}

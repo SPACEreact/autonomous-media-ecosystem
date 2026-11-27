@@ -1,0 +1,9 @@
+# Loop 2 — Automated Video Production Pipeline
+
+Owned by `head_of_creative`. Implements Section 4.2:
+1. **Scripting & Adaptation** (`gemini-4-neon` / `gemini-4-hydrogen`)
+2. **Visual & Animation Generation** (`gemini-nano-banana-2.1` + `gemini-omni-1.2-flash`)
+3. **Audio & Assembly** (`gemini-3.8-flash-tts` + `lyria-3.5` + `gemini-3.5-transcribe` + `ffmpeg`)
+4. **QA & Compliance Gate** (`qa_gate.py` + `gemini-api analyze`)
+
+Use `--dry-run` to inspect all generated artifacts, exact CLI commands, and run the real `qa_gate.py` audit without spending media-generation quota.

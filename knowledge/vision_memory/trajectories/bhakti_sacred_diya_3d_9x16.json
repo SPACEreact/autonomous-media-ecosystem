@@ -1,0 +1,336 @@
+{
+  "trajectory_id": "bhakti_sacred_diya_3d_9x16",
+  "title": "Garbhagriha 3D Sacred 5-Wick Brass Deepam Sanctum (9:16)",
+  "channel_id": "03_bhakti_spiritual",
+  "engine": "bhakti_threejs_25d",
+  "visual_type": "3d_sacred_sanctum_diya",
+  "aspect_ratio": "9:16",
+  "goal_summary": "Photoreal Linear HDR 3D brass deepam + carved sandstone temple pillars + layered volumetric saffron-white flame + sculpted lotus petals in 9:16.",
+  "status": "approved",
+  "reference_origin": "vision_loop",
+  "tags": [
+    "bhakti",
+    "diya",
+    "temple",
+    "threejs",
+    "brass",
+    "flame-shader",
+    "mandala",
+    "9x16"
+  ],
+  "iterations": [
+    {
+      "step": 1,
+      "timestamp": "2026-11-27T12:18:23+00:00",
+      "parameters": {
+        "flame_shader": {
+          "blending": "AdditiveBlending",
+          "outer_rgb": [
+            1.15,
+            0.28,
+            0.04
+          ],
+          "mid_rgb": [
+            1.55,
+            0.72,
+            0.1
+          ],
+          "core_rgb": [
+            2.15,
+            1.85,
+            1.25
+          ],
+          "core_height_max": 0.92,
+          "turbulence_tip_flicker": false
+        },
+        "lotus_geometry": {
+          "type": "cone_4seg_pyramid",
+          "interpenetrating_altar": true
+        },
+        "petals": {
+          "geometry": "hex_sphere_6seg",
+          "min_orbit_radius": 0.22
+        },
+        "lighting_and_post": {
+          "sanctum_key_intensity": 1.35,
+          "diya_light_max": 3.45,
+          "bloom_strength": 0.28,
+          "bloom_threshold": 0.88
+        },
+        "camera": {
+          "fov": 40,
+          "rail_z_range": [
+            1.46,
+            1.6
+          ],
+          "subframes": 4
+        },
+        "overlay": {
+          "header_pill": false,
+          "spark_trail": false
+        }
+      },
+      "parameter_deltas": [],
+      "vision_critique": "Iteration 1 stills inspected: (1) Additive flame RGB > 1.15 clipped all 5 flames into uniform white blobs losing saffron/vermilion fire gradient; (2) 4-sided ConeGeometry lotus rings looked like stiff spikes clipping the sandstone plinth; (3) low-poly sphere petals looked hexagonal and overlapped flames; (4) high key + low bloom threshold washed out brass mandala detail; (5) header text lacked backing pill against top embers and Act 1 spark looked like a plain white ball.",
+      "verdict": "needs_refinement",
+      "image_path": "channels/03_bhakti_spiritual/films/sacred_diya_sanctum_3d/out/stills/still_18.46.png",
+      "quota_cost_units": 1
+    },
+    {
+      "step": 2,
+      "timestamp": "2026-11-27T12:19:26+00:00",
+      "parameters": {
+        "flame_shader": {
+          "blending": "NormalBlending",
+          "outer_rgb": [
+            0.95,
+            0.3,
+            0.03
+          ],
+          "mid_rgb": [
+            1.18,
+            0.62,
+            0.08
+          ],
+          "core_rgb": [
+            1.65,
+            1.32,
+            0.68
+          ],
+          "core_height_max": 0.56,
+          "turbulence_tip_flicker": true
+        },
+        "lotus_geometry": {
+          "type": "extrude_beveled_lotus_petal",
+          "interpenetrating_altar": false
+        },
+        "petals": {
+          "geometry": "curved_cupped_plane_3x3",
+          "min_orbit_radius": 0.31
+        },
+        "lighting_and_post": {
+          "sanctum_key_intensity": 0.68,
+          "diya_light_max": 2.45,
+          "bloom_strength": 0.21,
+          "bloom_threshold": 0.96
+        },
+        "camera": {
+          "fov": 40,
+          "rail_z_range": [
+            1.44,
+            1.56
+          ],
+          "subframes": 4
+        },
+        "overlay": {
+          "header_pill": true,
+          "spark_trail": true
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "camera.rail_z_range",
+          "from": [
+            1.46,
+            1.6
+          ],
+          "to": [
+            1.44,
+            1.56
+          ],
+          "reason": ""
+        },
+        {
+          "param": "flame_shader.blending",
+          "from": "AdditiveBlending",
+          "to": "NormalBlending",
+          "reason": "Prevent white-clip blowout in Linear HDR when overlaid on glowing brass mandala"
+        },
+        {
+          "param": "flame_shader.core_height_max",
+          "from": 0.92,
+          "to": 0.56,
+          "reason": "Restrict incandescent core to base-mid while keeping warm amber/crimson flame taper visible"
+        },
+        {
+          "param": "flame_shader.core_rgb",
+          "from": [
+            2.15,
+            1.85,
+            1.25
+          ],
+          "to": [
+            1.65,
+            1.32,
+            0.68
+          ],
+          "reason": ""
+        },
+        {
+          "param": "flame_shader.mid_rgb",
+          "from": [
+            1.55,
+            0.72,
+            0.1
+          ],
+          "to": [
+            1.18,
+            0.62,
+            0.08
+          ],
+          "reason": ""
+        },
+        {
+          "param": "flame_shader.outer_rgb",
+          "from": [
+            1.15,
+            0.28,
+            0.04
+          ],
+          "to": [
+            0.95,
+            0.3,
+            0.03
+          ],
+          "reason": ""
+        },
+        {
+          "param": "flame_shader.turbulence_tip_flicker",
+          "from": false,
+          "to": true,
+          "reason": ""
+        },
+        {
+          "param": "lighting_and_post.bloom_strength",
+          "from": 0.28,
+          "to": 0.21,
+          "reason": ""
+        },
+        {
+          "param": "lighting_and_post.bloom_threshold",
+          "from": 0.88,
+          "to": 0.96,
+          "reason": "Stop metallic mandala rings from over-blooming; preserve chiseled pillar/brass contrast"
+        },
+        {
+          "param": "lighting_and_post.diya_light_max",
+          "from": 3.45,
+          "to": 2.45,
+          "reason": ""
+        },
+        {
+          "param": "lighting_and_post.sanctum_key_intensity",
+          "from": 1.35,
+          "to": 0.68,
+          "reason": "Let diya flame light carve deep atmospheric sanctum shadows"
+        },
+        {
+          "param": "lotus_geometry.interpenetrating_altar",
+          "from": true,
+          "to": false,
+          "reason": "Mount petals on dedicated brass collar ring above sandstone plinth bevel"
+        },
+        {
+          "param": "lotus_geometry.type",
+          "from": "cone_4seg_pyramid",
+          "to": "extrude_beveled_lotus_petal",
+          "reason": "Replace stiff pyramid spikes with genuine curved beveled lotus petals"
+        },
+        {
+          "param": "overlay.header_pill",
+          "from": false,
+          "to": true,
+          "reason": ""
+        },
+        {
+          "param": "overlay.spark_trail",
+          "from": false,
+          "to": true,
+          "reason": ""
+        },
+        {
+          "param": "petals.geometry",
+          "from": "hex_sphere_6seg",
+          "to": "curved_cupped_plane_3x3",
+          "reason": "Eliminate low-poly hexagon look on falling marigold petals"
+        },
+        {
+          "param": "petals.min_orbit_radius",
+          "from": 0.22,
+          "to": 0.31,
+          "reason": "Keep falling petals clear of the 5-wick flame silhouettes"
+        }
+      ],
+      "vision_critique": "Iteration 2 stills (03.36, 10.63, 18.46, 25.17s) inspected: rich warm saffron-to-white-gold flame cores with zero blowout, beveled lotus collar seated cleanly without plinth clipping, curved marigold petals keeping flame zone clear, crisp brass mandala contrast, and high-legibility header/caption pills.",
+      "verdict": "approved",
+      "image_path": "pilots/contact_sheets/03_bhakti_v3_sacred_diya_3d_sheet.png",
+      "quota_cost_units": 1
+    }
+  ],
+  "golden_preset": {
+    "flame_shader": {
+      "blending": "NormalBlending",
+      "outer_rgb": [
+        0.95,
+        0.3,
+        0.03
+      ],
+      "mid_rgb": [
+        1.18,
+        0.62,
+        0.08
+      ],
+      "core_rgb": [
+        1.65,
+        1.32,
+        0.68
+      ],
+      "core_height_max": 0.56,
+      "turbulence_tip_flicker": true
+    },
+    "lotus_geometry": {
+      "type": "extrude_beveled_lotus_petal",
+      "interpenetrating_altar": false
+    },
+    "petals": {
+      "geometry": "curved_cupped_plane_3x3",
+      "min_orbit_radius": 0.31
+    },
+    "lighting_and_post": {
+      "sanctum_key_intensity": 0.68,
+      "diya_light_max": 2.45,
+      "bloom_strength": 0.21,
+      "bloom_threshold": 0.96
+    },
+    "camera": {
+      "fov": 40,
+      "rail_z_range": [
+        1.44,
+        1.56
+      ],
+      "subframes": 4
+    },
+    "overlay": {
+      "header_pill": true,
+      "spark_trail": true
+    }
+  },
+  "anti_patterns": [
+    {
+      "anti_pattern": "additive_flame_white_clip_blowout",
+      "symptom": "AdditiveBlending + HDR RGB > 1.8 turns layered flames into flat solid white cones against bright brass.",
+      "fix": "Use NormalBlending with saffron/crimson outer taper, core_height_max <= 0.56, bloom_threshold >= 0.95, and bloom_strength <= 0.22."
+    },
+    {
+      "anti_pattern": "low_poly_cone_lotus_and_flame_zone_petals",
+      "symptom": "4-segment ConeGeometry looks spiky and intersects plinths; low-seg petals orbiting r < 0.30 block flames.",
+      "fix": "Use ExtrudeGeometry curved lotus petals on a dedicated collar ring and constrain falling petals to r >= 0.31."
+    }
+  ],
+  "final_image_path": "pilots/contact_sheets/03_bhakti_v3_sacred_diya_3d_sheet.png",
+  "source_artifact_path": "channels/03_bhakti_spiritual/films/sacred_diya_sanctum_3d/film.js",
+  "quota_cost_total": 2.0,
+  "notes": "",
+  "created_at": "2026-11-27T12:18:23+00:00",
+  "updated_at": "2026-11-27T12:19:26+00:00"
+}

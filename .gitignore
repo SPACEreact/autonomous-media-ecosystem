@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Node dependencies
+node_modules/
+
+# Secrets & Environment
+.env
+.env.*
+*.key
+*.pem
+
+# Heavy binary media & ephemeral render outputs
+*.mp4
+*.mov
+*.wav
+*.mp3
+**/renders/
+**/out/
+channels/*/productions/
+channels/*/films/*/out/
+channels/*/films/*/renders/
+**/assets/*_raw.png
+**/sandbox/runs/
+loops/metrics.jsonl
+*.tmp
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

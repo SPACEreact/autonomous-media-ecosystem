@@ -1,0 +1,40 @@
+{
+  "channel_id": "02_ai_storytelling",
+  "display_name": "Kabir's Sunlit Storyhouse [CEO_CONFIRM_NAME]",
+  "creator_id": "creator_kabir_sen",
+  "creator_name": "Kabir Sen",
+  "creator_persona_ref": "creator_persona.json",
+  "visual_identity_ref": "visual_identity.json",
+  "status": "pilot_pending_ceo_signoff",
+  "niche": "Serialized AI-animated adaptations of classic public-domain novels and epics",
+  "content_positioning": "Adapts famous public-domain novels into serialized, automated Godmode 2.5D Cel-Anime visual narratives with story-driven pacing.",
+  "production_format": "Godmode 2.5D Anime Studio (Three.js + Theatre.js + Postprocessing + Rhubarb Lip-Sync + Mixkit audio) with dynamic pacing adjusted to the story.",
+  "render_engine": "godmode_25d_anime",
+  "aspect_ratio": "9:16",
+  "arsenal_skills": ["threejs-25d-playbook", "line-art-animation", "sakuga-vfx", "pixelfx", "motionmaxxing", "hyperframes", "reanimate", "impeccable", "motion-web-stack"],
+  "godmode_studio_root": "C:\\godmode-25d-anime-studio",
+  "pacing_profiles": ["suspense_noir", "action_epic", "emotional_karuna"],
+  "tone": "Cinematic, literary, suspenseful, faithful to source themes",
+  "visual_style": "Golden-Hour Ghibli x HD-2D Pixel Storybook (Nano Banana 32-bit sunlit linen #FAF3E3 diorama cards + cerulean sky inside Three.js parallax depth, Fuji Velvia daylight grade)",
+  "research_sources": [
+    "Project Gutenberg & Standard Ebooks public-domain catalog",
+    "Classic world literature (pre-1928 public domain)",
+    "Serialized chapter cliffhanger retention curves"
+  ],
+  "compliance_rules": {
+    "require_public_domain_or_license": true,
+    "require_character_sheet_consistency": true,
+    "allow_modern_copyrighted_novels_without_ceo_gate": false
+  },
+  "b2b_target_verticals": [
+    "Publishing houses",
+    "Entertainment IP holders",
+    "Storytelling & gaming brands"
+  ],
+  "inbound_cta": "Publishers & IP holders: turn your catalog into serialized AI-animated video trailers & chapters with our automated B2B Video-Ad System.",
+  "monetization_target": {
+    "primary": "Long-form YouTube Watch-Time Ad Revenue",
+    "secondary": "Publishing House & IP Trailer Subscriptions",
+    "target_rpm_usd": 9.5
+  }
+}

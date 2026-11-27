@@ -1,0 +1,38 @@
+{
+  "channel_id": "04_finance_wealth",
+  "creator_id": "creator_vikram_mehta",
+  "identity_name": "Sunlit Chai-Table Tactile Ledger HD-2D",
+  "lighting_mood": "Bright sunlit morning balcony café table with warm wood & crisp paper daylight (strictly NOT dark)",
+  "is_dark_mode": false,
+  "color_palette": {
+    "bg_primary": "#F7F1E3",
+    "bg_secondary": "#E5C9A1",
+    "accent_primary": "#1B8A5A",
+    "accent_secondary": "#D49B2A",
+    "ink_text": "#243447"
+  },
+  "color_grading_lut": {
+    "name": "Kodak Portra Bright Editorial Daylight",
+    "highlights_tint": [1.03, 1.00, 0.96],
+    "shadow_lift_rgb": [0.015, 0.025, 0.032],
+    "bloom_threshold": 0.98,
+    "bloom_strength": 0.14
+  },
+  "art_style_formula": "Handcrafted 32-bit HD-2D pixel-art props (brass cutting-chai, emerald coin machines, sunlit ledger desk) standing on real Three.js sunny oak geometry with crisp morning shadows & DoF",
+  "threejs_hd2d_profile": {
+    "texture_filter": "NearestFilter",
+    "hemisphere_sky": "#FFFAF0",
+    "hemisphere_ground": "#D9BFA0",
+    "sun_color": "#FFF1D6",
+    "fov": 40
+  },
+  "typography": {
+    "header": "Clean Editorial Sans ExtraBold",
+    "captions_pill_bg": "rgba(250, 244, 232, 0.93)",
+    "captions_text": "#243447",
+    "captions_pop": "#1B8A5A"
+  },
+  "nanobanana_prompt_prefix": "Handcrafted 32-bit HD-2D pixel art on a bright sunlit Indian balcony cafe wooden table in crisp morning daylight, warm paper cream #F7F1E3, sunlit teak #E5C9A1, emerald green #1B8A5A, warm brass #D49B2A, Kodak Portra daylight cinematic grading, Octopath Traveler tactile miniature depth, zero text",
+  "negative_constraints": "no dark Wall Street trading cave, no dark green matrix neon, no purple-cyan crypto slop, no watermark",
+  "hero_concept_image": "channels/04_finance_wealth/brand/visual_identity_hero.png"
+}

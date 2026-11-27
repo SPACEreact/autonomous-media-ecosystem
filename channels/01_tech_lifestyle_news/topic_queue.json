@@ -1,0 +1,29 @@
+{
+  "channel_id": "01_tech_lifestyle_news",
+  "topics": [
+    {
+      "topic_id": "tech-001",
+      "title": "3 Phone Settings That Stop Silent Battery Drain After OS Updates",
+      "angle": "Translates new background AI indexing features into a 60-second daily battery fix.",
+      "sources": ["Official OS release notes", "Power consumption benchmarks"],
+      "signals": {
+        "retention_potential": 88,
+        "search_demand": 91,
+        "b2b_sponsor_alignment": 82,
+        "production_feasibility": 94
+      }
+    },
+    {
+      "topic_id": "tech-002",
+      "title": "Turn Messy Voice Memos Into Structured Action Plans Automatically",
+      "angle": "Demonstrates practical on-device & cloud transcription workflows for busy founders and commuters.",
+      "sources": ["Productivity workflow benchmarks"],
+      "signals": {
+        "retention_potential": 84,
+        "search_demand": 85,
+        "b2b_sponsor_alignment": 92,
+        "production_feasibility": 90
+      }
+    }
+  ]
+}

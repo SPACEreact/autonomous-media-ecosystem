@@ -1,0 +1,115 @@
+{
+  "kit_id": "indian_10_folk_styles_part2_kit",
+  "title": "10 Indian Regional Folk Art Styles Part 2 (Inline SVG Seamless Loop Kit)",
+  "architecture": {
+    "format": "Single-file inline SVG + CSS deterministic animation",
+    "loop_duration_sec": 2.5,
+    "reel_cut_sec": 1.6,
+    "fps": 30,
+    "resolution": "1920x1080 (adaptable cleanly to 1080x1920 reel cards)",
+    "named_svg_groups": ["elephant", "tree", "birds", "sun", "pond", "cows", "ground", "sky"],
+    "qa_outputs": ["10_panel_labeled_contact_sheet", "3x4_end_grid_save_hook"]
+  },
+  "viral_packaging_rules": [
+    "Open with brightest sparkle hook (01 Lippan) and close with richest grandeur (10 Tanjore).",
+    "Display Indian state name alongside every style label to drive regional pride shares/comments.",
+    "Include top-bottom consistent frame overlay: style counter (01/10), state tag, progress bar, and 'this is called ___' caption.",
+    "Close reel with a 3x4 comparison grid of all 10 styles to maximize bookmark/save rate."
+  ],
+  "cultural_and_ethics_guardrails": [
+    "Use neutral traditional motifs (lotus, cow, banyan, elephant, sun) when generating automated style-comparison showcases.",
+    "Always label commercial/AI outputs as '<Style>-inspired' or '<Style>-style' to respect living traditional artisans."
+  ],
+  "styles": [
+    {
+      "id": "01_lippan",
+      "name": "Lippan",
+      "state_region": "Kutch, Gujarat",
+      "visual_identity": "Raised white clay relief geometry on earthy mud wall with embedded round mirrors.",
+      "animation_twist": "Embedded mirrors catch light and sparkle sequentially.",
+      "best_fit_channels": ["03_bhakti_spiritual", "b2b_clients"],
+      "festival_b2b_hook": "Navratri brand greetings & sangeet/garba LED backdrop."
+    },
+    {
+      "id": "02_gond",
+      "name": "Gond",
+      "state_region": "Madhya Pradesh",
+      "visual_identity": "Vibrant flat fills densely textured internally with signature dots, dashes, and wavy comb lines.",
+      "animation_twist": "Micro-patterns ripple and fill inward across silhouettes.",
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual"],
+      "festival_b2b_hook": "Storytelling intros, eco-brand campaigns & regional folklore reels."
+    },
+    {
+      "id": "03_kalighat",
+      "name": "Kalighat",
+      "state_region": "Bengal",
+      "visual_identity": "Minimal pale paper ground with bold, sweeping charcoal/vermilion brushstrokes and rounded sculptural forms.",
+      "animation_twist": "Subject reveals along thick expressive watercolor brush sweeps.",
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual"],
+      "festival_b2b_hook": "Durga Puja cultural reels & literary title cards."
+    },
+    {
+      "id": "04_mandana",
+      "name": "Mandana",
+      "state_region": "Rajasthan",
+      "visual_identity": "Crisp white lime-chalk geometric patterns on warm terracotta red-brown mud ground.",
+      "animation_twist": "Chalk lines trace themselves progressively using stroke-dashoffset.",
+      "best_fit_channels": ["03_bhakti_spiritual", "04_finance_wealth"],
+      "festival_b2b_hook": "Diwali doorway motifs & boutique handicraft store promos."
+    },
+    {
+      "id": "05_kalamkari",
+      "name": "Kalamkari",
+      "state_region": "Andhra Pradesh",
+      "visual_identity": "Aged cream woven cloth texture, earthy indigo/mustard/rust-red dyes, and fine bamboo-pen outlines filled with floral vines.",
+      "animation_twist": "Fine black pen contours draw in live across the fabric grain.",
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual"],
+      "festival_b2b_hook": "Textiles, heritage hospitality brands & classical parable frames."
+    },
+    {
+      "id": "06_phad",
+      "name": "Phad",
+      "state_region": "Rajasthan",
+      "visual_identity": "Narrative crimson, saffron, and turmeric palette with flat profile figures, large almond eyes, and dense ornamental infill.",
+      "animation_twist": "Unrolls horizontally like a ceremonial folk scroll.",
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual"],
+      "festival_b2b_hook": "Heroic epic storytelling chapters & wedding procession invites."
+    },
+    {
+      "id": "07_rangoli",
+      "name": "Rangoli",
+      "state_region": "Pan-India",
+      "visual_identity": "Top-down floor composition of vibrant dyed powder grains arranged symmetrically.",
+      "animation_twist": "Powder particles trickle cleanly into symmetrical floral geometry.",
+      "best_fit_channels": ["03_bhakti_spiritual", "b2b_clients"],
+      "festival_b2b_hook": "Diwali, Onam & New Year corporate greetings."
+    },
+    {
+      "id": "08_pattachitra",
+      "name": "Pattachitra",
+      "state_region": "Odisha",
+      "visual_identity": "Bold black ink contours, crimson/ochre/white natural pigments framed by an intricate double floral border.",
+      "animation_twist": "Ornate outer border weaves shut first before illuminating the inner tableau.",
+      "best_fit_channels": ["03_bhakti_spiritual", "02_ai_storytelling"],
+      "festival_b2b_hook": "Rath Yatra devotionals & classical mythological explainers."
+    },
+    {
+      "id": "09_pichwai",
+      "name": "Pichwai",
+      "state_region": "Nathdwara, Rajasthan",
+      "visual_identity": "Deep indigo midnight ground, tranquil lotus pond, sacred cows, and delicate gold-leaf filigree.",
+      "animation_twist": "Pink lotuses gently unfold and bloom atop rippled water.",
+      "best_fit_channels": ["03_bhakti_spiritual"],
+      "festival_b2b_hook": "Janmashtami, Sharad Purnima & serene Bhakti devotional reels."
+    },
+    {
+      "id": "10_tanjore",
+      "name": "Tanjore",
+      "state_region": "Tamil Nadu",
+      "visual_identity": "Rich embossed gold foil, ruby/emerald cabochon gem accents, deep crimson/green palette inside an arched mandapa frame.",
+      "animation_twist": "Diagonal specular sheen sweeps across embossed gold leaf & gems.",
+      "best_fit_channels": ["03_bhakti_spiritual", "b2b_clients"],
+      "festival_b2b_hook": "Pongal wishes, jewelry/luxury B2B ads & grand wedding invites."
+    }
+  ]
+}

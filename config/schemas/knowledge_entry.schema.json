@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KnowledgeEntry",
+  "type": "object",
+  "required": [
+    "entry_id",
+    "title",
+    "source_type",
+    "source_path",
+    "summary",
+    "extracted_techniques",
+    "reusable_artifacts",
+    "target_sections",
+    "policy_flags",
+    "ingested_at"
+  ],
+  "properties": {
+    "entry_id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "source_type": {
+      "type": "string",
+      "enum": ["pdf", "markdown", "html_code", "json", "zip", "raw_text", "url"]
+    },
+    "source_path": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "extracted_techniques": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "reusable_artifacts": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "target_sections": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "policy_flags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "ingested_at": { "type": "string", "minLength": 1 }
+  }
+}

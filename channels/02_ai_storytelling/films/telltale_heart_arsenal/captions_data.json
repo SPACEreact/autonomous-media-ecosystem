@@ -1,0 +1,275 @@
+{
+  "total": 23.8,
+  "words": [
+    {
+      "word": "True.",
+      "start": 0.0,
+      "end": 0.4
+    },
+    {
+      "word": "Nervous.",
+      "start": 1.0,
+      "end": 1.5
+    },
+    {
+      "word": "Very,",
+      "start": 2.1,
+      "end": 2.5
+    },
+    {
+      "word": "very",
+      "start": 2.5,
+      "end": 2.9
+    },
+    {
+      "word": "dreadfully",
+      "start": 2.9,
+      "end": 3.3
+    },
+    {
+      "word": "nervous.",
+      "start": 3.3,
+      "end": 3.7
+    },
+    {
+      "word": "I",
+      "start": 4.2,
+      "end": 4.5
+    },
+    {
+      "word": "had",
+      "start": 4.5,
+      "end": 4.8
+    },
+    {
+      "word": "been",
+      "start": 4.8,
+      "end": 5.1
+    },
+    {
+      "word": "and",
+      "start": 5.1,
+      "end": 5.4
+    },
+    {
+      "word": "am.",
+      "start": 5.4,
+      "end": 5.7
+    },
+    {
+      "word": "Why",
+      "start": 6.6,
+      "end": 6.775
+    },
+    {
+      "word": "would",
+      "start": 6.775,
+      "end": 6.95
+    },
+    {
+      "word": "he",
+      "start": 6.95,
+      "end": 7.125
+    },
+    {
+      "word": "say",
+      "start": 7.125,
+      "end": 7.3
+    },
+    {
+      "word": "that",
+      "start": 7.3,
+      "end": 7.475
+    },
+    {
+      "word": "I",
+      "start": 7.475,
+      "end": 7.65
+    },
+    {
+      "word": "am",
+      "start": 7.65,
+      "end": 7.825
+    },
+    {
+      "word": "mad?",
+      "start": 7.825,
+      "end": 8.0
+    },
+    {
+      "word": "Every",
+      "start": 8.9,
+      "end": 9.257
+    },
+    {
+      "word": "midnight",
+      "start": 9.257,
+      "end": 9.614
+    },
+    {
+      "word": "I",
+      "start": 9.614,
+      "end": 9.971
+    },
+    {
+      "word": "crept",
+      "start": 9.971,
+      "end": 10.329
+    },
+    {
+      "word": "silently",
+      "start": 10.329,
+      "end": 10.686
+    },
+    {
+      "word": "with",
+      "start": 10.686,
+      "end": 11.043
+    },
+    {
+      "word": "my",
+      "start": 11.043,
+      "end": 11.4
+    },
+    {
+      "word": "shuttered",
+      "start": 11.4,
+      "end": 11.757
+    },
+    {
+      "word": "lantern",
+      "start": 11.757,
+      "end": 12.114
+    },
+    {
+      "word": "until",
+      "start": 12.114,
+      "end": 12.471
+    },
+    {
+      "word": "a",
+      "start": 12.471,
+      "end": 12.829
+    },
+    {
+      "word": "single",
+      "start": 12.829,
+      "end": 13.186
+    },
+    {
+      "word": "dim",
+      "start": 13.186,
+      "end": 13.543
+    },
+    {
+      "word": "ray",
+      "start": 13.543,
+      "end": 13.9
+    },
+    {
+      "word": "fell",
+      "start": 13.9,
+      "end": 14.3
+    },
+    {
+      "word": "upon",
+      "start": 14.3,
+      "end": 14.7
+    },
+    {
+      "word": "his",
+      "start": 14.7,
+      "end": 15.1
+    },
+    {
+      "word": "pale",
+      "start": 15.1,
+      "end": 15.5
+    },
+    {
+      "word": "blue",
+      "start": 15.5,
+      "end": 15.9
+    },
+    {
+      "word": "vulture",
+      "start": 15.9,
+      "end": 16.3
+    },
+    {
+      "word": "eye.",
+      "start": 16.3,
+      "end": 16.7
+    },
+    {
+      "word": "And",
+      "start": 17.0,
+      "end": 17.4
+    },
+    {
+      "word": "now,",
+      "start": 17.4,
+      "end": 17.8
+    },
+    {
+      "word": "from",
+      "start": 17.8,
+      "end": 18.2
+    },
+    {
+      "word": "beneath",
+      "start": 18.2,
+      "end": 18.6
+    },
+    {
+      "word": "the",
+      "start": 18.6,
+      "end": 19.0
+    },
+    {
+      "word": "floorboards,",
+      "start": 19.0,
+      "end": 19.4
+    },
+    {
+      "word": "louder",
+      "start": 19.4,
+      "end": 19.8
+    },
+    {
+      "word": "and",
+      "start": 19.8,
+      "end": 20.2
+    },
+    {
+      "word": "louder",
+      "start": 20.2,
+      "end": 20.6
+    },
+    {
+      "word": "beats",
+      "start": 20.6,
+      "end": 21.0
+    },
+    {
+      "word": "the",
+      "start": 21.0,
+      "end": 21.4
+    },
+    {
+      "word": "hideous",
+      "start": 21.4,
+      "end": 21.8
+    },
+    {
+      "word": "telltale",
+      "start": 21.8,
+      "end": 22.2
+    },
+    {
+      "word": "heart.",
+      "start": 22.2,
+      "end": 22.6
+    }
+  ]
+}

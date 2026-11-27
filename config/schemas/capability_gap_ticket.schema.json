@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CapabilityGapTicket",
+  "type": "object",
+  "required": [
+    "ticket_id",
+    "raised_by",
+    "gap_type",
+    "summary",
+    "bottleneck_details",
+    "target_tiers",
+    "status",
+    "candidate_skills",
+    "sandbox_report",
+    "ceo_escalation",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "ticket_id": { "type": "string", "minLength": 1 },
+    "raised_by": { "type": "string", "minLength": 1 },
+    "gap_type": {
+      "type": "string",
+      "enum": ["recurring_bottleneck", "manual_step", "new_content_format", "new_google_ultra_capability"]
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "bottleneck_details": { "type": "string", "minLength": 1 },
+    "target_tiers": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "status": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "CANDIDATES_FOUND",
+        "SANDBOX_PASSED",
+        "SANDBOX_FAILED",
+        "PENDING_CEO_APPROVAL",
+        "INTEGRATED"
+      ]
+    },
+    "candidate_skills": { "type": "array", "items": { "type": "object" } },
+    "sandbox_report": { "type": ["object", "null"] },
+    "ceo_escalation": { "type": "object" },
+    "created_at": { "type": "string", "minLength": 1 },
+    "updated_at": { "type": "string", "minLength": 1 }
+  }
+}

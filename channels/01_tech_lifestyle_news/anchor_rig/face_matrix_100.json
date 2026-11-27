@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "anchor_id": "tech_anchor_v2",
+  "background_key": "#00FF00",
+  "total_assets_planned": 112,
+  "body_vibration_allowed": false,
+  "lipsync_engine": "rhubarb",
+  "status": "awaiting_ceo_look_reference",
+  "categories": {
+    "eyebrows": [
+      "brow_neutral", "brow_raised_left", "brow_raised_right", "brow_raised_both",
+      "brow_furrowed_mild", "brow_furrowed_intense", "brow_surprised_high", "brow_skeptical_tilt",
+      "brow_worried", "brow_deadpan_flat", "brow_smug_arch", "brow_panic"
+    ],
+    "eyes": [
+      "eye_open_center", "eye_half_blink", "eye_closed_blink", "eye_wide_shock",
+      "eye_side_left", "eye_side_right", "eye_up_thinking", "eye_down_reading",
+      "eye_glare_narrow", "eye_squint_laugh", "eye_deadpan_heavy_lid", "eye_wink_left",
+      "eye_teary_satire", "eye_dart_screen"
+    ],
+    "mouth_visemes": [
+      "mouth_rhubarb_A", "mouth_rhubarb_B", "mouth_rhubarb_C", "mouth_rhubarb_D",
+      "mouth_rhubarb_E", "mouth_rhubarb_F", "mouth_rhubarb_G", "mouth_rhubarb_H",
+      "mouth_rhubarb_X", "mouth_smile_warm", "mouth_smirk_cynical", "mouth_awkward_grin",
+      "mouth_frown_disappointed", "mouth_gasp_shock", "mouth_grit_frustrated", "mouth_pout_unimpressed"
+    ],
+    "nose_angles": [
+      "nose_front", "nose_3q_left", "nose_3q_right", "nose_profile_left", "nose_tilt_up", "nose_tilt_down"
+    ],
+    "ears_accessories": [
+      "ear_front_default", "ear_3q_left", "ear_3q_right", "ear_with_earpiece", "ear_hoop_gold", "ear_stud_silver"
+    ],
+    "face_fx_overlays": [
+      "fx_sweatdrop", "fx_blush_embarrassed", "fx_gloom_forehead_shadow", "fx_anger_vein_pop",
+      "fx_eye_twitch_lines", "fx_sparkle_aha", "fx_question_mark", "fx_exclaim_shock",
+      "fx_glasses_glint", "fx_mic_red_tally"
+    ],
+    "hands_and_props_frames": [
+      "hand_idle_desk_01", "hand_pen_fidget_01", "hand_pen_fidget_02", "hand_pen_fidget_03",
+      "hand_pen_fidget_04", "hand_pen_fidget_05", "hand_pen_fidget_06",
+      "hand_writing_notes_01", "hand_writing_notes_02", "hand_writing_notes_03",
+      "hand_writing_notes_04", "hand_writing_notes_05", "hand_writing_notes_06",
+      "hand_throwing_paper_01", "hand_throwing_paper_02", "hand_throwing_paper_03",
+      "hand_throwing_paper_04", "hand_throwing_paper_05", "hand_throwing_paper_06",
+      "hand_drop_sticky_01", "hand_drop_sticky_02", "hand_drop_sticky_03", "hand_drop_sticky_04",
+      "hand_sip_coffee_01", "hand_sip_coffee_02", "hand_sip_coffee_03",
+      "hand_point_broll_01", "hand_point_broll_02"
+    ],
+    "base_head_and_body_poses": [
+      "body_desk_front_blazer", "body_desk_3q_left_blazer", "body_desk_3q_right_blazer",
+      "body_desk_lean_forward", "body_desk_lean_back", "body_desk_slump_done",
+      "body_sweater_front", "body_sweater_3q_right",
+      "head_blank_front", "head_blank_3q_left", "head_blank_3q_right",
+      "head_blank_tilt_up", "head_blank_tilt_down", "head_blank_nod_01", "head_blank_nod_02",
+      "hair_back_idle", "hair_back_sway_01", "hair_back_sway_02",
+      "prop_crumpled_paper_ball", "prop_neon_sticky_stack"
+    ]
+  }
+}

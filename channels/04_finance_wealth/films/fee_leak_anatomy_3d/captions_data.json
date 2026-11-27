@@ -1,0 +1,286 @@
+{
+  "total": 21.05,
+  "words": [
+    {
+      "word": "A",
+      "start": 0.0,
+      "end": 0.365
+    },
+    {
+      "word": "tiny",
+      "start": 0.365,
+      "end": 0.73
+    },
+    {
+      "word": "one",
+      "start": 0.73,
+      "end": 1.095
+    },
+    {
+      "word": "percent",
+      "start": 1.095,
+      "end": 1.461
+    },
+    {
+      "word": "fee",
+      "start": 1.461,
+      "end": 1.826
+    },
+    {
+      "word": "looks",
+      "start": 1.826,
+      "end": 2.191
+    },
+    {
+      "word": "harmless",
+      "start": 2.191,
+      "end": 2.556
+    },
+    {
+      "word": "on",
+      "start": 2.556,
+      "end": 2.921
+    },
+    {
+      "word": "paper.",
+      "start": 2.921,
+      "end": 3.286
+    },
+    {
+      "word": "Put",
+      "start": 3.286,
+      "end": 3.651
+    },
+    {
+      "word": "just",
+      "start": 3.651,
+      "end": 4.017
+    },
+    {
+      "word": "one",
+      "start": 4.017,
+      "end": 4.382
+    },
+    {
+      "word": "thousand",
+      "start": 4.382,
+      "end": 4.747
+    },
+    {
+      "word": "rupees",
+      "start": 4.747,
+      "end": 5.112
+    },
+    {
+      "word": "a",
+      "start": 5.112,
+      "end": 5.477
+    },
+    {
+      "word": "month",
+      "start": 5.477,
+      "end": 5.842
+    },
+    {
+      "word": "into",
+      "start": 5.842,
+      "end": 6.207
+    },
+    {
+      "word": "this",
+      "start": 6.207,
+      "end": 6.573
+    },
+    {
+      "word": "compounding",
+      "start": 6.573,
+      "end": 6.938
+    },
+    {
+      "word": "engine,",
+      "start": 6.938,
+      "end": 7.303
+    },
+    {
+      "word": "and",
+      "start": 7.303,
+      "end": 7.668
+    },
+    {
+      "word": "watch",
+      "start": 7.668,
+      "end": 8.033
+    },
+    {
+      "word": "that",
+      "start": 8.033,
+      "end": 8.398
+    },
+    {
+      "word": "hidden",
+      "start": 8.398,
+      "end": 8.763
+    },
+    {
+      "word": "leak",
+      "start": 8.763,
+      "end": 9.129
+    },
+    {
+      "word": "drain",
+      "start": 9.129,
+      "end": 9.494
+    },
+    {
+      "word": "thirty-eight",
+      "start": 9.494,
+      "end": 9.859
+    },
+    {
+      "word": "percent",
+      "start": 9.859,
+      "end": 10.224
+    },
+    {
+      "word": "of",
+      "start": 10.224,
+      "end": 10.589
+    },
+    {
+      "word": "your",
+      "start": 10.589,
+      "end": 10.954
+    },
+    {
+      "word": "final",
+      "start": 10.954,
+      "end": 11.319
+    },
+    {
+      "word": "gold.",
+      "start": 11.319,
+      "end": 11.685
+    },
+    {
+      "word": "Switch",
+      "start": 11.685,
+      "end": 12.05
+    },
+    {
+      "word": "to",
+      "start": 12.05,
+      "end": 12.415
+    },
+    {
+      "word": "a",
+      "start": 12.415,
+      "end": 12.78
+    },
+    {
+      "word": "clean",
+      "start": 12.78,
+      "end": 13.145
+    },
+    {
+      "word": "low-fee",
+      "start": 13.145,
+      "end": 13.51
+    },
+    {
+      "word": "index,",
+      "start": 13.51,
+      "end": 13.875
+    },
+    {
+      "word": "and",
+      "start": 13.875,
+      "end": 14.241
+    },
+    {
+      "word": "keep",
+      "start": 14.241,
+      "end": 14.606
+    },
+    {
+      "word": "every",
+      "start": 14.606,
+      "end": 14.971
+    },
+    {
+      "word": "rupee",
+      "start": 14.971,
+      "end": 15.336
+    },
+    {
+      "word": "compounding",
+      "start": 15.336,
+      "end": 15.701
+    },
+    {
+      "word": "for",
+      "start": 15.701,
+      "end": 16.066
+    },
+    {
+      "word": "you.",
+      "start": 16.066,
+      "end": 16.431
+    },
+    {
+      "word": "Educational",
+      "start": 16.431,
+      "end": 16.797
+    },
+    {
+      "word": "content",
+      "start": 16.797,
+      "end": 17.162
+    },
+    {
+      "word": "only",
+      "start": 17.162,
+      "end": 17.527
+    },
+    {
+      "word": "—",
+      "start": 17.527,
+      "end": 17.892
+    },
+    {
+      "word": "not",
+      "start": 17.892,
+      "end": 18.257
+    },
+    {
+      "word": "personalized",
+      "start": 18.257,
+      "end": 18.622
+    },
+    {
+      "word": "financial,",
+      "start": 18.622,
+      "end": 18.987
+    },
+    {
+      "word": "investment,",
+      "start": 18.987,
+      "end": 19.353
+    },
+    {
+      "word": "or",
+      "start": 19.353,
+      "end": 19.718
+    },
+    {
+      "word": "tax",
+      "start": 19.718,
+      "end": 20.083
+    },
+    {
+      "word": "advice.",
+      "start": 20.083,
+      "end": 20.448
+    }
+  ],
+  "disclaimer": "Educational content only — not personalized financial, investment, or tax advice."
+}

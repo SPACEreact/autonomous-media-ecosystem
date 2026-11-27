@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CreatorPersona",
+  "type": "object",
+  "required": [
+    "creator_id",
+    "channel_id",
+    "display_name",
+    "role_title",
+    "relatable_vibe",
+    "voice_profile",
+    "signature_setting",
+    "benchmark_channels",
+    "our_unique_twist",
+    "research_mandate",
+    "content_pillars",
+    "persona_doc"
+  ],
+  "properties": {
+    "creator_id": { "type": "string", "minLength": 1 },
+    "channel_id": { "type": "string", "minLength": 1 },
+    "display_name": { "type": "string", "minLength": 1 },
+    "role_title": { "type": "string", "minLength": 1 },
+    "relatable_vibe": { "type": "string", "minLength": 1 },
+    "voice_profile": { "type": "object" },
+    "signature_setting": { "type": "string", "minLength": 1 },
+    "benchmark_channels": { "type": "array", "items": { "type": "object" }, "minItems": 1 },
+    "our_unique_twist": { "type": "string", "minLength": 1 },
+    "research_mandate": { "type": "object" },
+    "content_pillars": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "persona_doc": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "channel_id": "02_ai_storytelling",
+  "creator_id": "creator_kabir_sen",
+  "identity_name": "Golden-Hour Ghibli x HD-2D Pixel Storybook",
+  "lighting_mood": "Warm late-afternoon golden sunlight & breezy cerulean skies (strictly NOT dark)",
+  "is_dark_mode": false,
+  "color_palette": {
+    "bg_primary": "#FAF3E3",
+    "bg_secondary": "#5BA4CF",
+    "accent_primary": "#C85A32",
+    "accent_secondary": "#5E8048",
+    "ink_text": "#231F1C"
+  },
+  "color_grading_lut": {
+    "name": "Fuji Velvia Sunlit Golden Storybook",
+    "highlights_tint": [1.05, 1.00, 0.92],
+    "shadow_lift_rgb": [0.02, 0.028, 0.04],
+    "bloom_threshold": 0.96,
+    "bloom_strength": 0.16
+  },
+  "art_style_formula": "Studio Ghibli sunny countryside warmth rendered as handcrafted 32-bit HD-2D pixel dioramas inside Three.js layered Z-plates with drifting clouds & soft DoF",
+  "threejs_hd2d_profile": {
+    "texture_filter": "NearestFilter",
+    "hemisphere_sky": "#E6F4FA",
+    "hemisphere_ground": "#DFC59F",
+    "sun_color": "#FFE6B3",
+    "fov": 40
+  },
+  "typography": {
+    "header": "Classic Editorial Serif Bold",
+    "captions_pill_bg": "rgba(250, 243, 227, 0.92)",
+    "captions_text": "#231F1C",
+    "captions_pop": "#C85A32"
+  },
+  "nanobanana_prompt_prefix": "Handcrafted 32-bit HD-2D pixel art storybook diorama in warm golden-hour sunlight, Studio Ghibli sunlit town meets Octopath Traveler depth, warm linen cream #FAF3E3, cerulean sky #5BA4CF, terracotta #C85A32 and sunlit moss #5E8048 accents, Fuji Velvia warm daylight grade, crisp pixel texture, zero text",
+  "negative_constraints": "no gloomy murky black void, no generic 3D plastic, no neon cyber slop, no modern copyright characters, no watermark",
+  "hero_concept_image": "channels/02_ai_storytelling/brand/visual_identity_hero.png"
+}

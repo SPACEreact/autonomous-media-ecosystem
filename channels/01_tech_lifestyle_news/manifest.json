@@ -1,0 +1,39 @@
+{
+  "channel_id": "01_tech_lifestyle_news",
+  "display_name": "Rhea's Sunlit Tech Desk [CEO_CONFIRM_NAME]",
+  "creator_id": "creator_rhea_kapoor",
+  "creator_name": "Rhea Kapoor",
+  "creator_persona_ref": "creator_persona.json",
+  "visual_identity_ref": "visual_identity.json",
+  "status": "pilot_pending_ceo_signoff",
+  "niche": "Practical AI & consumer technology translated into daily lifestyle solutions",
+  "content_positioning": "Translates breaking technology news into practical daily solutions via a sharp, relatable mid-20s female anchor who delivers crisp news and occasionally slips into deadpan-unhinged reality exposés.",
+  "production_format": "AI 2D modular sprite anchor (interchangeable facial expressions & desk props) composited over real footage, AI media, and code-generated visuals.",
+  "render_engine": "sprite_anchor_hybrid",
+  "aspect_ratio": "9:16",
+  "arsenal_skills": ["sprite-anchor-rig", "hyperframes", "motionmaxxing", "huashu-motion", "mg-styles-15", "kubai-icons", "sakuga-vfx", "taste-skill", "hallmark", "impeccable", "motion-web-stack"],
+  "tone": "Crisp, pragmatic, trustworthy news punctuated by occasional deadpan-unhinged reality exposés",
+  "visual_style": "Sunlit Tactile HD-2D Tech Desk (32-bit Nano Banana pixel gadgets & UI cards on warm cream #F6EFE6 morning oak inside Three.js depth + Rhea anchor, Kodak Portra daylight grade)",
+  "supported_visual_modes": ["sprite_anchor_hybrid", "saas_launch_film", "stickman_line_art"],
+  "research_sources": [
+    "Google Search breaking tech & AI announcements",
+    "Consumer productivity & OS update changelogs",
+    "Creator workflow & daily automation pain points"
+  ],
+  "compliance_rules": {
+    "require_source_verification": true,
+    "require_sponsor_disclosure": true,
+    "prohibit_unverified_claims": true
+  },
+  "b2b_target_verticals": [
+    "Consumer tech brands",
+    "Productivity apps",
+    "SaaS startups"
+  ],
+  "inbound_cta": "Want automated, high-retention video ads like this for your tech or SaaS brand? Subscribe to our B2B Video-Ad System — link in pinned comment & description.",
+  "monetization_target": {
+    "primary": "Platform Ad Revenue + SaaS Sponsorships",
+    "secondary": "B2B Video-Ad Subscription Conversions",
+    "target_rpm_usd": 12.0
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "channel_id": "04_finance_wealth",
+  "prospects": [
+    {
+      "company": "LedgerEase Treasury (Sample Target)",
+      "vertical": "Fintech Startup",
+      "observed_ad_gap": "Dense jargon-heavy ads with weak 3-second visual hooks and missing clarity on yield mechanics.",
+      "proposed_demo_angle": "45s clean data-storytelling explainer turning yield math into an intuitive visual graph.",
+      "priority": "high"
+    },
+    {
+      "company": "ClearTax Compass (Sample Target)",
+      "vertical": "Wealth & Tax SaaS",
+      "observed_ad_gap": "Generic talking-head ads lacking visual contrast or structured retention pacing.",
+      "proposed_demo_angle": "Side-by-side animated scenario breakdown with compliance-cleared disclaimer.",
+      "priority": "medium"
+    }
+  ]
+}

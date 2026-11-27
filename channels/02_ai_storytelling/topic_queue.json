@@ -1,0 +1,37 @@
+{
+  "channel_id": "02_ai_storytelling",
+  "topics": [
+    {
+      "topic_id": "story-001",
+      "title": "A Scandal in Bohemia — Chapter 1: The Masked Visitor at Baker Street",
+      "work_title": "The Adventures of Sherlock Holmes",
+      "author": "Arthur Conan Doyle",
+      "public_domain_verified": true,
+      "copyright_status": "Public Domain (1892)",
+      "angle": "Atmospheric Victorian London mystery opening with consistent Holmes & Watson character sheets.",
+      "sources": ["Project Gutenberg #1661 (Public Domain)"],
+      "signals": {
+        "retention_potential": 90,
+        "search_demand": 84,
+        "b2b_sponsor_alignment": 85,
+        "production_feasibility": 88
+      }
+    },
+    {
+      "topic_id": "story-002",
+      "title": "The Monkey and the Crocodile — Panchatantra Animated Fable",
+      "work_title": "The Panchatantra",
+      "author": "Vishnu Sharma (Traditional)",
+      "public_domain_verified": true,
+      "copyright_status": "Public Domain (Ancient Classic)",
+      "angle": "Lush painterly fable emphasizing wit, trust, and serialized moral storytelling.",
+      "sources": ["Public Domain Classic Translation"],
+      "signals": {
+        "retention_potential": 86,
+        "search_demand": 82,
+        "b2b_sponsor_alignment": 80,
+        "production_feasibility": 90
+      }
+    }
+  ]
+}

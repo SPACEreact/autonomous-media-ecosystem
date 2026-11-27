@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-11-27T11:04:30+00:00",
+  "total_entries": 5,
+  "entries": [
+    {
+      "entry_id": "10_animation_styles_jatayu_x_pushpak_viman",
+      "title": "10 Animation Styles — Jatayu x Pushpak Viman",
+      "source_type": "pdf",
+      "target_sections": [
+        "01_tech_lifestyle_news",
+        "02_ai_storytelling",
+        "03_bhakti_spiritual",
+        "systems_governance",
+        "production_pipeline",
+        "audio_qa"
+      ],
+      "reusable_artifacts": [
+        "knowledge/reusable/jatayu_10_styles_kit.json"
+      ],
+      "policy_flags": [
+        "no_blender_policy: adapt 3D concepts to Three.js/WebGL only"
+      ],
+      "playbook_path": "knowledge/playbooks/10_animation_styles_jatayu_x_pushpak_viman.md"
+    },
+    {
+      "entry_id": "10_indian_art_styles_part_2_svg_loop_regional_folk_kit",
+      "title": "10 Indian Art Styles Part 2 (SVG Loop & Regional Folk Kit)",
+      "source_type": "pdf",
+      "target_sections": [
+        "02_ai_storytelling",
+        "03_bhakti_spiritual",
+        "b2b_clients",
+        "production_pipeline",
+        "audio_qa"
+      ],
+      "reusable_artifacts": [
+        "knowledge/reusable/indian_10_folk_styles_part2_kit.json"
+      ],
+      "policy_flags": [],
+      "playbook_path": "knowledge/playbooks/10_indian_art_styles_part_2_svg_loop_regional_folk_kit.md"
+    },
+    {
+      "entry_id": "anti_gravity_autonomous_command_center_blueprint",
+      "title": "Anti Gravity Autonomous Command Center Blueprint",
+      "source_type": "markdown",
+      "target_sections": [
+        "01_tech_lifestyle_news",
+        "02_ai_storytelling",
+        "03_bhakti_spiritual",
+        "04_finance_wealth",
+        "b2b_clients",
+        "systems_governance"
+      ],
+      "reusable_artifacts": [
+        "config/ceo_directives.md",
+        "loops/knowledge_loop/talent_gap_log.json"
+      ],
+      "policy_flags": [
+        "budget_gate_check: verify against INR 5000/mo cap & Open-Source First Mandate"
+      ],
+      "playbook_path": "knowledge/playbooks/anti_gravity_autonomous_command_center_blueprint.md"
+    },
+    {
+      "entry_id": "ice_spikes_vfx_8_steps_to_make_it_juicy",
+      "title": "Ice Spikes VFX — 8 Steps to Make It Juicy",
+      "source_type": "html_code",
+      "target_sections": [
+        "production_pipeline"
+      ],
+      "reusable_artifacts": [
+        "knowledge/reusable/vfx_juice_8_steps_shaders.js"
+      ],
+      "policy_flags": [],
+      "playbook_path": "knowledge/playbooks/ice_spikes_vfx_8_steps_to_make_it_juicy.md"
+    },
+    {
+      "entry_id": "making_combat_effects_feel_punchy_vfx_lightning",
+      "title": "Making Combat & Effects Feel Punchy (VFX & Lightning)",
+      "source_type": "pdf",
+      "target_sections": [
+        "01_tech_lifestyle_news",
+        "02_ai_storytelling",
+        "03_bhakti_spiritual",
+        "04_finance_wealth",
+        "production_pipeline",
+        "audio_qa"
+      ],
+      "reusable_artifacts": [
+        "knowledge/reusable/punchy_combat_feel_kit.json",
+        "knowledge/reusable/punchy_vfx_and_lightning_kit.js"
+      ],
+      "policy_flags": [],
+      "playbook_path": "knowledge/playbooks/making_combat_effects_feel_punchy_vfx_lightning.md"
+    }
+  ]
+}

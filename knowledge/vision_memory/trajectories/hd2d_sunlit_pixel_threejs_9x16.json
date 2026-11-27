@@ -1,0 +1,222 @@
+{
+  "trajectory_id": "hd2d_sunlit_pixel_threejs_9x16",
+  "title": "Vikram Mehta Sunlit Chai-Table HD-2D Pixel Diorama (9:16 Three.js)",
+  "channel_id": "04_finance_wealth",
+  "engine": "threejs_3d_animator_finance",
+  "visual_type": "hd2d_sunlit_pixel_diorama",
+  "aspect_ratio": "9:16",
+  "goal_summary": "Bright morning Kodak Portra daylight Three.js tabletop combining NearestFilter Nano Banana HD-2D pixel sprites, 3D voxel gold stacks, and crisp sunlit cityscape depth (strictly NOT dark).",
+  "status": "approved",
+  "reference_origin": "vision_loop",
+  "tags": [
+    "hd2d",
+    "pixel-art",
+    "daylight",
+    "sunlit",
+    "threejs",
+    "kodak-portra",
+    "finance",
+    "9x16"
+  ],
+  "iterations": [
+    {
+      "step": 1,
+      "timestamp": "2026-11-27T13:06:41+00:00",
+      "parameters": {
+        "textures": {
+          "async_await_before_ready": false,
+          "bg_uv_crop_sky_only": false
+        },
+        "camera": {
+          "fov": 40,
+          "rail_z_range": [
+            0.94,
+            1.05
+          ],
+          "subframes": 4
+        },
+        "sprites": {
+          "chai_x": -0.22,
+          "chai_size": 0.24,
+          "vault_x": 0.21,
+          "vault_size": 0.28
+        },
+        "coin_stacks": {
+          "x_range": [
+            -0.095,
+            0.128
+          ],
+          "collides_with_vault": true
+        },
+        "daylight_post": {
+          "bloom_threshold": 0.98,
+          "bloom_strength": 0.14,
+          "exposure": 1.06
+        }
+      },
+      "parameter_deltas": [],
+      "vision_critique": "Iteration 1 stills inspected: (1) Frame 02.70 had unloaded backdrop texture leaving dark-gray fog sky behind chai; (2) Full heroBg image showed a duplicate blurred notebook/coin box right behind the 3D props; (3) Camera Z 0.94..1.05 clipped chai on left edge and vault on right edge, and Year-20 coin tower overlapped vault sprite.",
+      "verdict": "needs_refinement",
+      "image_path": "channels/04_finance_wealth/films/hd2d_sunlit_chai_compounding/out/stills/still_15.29.png",
+      "quota_cost_units": 1
+    },
+    {
+      "step": 2,
+      "timestamp": "2026-11-27T13:08:29+00:00",
+      "parameters": {
+        "textures": {
+          "async_await_before_ready": true,
+          "bg_uv_crop_sky_only": true
+        },
+        "camera": {
+          "fov": 40,
+          "rail_z_range": [
+            1.24,
+            1.32
+          ],
+          "subframes": 4
+        },
+        "sprites": {
+          "chai_x": -0.155,
+          "chai_size": 0.165,
+          "vault_x": 0.162,
+          "vault_size": 0.195
+        },
+        "coin_stacks": {
+          "x_range": [
+            -0.078,
+            0.066
+          ],
+          "collides_with_vault": false
+        },
+        "daylight_post": {
+          "bloom_threshold": 0.98,
+          "bloom_strength": 0.14,
+          "exposure": 1.06
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "camera.rail_z_range",
+          "from": [
+            0.94,
+            1.05
+          ],
+          "to": [
+            1.24,
+            1.32
+          ],
+          "reason": "Keep chai glass and emerald vault completely inside 9:16 margins across entire crane sweep"
+        },
+        {
+          "param": "coin_stacks.collides_with_vault",
+          "from": true,
+          "to": false,
+          "reason": "Center 5 voxel coin pillars in [-0.078, 0.066] cleanly between chai and vault"
+        },
+        {
+          "param": "coin_stacks.x_range",
+          "from": [
+            -0.095,
+            0.128
+          ],
+          "to": [
+            -0.078,
+            0.066
+          ],
+          "reason": ""
+        },
+        {
+          "param": "sprites.chai_size",
+          "from": 0.24,
+          "to": 0.165,
+          "reason": ""
+        },
+        {
+          "param": "sprites.chai_x",
+          "from": -0.22,
+          "to": -0.155,
+          "reason": ""
+        },
+        {
+          "param": "sprites.vault_size",
+          "from": 0.28,
+          "to": 0.195,
+          "reason": ""
+        },
+        {
+          "param": "sprites.vault_x",
+          "from": 0.21,
+          "to": 0.162,
+          "reason": ""
+        },
+        {
+          "param": "textures.async_await_before_ready",
+          "from": false,
+          "to": true,
+          "reason": "Await Promise.all(TextureLoader) before setting window.__ready so frame 0 renders sunlit cityscape"
+        },
+        {
+          "param": "textures.bg_uv_crop_sky_only",
+          "from": false,
+          "to": true,
+          "reason": "Crop top 48% of hero background (skyline/trees/roofs) to avoid duplicate desk behind 3D props"
+        }
+      ],
+      "vision_critique": "Iteration 2 verified: awaited texture decoding fixed blank frame 0, sky-only UV crop removed duplicate background table, teal balcony railing framed the skyline cleanly, and adjusted sprite/rail X/Z eliminated left/right edge cropping and vault-to-coin collision.",
+      "verdict": "approved",
+      "image_path": "pilots/contact_sheets/04_finance_v5_hd2d_sunlit_sheet.png",
+      "quota_cost_units": 1
+    }
+  ],
+  "golden_preset": {
+    "textures": {
+      "async_await_before_ready": true,
+      "bg_uv_crop_sky_only": true
+    },
+    "camera": {
+      "fov": 40,
+      "rail_z_range": [
+        1.24,
+        1.32
+      ],
+      "subframes": 4
+    },
+    "sprites": {
+      "chai_x": -0.155,
+      "chai_size": 0.165,
+      "vault_x": 0.162,
+      "vault_size": 0.195
+    },
+    "coin_stacks": {
+      "x_range": [
+        -0.078,
+        0.066
+      ],
+      "collides_with_vault": false
+    },
+    "daylight_post": {
+      "bloom_threshold": 0.98,
+      "bloom_strength": 0.14,
+      "exposure": 1.06
+    }
+  },
+  "anti_patterns": [
+    {
+      "anti_pattern": "unawaited_texture_and_duplicate_hero_desk",
+      "symptom": "Synchronous window.__ready leaves frame 0 with blank fog sky, and uncropped full-scene 9:16 backdrop places a blurry second desk behind 3D foreground props.",
+      "fix": "Await TextureLoader via Promise.all before rendering and UV-crop sky/skyline (v=0.52..1.0) behind a 3D balcony railing."
+    },
+    {
+      "anti_pattern": "daylight_overbloom_washout",
+      "symptom": "Standard dark-scene bloom (threshold <= 0.90) washes out sunlit cream plaster and bright pixels.",
+      "fix": "Keep bloom threshold >= 0.98 and strength <= 0.14 with Kodak Portra warm highlight + cool shadow lift grading."
+    }
+  ],
+  "final_image_path": "pilots/contact_sheets/04_finance_v5_hd2d_sunlit_sheet.png",
+  "source_artifact_path": "channels/04_finance_wealth/films/hd2d_sunlit_chai_compounding/film.js",
+  "quota_cost_total": 2.0,
+  "notes": "",
+  "created_at": "2026-11-27T13:06:41+00:00",
+  "updated_at": "2026-11-27T13:08:29+00:00"
+}

@@ -1,0 +1,29 @@
+# Learned Knowledge Brief — `systems_governance`
+
+Auto-maintained by `knowledge_synthesizer`. Matching entries: **2**.
+
+## 10 Animation Styles — Jatayu x Pushpak Viman (`10_animation_styles_jatayu_x_pushpak_viman`)
+- **Summary:** 10 Animation Styles — Jatayu x Pushpak Viman — distilled 9 techniques (Shot Architecture & Exact Beat Timing (5.0s Clips @ 30 fps = 150 frames); 0.0–1.7 s: Jatayu dives in from top right toward the golden Pushpak Viman sailing above a sea of clouds.; 1.7 s: Wings flare, talons thrown forward.) routed to 01_tech_lifestyle_news, 02_ai_storytelling, 03_bhakti_spiritual, systems_governance, production_pipeline, audio_qa.
+- **Playbook:** `knowledge/playbooks/10_animation_styles_jatayu_x_pushpak_viman.md`
+- **Reusable Kits:** `knowledge/reusable/jatayu_10_styles_kit.json`
+- **Policy Flags:** no_blender_policy: adapt 3D concepts to Three.js/WebGL only
+- **Top Techniques:**
+  - Shot Architecture & Exact Beat Timing (5.0s Clips @ 30 fps = 150 frames)
+  - 0.0–1.7 s: Jatayu dives in from top right toward the golden Pushpak Viman sailing above a sea of clouds.
+  - 1.7 s: Wings flare, talons thrown forward.
+  - 2.0 s · STRIKE: Jatayu strikes the kalash on the three-tier shikhara; flash + feather burst + viman lurches/tilts and recovers by `3.0 s`.
+  - 2.0–5.0 s: Jatayu beats wings and climbs away; small birds scatter after impact.
+  - Core Determinism & Safe-Zone Rules
+
+## Anti Gravity Autonomous Command Center Blueprint (`anti_gravity_autonomous_command_center_blueprint`)
+- **Summary:** Anti Gravity Autonomous Command Center Blueprint — distilled 16 techniques (1. Executive Summary & Core Philosophy; The Final Goal: Build a scalable, high-end, AI-powered media powerhouse across five distinct content verticals with minimal human overhead and maximum production value.; 2. Organizational Hierarchy & Agent Roster) routed to 01_tech_lifestyle_news, 02_ai_storytelling, 03_bhakti_spiritual, 04_finance_wealth, b2b_clients, systems_governance.
+- **Playbook:** `knowledge/playbooks/anti_gravity_autonomous_command_center_blueprint.md`
+- **Reusable Kits:** `config/ceo_directives.md`, `loops/knowledge_loop/talent_gap_log.json`
+- **Policy Flags:** budget_gate_check: verify against INR 5000/mo cap & Open-Source First Mandate
+- **Top Techniques:**
+  - 1. Executive Summary & Core Philosophy
+  - The Final Goal: Build a scalable, high-end, AI-powered media powerhouse across five distinct content verticals with minimal human overhead and maximum production value.
+  - 2. Organizational Hierarchy & Agent Roster
+  - A. Executive Layer: CEO (Human)
+  - B. Management Layer: 5 Category Head Managers
+  - C. Execution Layer: Specialized Worker Agents

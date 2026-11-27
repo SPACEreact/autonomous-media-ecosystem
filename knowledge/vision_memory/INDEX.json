@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-11-27T13:08:29+00:00",
+  "total_trajectories": 6,
+  "approved_trajectories": 6,
+  "trajectories": [
+    {
+      "trajectory_id": "bhakti_sacred_diya_3d_9x16",
+      "title": "Garbhagriha 3D Sacred 5-Wick Brass Deepam Sanctum (9:16)",
+      "channel_id": "03_bhakti_spiritual",
+      "engine": "bhakti_threejs_25d",
+      "visual_type": "3d_sacred_sanctum_diya",
+      "aspect_ratio": "9:16",
+      "status": "approved",
+      "iterations_count": 2,
+      "anti_patterns_count": 2,
+      "final_image_path": "pilots/contact_sheets/03_bhakti_v3_sacred_diya_3d_sheet.png",
+      "reference_origin": "vision_loop",
+      "tags": [
+        "bhakti",
+        "diya",
+        "temple",
+        "threejs",
+        "brass",
+        "flame-shader",
+        "mandala",
+        "9x16"
+      ],
+      "updated_at": "2026-11-27T12:19:26+00:00"
+    },
+    {
+      "trajectory_id": "buy_borrow_die_3d_9x16",
+      "title": "Buy-Borrow-Die 3D Executive Desk & CRT Terminal (9:16)",
+      "channel_id": "04_finance_wealth",
+      "engine": "threejs_3d_animator_finance",
+      "visual_type": "3d_terminal_explainer",
+      "aspect_ratio": "9:16",
+      "status": "approved",
+      "iterations_count": 2,
+      "anti_patterns_count": 1,
+      "final_image_path": "pilots/contact_sheets/04_finance_wealth_v3_3d_sheet.png",
+      "reference_origin": "vision_loop",
+      "tags": [
+        "threejs",
+        "crt",
+        "terminal",
+        "9x16",
+        "finance",
+        "3d-animator"
+      ],
+      "updated_at": "2026-11-27T12:03:33+00:00"
+    },
+    {
+      "trajectory_id": "fee_leak_anatomy_3d_9x16",
+      "title": "1% Hidden Fee Leak 3D Mechanical Anatomy (9:16)",
+      "channel_id": "04_finance_wealth",
+      "engine": "threejs_3d_animator_finance",
+      "visual_type": "3d_anatomy_explainer",
+      "aspect_ratio": "9:16",
+      "status": "approved",
+      "iterations_count": 2,
+      "anti_patterns_count": 2,
+      "final_image_path": "pilots/contact_sheets/04_finance_v4_3d_anatomy_sheet.png",
+      "reference_origin": "vision_loop",
+      "tags": [
+        "threejs",
+        "glsl",
+        "bloom",
+        "glass",
+        "halffloat",
+        "9x16",
+        "finance",
+        "anatomy"
+      ],
+      "updated_at": "2026-11-27T12:03:33+00:00"
+    },
+    {
+      "trajectory_id": "hd2d_sunlit_pixel_threejs_9x16",
+      "title": "Vikram Mehta Sunlit Chai-Table HD-2D Pixel Diorama (9:16 Three.js)",
+      "channel_id": "04_finance_wealth",
+      "engine": "threejs_3d_animator_finance",
+      "visual_type": "hd2d_sunlit_pixel_diorama",
+      "aspect_ratio": "9:16",
+      "status": "approved",
+      "iterations_count": 2,
+      "anti_patterns_count": 2,
+      "final_image_path": "pilots/contact_sheets/04_finance_v5_hd2d_sunlit_sheet.png",
+      "reference_origin": "vision_loop",
+      "tags": [
+        "hd2d",
+        "pixel-art",
+        "daylight",
+        "sunlit",
+        "threejs",
+        "kodak-portra",
+        "finance",
+        "9x16"
+      ],
+      "updated_at": "2026-11-27T13:08:29+00:00"
+    },
+    {
+      "trajectory_id": "jatayu_8styles_reel_9x16",
+      "title": "Jatayu x Pushpak Viman 8 Indian Art Styles Reel (9:16)",
+      "channel_id": "03_bhakti_spiritual",
+      "engine": "hyperframes_motion_arsenal",
+      "visual_type": "indian_folk_styles_reel",
+      "aspect_ratio": "9:16",
+      "status": "approved",
+      "iterations_count": 2,
+      "anti_patterns_count": 1,
+      "final_image_path": "pilots/contact_sheets/03_bhakti_jatayu_8styles_sheet.png",
+      "reference_origin": "vision_loop",
+      "tags": [
+        "bhakti",
+        "ramayana",
+        "jatayu",
+        "indian_folk",
+        "lippan",
+        "madhubani",
+        "hyperframes",
+        "9x16"
+      ],
+      "updated_at": "2026-11-27T12:03:33+00:00"
+    },
+    {
+      "trajectory_id": "telltale_heart_arsenal_9x16",
+      "title": "The Tell-Tale Heart 9:16 Line-Art & Rough.js Gothic Reel",
+      "channel_id": "02_ai_storytelling",
+      "engine": "hyperframes_motion_arsenal",
+      "visual_type": "gothic_lineart_story",
+      "aspect_ratio": "9:16",
+      "status": "approved",
+      "iterations_count": 2,
+      "anti_patterns_count": 1,
+      "final_image_path": "pilots/contact_sheets/02_ai_storytelling_v2_arsenal_sheet.png",
+      "reference_origin": "vision_loop",
+      "tags": [
+        "hyperframes",
+        "gsap",
+        "roughjs",
+        "line-art",
+        "sakuga",
+        "storytelling",
+        "9x16"
+      ],
+      "updated_at": "2026-11-27T12:03:33+00:00"
+    }
+  ]
+}

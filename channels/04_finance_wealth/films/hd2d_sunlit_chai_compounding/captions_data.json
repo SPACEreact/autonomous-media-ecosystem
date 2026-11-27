@@ -1,0 +1,286 @@
+{
+  "total": 22.49,
+  "words": [
+    {
+      "word": "Fifty",
+      "start": 0.0,
+      "end": 0.391
+    },
+    {
+      "word": "rupees",
+      "start": 0.391,
+      "end": 0.782
+    },
+    {
+      "word": "a",
+      "start": 0.782,
+      "end": 1.173
+    },
+    {
+      "word": "day",
+      "start": 1.173,
+      "end": 1.563
+    },
+    {
+      "word": "feels",
+      "start": 1.563,
+      "end": 1.954
+    },
+    {
+      "word": "like",
+      "start": 1.954,
+      "end": 2.345
+    },
+    {
+      "word": "one",
+      "start": 2.345,
+      "end": 2.736
+    },
+    {
+      "word": "cup",
+      "start": 2.736,
+      "end": 3.127
+    },
+    {
+      "word": "of",
+      "start": 3.127,
+      "end": 3.518
+    },
+    {
+      "word": "chai—barely",
+      "start": 3.518,
+      "end": 3.909
+    },
+    {
+      "word": "anything.",
+      "start": 3.909,
+      "end": 4.299
+    },
+    {
+      "word": "But",
+      "start": 4.299,
+      "end": 4.69
+    },
+    {
+      "word": "put",
+      "start": 4.69,
+      "end": 5.081
+    },
+    {
+      "word": "that",
+      "start": 5.081,
+      "end": 5.472
+    },
+    {
+      "word": "same",
+      "start": 5.472,
+      "end": 5.863
+    },
+    {
+      "word": "fifty",
+      "start": 5.863,
+      "end": 6.254
+    },
+    {
+      "word": "rupees",
+      "start": 6.254,
+      "end": 6.645
+    },
+    {
+      "word": "into",
+      "start": 6.645,
+      "end": 7.035
+    },
+    {
+      "word": "a",
+      "start": 7.035,
+      "end": 7.426
+    },
+    {
+      "word": "simple",
+      "start": 7.426,
+      "end": 7.817
+    },
+    {
+      "word": "compounding",
+      "start": 7.817,
+      "end": 8.208
+    },
+    {
+      "word": "index",
+      "start": 8.208,
+      "end": 8.599
+    },
+    {
+      "word": "every",
+      "start": 8.599,
+      "end": 8.99
+    },
+    {
+      "word": "single",
+      "start": 8.99,
+      "end": 9.381
+    },
+    {
+      "word": "day,",
+      "start": 9.381,
+      "end": 9.771
+    },
+    {
+      "word": "and",
+      "start": 9.771,
+      "end": 10.162
+    },
+    {
+      "word": "watch",
+      "start": 10.162,
+      "end": 10.553
+    },
+    {
+      "word": "these",
+      "start": 10.553,
+      "end": 10.944
+    },
+    {
+      "word": "stacks",
+      "start": 10.944,
+      "end": 11.335
+    },
+    {
+      "word": "grow",
+      "start": 11.335,
+      "end": 11.726
+    },
+    {
+      "word": "past",
+      "start": 11.726,
+      "end": 12.117
+    },
+    {
+      "word": "fifteen",
+      "start": 12.117,
+      "end": 12.507
+    },
+    {
+      "word": "lakhs",
+      "start": 12.507,
+      "end": 12.898
+    },
+    {
+      "word": "over",
+      "start": 12.898,
+      "end": 13.289
+    },
+    {
+      "word": "twenty",
+      "start": 13.289,
+      "end": 13.68
+    },
+    {
+      "word": "years.",
+      "start": 13.68,
+      "end": 14.071
+    },
+    {
+      "word": "Wealth",
+      "start": 14.071,
+      "end": 14.462
+    },
+    {
+      "word": "isn't",
+      "start": 14.462,
+      "end": 14.853
+    },
+    {
+      "word": "magic;",
+      "start": 14.853,
+      "end": 15.243
+    },
+    {
+      "word": "it's",
+      "start": 15.243,
+      "end": 15.634
+    },
+    {
+      "word": "tiny",
+      "start": 15.634,
+      "end": 16.025
+    },
+    {
+      "word": "daily",
+      "start": 16.025,
+      "end": 16.416
+    },
+    {
+      "word": "habits",
+      "start": 16.416,
+      "end": 16.807
+    },
+    {
+      "word": "left",
+      "start": 16.807,
+      "end": 17.198
+    },
+    {
+      "word": "alone.",
+      "start": 17.198,
+      "end": 17.589
+    },
+    {
+      "word": "Educational",
+      "start": 17.589,
+      "end": 17.979
+    },
+    {
+      "word": "content",
+      "start": 17.979,
+      "end": 18.37
+    },
+    {
+      "word": "only",
+      "start": 18.37,
+      "end": 18.761
+    },
+    {
+      "word": "—",
+      "start": 18.761,
+      "end": 19.152
+    },
+    {
+      "word": "not",
+      "start": 19.152,
+      "end": 19.543
+    },
+    {
+      "word": "personalized",
+      "start": 19.543,
+      "end": 19.934
+    },
+    {
+      "word": "financial,",
+      "start": 19.934,
+      "end": 20.325
+    },
+    {
+      "word": "investment,",
+      "start": 20.325,
+      "end": 20.715
+    },
+    {
+      "word": "or",
+      "start": 20.715,
+      "end": 21.106
+    },
+    {
+      "word": "tax",
+      "start": 21.106,
+      "end": 21.497
+    },
+    {
+      "word": "advice.",
+      "start": 21.497,
+      "end": 21.888
+    }
+  ],
+  "disclaimer": "Educational content only — not personalized financial, investment, or tax advice."
+}

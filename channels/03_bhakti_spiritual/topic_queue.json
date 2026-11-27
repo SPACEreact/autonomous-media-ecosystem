@@ -1,0 +1,29 @@
+{
+  "channel_id": "03_bhakti_spiritual",
+  "topics": [
+    {
+      "topic_id": "bhakti-001",
+      "title": "Why Sudama Offered Just a Handful of Poha to Krishna — The Meaning of Pure Bhakti",
+      "angle": "Serene devotional reflection on humility, friendship, and selfless offering.",
+      "sources": ["Shrimad Bhagavatam Tenth Canto tradition"],
+      "signals": {
+        "retention_potential": 92,
+        "search_demand": 86,
+        "b2b_sponsor_alignment": 88,
+        "production_feasibility": 91
+      }
+    },
+    {
+      "topic_id": "bhakti-002",
+      "title": "Sant Tukaram and the Quiet Strength of Everyday Devotion",
+      "angle": "Cultural biography highlighting compassion and inner stillness during hardship.",
+      "sources": ["Varkari Bhakti historical tradition"],
+      "signals": {
+        "retention_potential": 87,
+        "search_demand": 79,
+        "b2b_sponsor_alignment": 85,
+        "production_feasibility": 89
+      }
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "default_orchestrator": "coo_orchestrator",
+  "routes": {
+    "trend_scan": {
+      "owner_tier2": "head_of_research",
+      "delegate_tier3": null,
+      "loop": "loops/research_loop/run_research.py",
+      "output_schema": "config/schemas/production_brief.schema.json",
+      "escalation_gate": null
+    },
+    "topic_scoring": {
+      "owner_tier2": "head_of_research",
+      "delegate_tier3": null,
+      "loop": "loops/research_loop/run_research.py",
+      "output_schema": "config/schemas/production_brief.schema.json",
+      "escalation_gate": null
+    },
+    "script_draft": {
+      "owner_tier2": "head_of_creative",
+      "delegate_tier3": "scriptwriter",
+      "loop": "loops/production_pipeline/run_pipeline.py",
+      "output_schema": "config/schemas/handoff_envelope.schema.json",
+      "escalation_gate": "GATE-03 if non-public-domain IP"
+    },
+    "storyboard_render": {
+      "owner_tier2": "head_of_creative",
+      "delegate_tier3": "visual_animation_director",
+      "loop": "loops/production_pipeline/run_pipeline.py",
+      "output_schema": "config/schemas/handoff_envelope.schema.json",
+      "escalation_gate": null
+    },
+    "audio_mix": {
+      "owner_tier2": "head_of_creative",
+      "delegate_tier3": "audio_voice_producer",
+      "loop": "loops/production_pipeline/run_pipeline.py",
+      "output_schema": "config/schemas/handoff_envelope.schema.json",
+      "escalation_gate": null
+    },
+    "qa_audit": {
+      "owner_tier2": "head_of_creative",
+      "delegate_tier3": "qa_compliance_auditor",
+      "loop": "loops/production_pipeline/qa_gate.py",
+      "output_schema": "config/schemas/qa_audit.schema.json",
+      "escalation_gate": "Block release on any blocking_issue; escalate IP/legal disputes to CEO"
+    },
+    "publish_optimize": {
+      "owner_tier2": "head_of_growth",
+      "delegate_tier3": null,
+      "loop": "loops/research_loop/feedback_ingestor.py",
+      "output_schema": "config/schemas/handoff_envelope.schema.json",
+      "escalation_gate": "GATE-04 if connecting live irreversible publishing credentials"
+    },
+    "b2b_outreach": {
+      "owner_tier2": "head_of_b2b_sales",
+      "delegate_tier3": "outreach_assistant",
+      "loop": "loops/client_loop/outbound_prospector.py",
+      "output_schema": "config/schemas/handoff_envelope.schema.json",
+      "escalation_gate": "GATE-02 / GATE-05 before live send or pricing commitment"
+    },
+    "client_onboard": {
+      "owner_tier2": "head_of_b2b_sales",
+      "delegate_tier3": null,
+      "loop": "loops/client_loop/spawn_client.py",
+      "output_schema": "config/schemas/handoff_envelope.schema.json",
+      "escalation_gate": "GATE-02 pricing confirmation"
+    },
+    "capability_gap": {
+      "owner_tier2": "head_of_systems",
+      "delegate_tier3": null,
+      "loop": "loops/skill_finder/skill_finder.py",
+      "output_schema": "config/schemas/capability_gap_ticket.schema.json",
+      "escalation_gate": "GATE-04 if paid external account, irreversible publish, or legal/financial commitment"
+    },
+    "channel_spawn": {
+      "owner_tier2": "head_of_systems",
+      "delegate_tier3": null,
+      "loop": "loops/skill_finder/spawn_channel.py",
+      "output_schema": "config/schemas/channel_manifest.schema.json",
+      "escalation_gate": "GATE-01 mandatory CEO sign-off after pilot batch"
+    },
+    "knowledge_ingest": {
+      "owner_tier2": "head_of_systems",
+      "delegate_tier3": "knowledge_synthesizer",
+      "loop": "loops/knowledge_loop/ingest_dump.py",
+      "output_schema": "config/schemas/knowledge_entry.schema.json",
+      "escalation_gate": "GATE-04 if dump introduces paid tool above INR 5000/mo cap or irreversible publishing"
+    },
+    "vision_memory_log": {
+      "owner_tier2": "head_of_creative",
+      "delegate_tier3": "visual_animation_director",
+      "loop": "loops/vision_memory/trajectory_store.py",
+      "output_schema": "config/schemas/vision_trajectory.schema.json",
+      "escalation_gate": null
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "schema_version": "2.0.0",
+  "anchor_id": "tech_anchor_v2",
+  "display_name": "Rhea — Mid-20s Tech Desk Anchor [CEO_TO_PROVIDE_LOOK]",
+  "background_key": "#00FF00",
+  "body_vibration_allowed": false,
+  "lipsync_engine": "rhubarb",
+  "face_matrix_manifest": "channels/01_tech_lifestyle_news/anchor_rig/face_matrix_100.json",
+  "persona": {
+    "name": "Rhea",
+    "gender": "female",
+    "age_range": "mid-20s",
+    "persona_doc": "channels/01_tech_lifestyle_news/anchor_rig/anchor_persona.md",
+    "tts_voice": "Kore",
+    "backstory_hook": "Ex-Big-Tech QA analyst broadcasting from an apartment desk with iced coffee, sticky notes, and zero tolerance for PR spin.",
+    "signature_comedy_beat": "occasional_blunder_to_unhinged_reality_expose"
+  },
+  "canvas": {
+    "vertical_9_16": { "width": 1080, "height": 1920 },
+    "landscape_16_9": { "width": 1920, "height": 1080 }
+  },
+  "part_layers": {
+    "base_body": ["tailored_blazer_tee_desk", "oversized_sweater_desk"],
+    "hair_styles": ["shoulder_bob_strands", "messy_bun_pencils"],
+    "head_angles": ["front", "three_quarter_left", "three_quarter_right"],
+    "ears": ["default", "with_earpiece", "small_hoop_earring"],
+    "nose": ["neutral", "three_quarter_tilt"],
+    "eyebrows": ["neutral", "raised_curious", "furrowed_skeptical", "surprised", "focused"],
+    "eyes": ["open", "half_blink", "closed_blink", "wide", "glance_screen", "side_eye"],
+    "mouth_visemes": ["closed", "smile", "smirk", "awkward_grin", "open_a", "open_e", "open_o", "gasp"],
+    "hands_and_props": [
+      "idle_desk",
+      "pen_fidgeting",
+      "writing_notes",
+      "throwing_paper",
+      "pointing_broll",
+      "holding_phone",
+      "palms_up_explain"
+    ]
+  },
+  "expression_presets": {
+    "polished_anchor_read": {
+      "eyebrow": "neutral",
+      "eye": "open",
+      "mouth": "open_e",
+      "hand_prop": "pen_fidgeting"
+    },
+    "broadcast_blunder": {
+      "eyebrow": "surprised",
+      "eye": "wide",
+      "mouth": "gasp",
+      "hand_prop": "idle_desk"
+    },
+    "unhinged_reality_expose": {
+      "eyebrow": "furrowed_skeptical",
+      "eye": "side_eye",
+      "mouth": "open_a",
+      "hand_prop": "throwing_paper"
+    },
+    "awkward_recovery": {
+      "eyebrow": "raised_curious",
+      "eye": "half_blink",
+      "mouth": "awkward_grin",
+      "hand_prop": "idle_desk"
+    },
+    "curious_hook": {
+      "eyebrow": "raised_curious",
+      "eye": "wide",
+      "mouth": "open_o",
+      "hand_prop": "pen_fidgeting"
+    },
+    "note_taking_breakdown": {
+      "eyebrow": "focused",
+      "eye": "glance_screen",
+      "mouth": "open_e",
+      "hand_prop": "writing_notes"
+    },
+    "solution_reveal": {
+      "eyebrow": "neutral",
+      "eye": "open",
+      "mouth": "smile",
+      "hand_prop": "pointing_broll"
+    }
+  },
+  "broll_compositing_zones": {
+    "anchor_dock": "bottom_left_or_center_40pct",
+    "broll_stage": "upper_60pct_split_or_full_backdrop",
+    "supported_broll_sources": ["real_footage", "ai_generated", "code_overlay"]
+  },
+  "gemini_sprite_sheet_prompts": {
+    "base_character_anchor": "GREEN: flat pure #00FF00 chroma green background, 60px margin around character, zero shadow/glow/sparkles on green. Clean 2D cel illustration matching CEO's provided female anchor look reference.",
+    "expression_sheet": "GREEN: flat pure #00FF00 chroma green background. BLANK FACE edit frames (eyes, eyebrows, Rhubarb A-H/X mouths, noses, ears) aligned pixel-for-pixel to the kept bust.",
+    "hands_props_sheet": "GREEN: flat pure #00FF00 chroma green background. Modular desk hand and prop frames (pen fidgeting, writing notes, throwing crumpled PR paper, dropping sticky notes, coffee mug, pointing) matching anchor sleeve."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "scrubbed_at": "2026-11-27T07:36:02+00:00",
+  "channel_id": "01_tech_lifestyle_news",
+  "data": {
+    "topic_id": "live-tech-001",
+    "title": "Agentic AI Is Quietly Freezing Entry-Level Tech & Office Jobs — What Twitter/X Workers Are Actually Seeing",
+    "breaking_news_summary": "Companies are shifting from assistive chat AI to autonomous AI agents across operations, flattening headcount and cutting entry-level hiring while expecting existing staff to supervise AI output.",
+    "twitter_x_reactions": [
+      "Entry-level workers and new grads on X report vanishing junior postings as firms replace starter roles with agentic workflows.",
+      "Workers push back against corporate 'AI slop' mandates and stealth layoffs disguised as restructuring.",
+      "Growing calls for mandatory advance notice, severance rules, and employer-funded reskilling."
+    ],
+    "everyday_human_impact": "Graduates and early-career workers face shrinking starter roles while mid-level staff are pressured to manage automated workflows—creating a sharp hybrid skill premium.",
+    "anchor_expose_hook": "Wait—hold on, let me throw out this glossy PR deck. They call it 'agentic efficiency,' while junior job listings vanish and one worker now babysits four bots.",
+    "sources": [
+      "Live Google Search & X/Twitter Sentiment Scrub (2026-11-27)",
+      "IndiaTimes / PeopleMatters / Washington Post AI Workforce Reports"
+    ],
+    "signals": {
+      "retention_potential": 94,
+      "search_demand": 92,
+      "b2b_sponsor_alignment": 88,
+      "production_feasibility": 92
+    }
+  }
+}

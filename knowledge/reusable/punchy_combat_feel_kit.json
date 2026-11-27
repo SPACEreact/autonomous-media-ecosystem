@@ -1,0 +1,53 @@
+{
+  "kit_id": "punchy_combat_feel_kit",
+  "title": "Making Combat & Effects Feel Punchy — Unified Production Reference",
+  "cross_cutting_principles": [
+    {
+      "name": "Same-Frame Confirmation",
+      "rule": "Answer action/impact on the exact contact frame (muzzle flash, white hit-flash, or sharp SFX crack)."
+    },
+    {
+      "name": "Bidirectional Force",
+      "rule": "Push both target back and attacker/camera slightly back simultaneously so every strike carries weight."
+    },
+    {
+      "name": "Variation Prevents Fatigue",
+      "rule": "Rotate multi-sample SFX, nudge pitch per event, vary projectile speed/spread, and cycle 3-4 lightning bolt variants every 2 frames."
+    },
+    {
+      "name": "Hit-Stop & Climax",
+      "rule": "Freeze animation briefly (2-4 frames) on heavy strikes/finishers before knockback climax."
+    },
+    {
+      "name": "Lingering Aftermath",
+      "rule": "Leave scorch, ashes, particles, embers, or floating pop-up numbers after impact so the hit feels consequential."
+    }
+  ],
+  "gunfire_7_steps": ["The Shot (kick + same-frame flash)", "Bullets (spread/speed variation + glowing tail + sparks)", "The Hit (white flash + squash + knockback)", "Recoil (hero pushback + camera kick)", "Blood & Shells (lingering floor aftermath)", "Sound (layered crack/whiz/thud/ping + sample/pitch variation)", "The Kill (beat freeze + wall throw)"],
+  "magic_attack_8_steps": ["Charge (gather air energy)", "Core (swelling mass in hand)", "Trail (streaming flame/energy tongues)", "Burst (spray sparks through target)", "Reaction (white flash + flinch)", "Sound (cast whoosh + impact boom)", "Aftermath (lingering flames dying down)", "Damage Numbers (small punchy nums, scaled up on critical hits)"],
+  "melee_5_steps": ["Flash (target solid white 2-3 frames)", "Add Sound (sharp whack on impact frame)", "Particles (directional spray along hit vector)", "Knockback (push target + bounce attacker)", "Shake + Freeze (tiny camera shake + brief hit-stop)"],
+  "lightning_2d_7_steps": {
+    "layers": [
+      "1. Squiggle angular path (no pure white yet)",
+      "2. Exaggerate corners & sharp bends",
+      "3. Vary stroke weight: thick at bends, thin in between",
+      "4. Broad low-opacity atmospheric outer glow underneath",
+      "5. Narrower brighter inner glow closer to spine",
+      "6. Tapered branching spark accents (thick to thin, never flat)",
+      "7. Sharp pure-white inner zap core for contrast"
+    ],
+    "cadence": {
+      "bolt_variants": 4,
+      "swap_every_n_frames": 2,
+      "duration_sec": 0.25,
+      "lifecycle": "Thickest/brightest flash -> thin out & fragment -> fade"
+    }
+  },
+  "channel_mappings": {
+    "01_tech_lifestyle_news": "UI flash confirmation, spring card knockback, pitch-varied UI whoosh/pop SFX.",
+    "02_ai_storytelling": "4-variant 2D lightning, 2-4 frame hit-stop freeze, bidirectional camera recoil on reveals/clashes.",
+    "03_bhakti_spiritual": "2D Vajra/divine lightning bolts + stylized arrow/mace hit-flash & particle bursts.",
+    "04_finance_wealth": "Critical Pop-Up Stat Numbers (-37% TAX vs 0% TAX) with elastic scale pop on impact frame.",
+    "audio_qa": "Pitch-nudge repeated SFX samples and layer anticipation whoosh + impact boom under -14 LUFS mastering."
+  }
+}

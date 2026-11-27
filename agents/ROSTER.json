@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "organization": "Autonomous Media Ecosystem & Video-Ad Agency",
+  "tiers": {
+    "tier_0": [
+      {
+        "agent_id": "ceo_human",
+        "title": "CEO (Human Founder)",
+        "reports_to": null,
+        "core_responsibility": "Vision, final approval on new channels, B2B pricing, legal/copyright boundaries, and strategic partnerships.",
+        "key_outputs": ["High-level directives", "Gate approvals", "Executive feedback"],
+        "allowed_skills": ["all"]
+      }
+    ],
+    "tier_1": [
+      {
+        "agent_id": "coo_orchestrator",
+        "title": "Chief Orchestrator Agent (COO)",
+        "reports_to": "ceo_human",
+        "persona_doc": "agents/tier1_orchestrator/coo_agent.md",
+        "core_responsibility": "Decomposes CEO goals into executable workflows, routes tasks across departments, resolves bottlenecks, and enforces quality gates.",
+        "key_outputs": ["Daily CEO digest", "Task allocation logs", "Escalation alerts"],
+        "allowed_skills": ["gemini-api-cli", "run-workflow", "automation", "gdrive", "knowledge-ingestor", "vision-trajectory-memory"]
+      }
+    ],
+    "tier_2": [
+      {
+        "agent_id": "head_of_research",
+        "title": "Head of Research & Intelligence",
+        "reports_to": "coo_orchestrator",
+        "persona_doc": "agents/tier2_heads/head_of_research.md",
+        "owned_loop": "loops/research_loop",
+        "core_responsibility": "Runs the continuous research loop: trend detection, daily-life tech angles, public-domain novel curation, spiritual/cultural calendar, finance topics, and sponsor/client prospecting.",
+        "key_outputs": ["Validated topic briefs", "Competitor benchmarks", "B2B lead lists"],
+        "allowed_skills": ["gemini-api-cli", "run-workflow", "automation", "knowledge-ingestor"]
+      },
+      {
+        "agent_id": "head_of_creative",
+        "title": "Head of Creative & Production",
+        "reports_to": "coo_orchestrator",
+        "persona_doc": "agents/tier2_heads/head_of_creative.md",
+        "owned_loop": "loops/production_pipeline",
+        "direct_reports": ["scriptwriter", "visual_animation_director", "audio_voice_producer", "qa_compliance_auditor"],
+        "core_responsibility": "Manages end-to-end video creation across all channels and client instances; enforces visual consistency, tone, and storytelling quality.",
+        "key_outputs": ["Approved scripts", "Storyboards", "Final rendered video assets"],
+        "allowed_skills": ["gemini-api-cli", "gemini-omni-flash-api", "threejs-25d-playbook", "ffmpeg-assembly", "stickman-explainer-director", "anti-slop-visual-direction", "sprite-anchor-rig", "anatomy-mechanical-animator", "3d-animator", "line-art-animation", "sakuga-vfx", "pixelfx", "motionmaxxing", "reanimate", "hallmark", "kubai-icons", "video-explainer", "huashu-motion", "taste-skill", "impeccable", "hyperframes", "mg-styles-15", "idol-3d-splat", "motion-web-stack", "knowledge-ingestor", "vision-trajectory-memory"]
+      },
+      {
+        "agent_id": "head_of_growth",
+        "title": "Head of Growth & Distribution",
+        "reports_to": "coo_orchestrator",
+        "persona_doc": "agents/tier2_heads/head_of_growth.md",
+        "core_responsibility": "Optimizes titles, thumbnails, metadata, publishing cadence, and cross-platform audience engagement; feeds retention and CTR metrics back into Loop 1.",
+        "key_outputs": ["Publish-ready metadata packages", "Retention analytics", "A/B test insights"],
+        "allowed_skills": ["gemini-api-cli", "gdrive"]
+      },
+      {
+        "agent_id": "head_of_b2b_sales",
+        "title": "Head of B2B Sales & Client Success",
+        "reports_to": "coo_orchestrator",
+        "persona_doc": "agents/tier2_heads/head_of_b2b_sales.md",
+        "owned_loop": "loops/client_loop",
+        "direct_reports": ["outreach_assistant"],
+        "core_responsibility": "Converts channel inquiries into video-ad subscriptions; manages brand collabs, tailored demo concepts, and isolated client onboarding pipelines.",
+        "key_outputs": ["Client briefs", "Custom demo concepts", "Subscription fulfillment instances"],
+        "allowed_skills": ["gemini-api-cli", "gemini-omni-flash-api", "gdrive", "anti-slop-visual-direction", "sprite-anchor-rig", "anatomy-mechanical-animator", "3d-animator", "huashu-motion", "hyperframes", "mg-styles-15", "kubai-icons", "hallmark", "taste-skill"]
+      },
+      {
+        "agent_id": "head_of_systems",
+        "title": "Head of Systems & Expansion",
+        "reports_to": "coo_orchestrator",
+        "persona_doc": "agents/tier2_heads/head_of_systems.md",
+        "owned_loop": "loops/skill_finder",
+        "direct_reports": ["knowledge_synthesizer"],
+        "core_responsibility": "Operates the Skill-Finding Skill, upgrades workflows, monitors Google Ultra tool capabilities, and scaffolds new channels.",
+        "key_outputs": ["New skill integrations", "SOP updates", "Channel expansion packs"],
+        "allowed_skills": ["skill-finder", "gemini-api-dev", "gemini-live-api-dev", "genie-4-live-world", "run-workflow", "reanimate", "idol-3d-splat", "motion-web-stack", "knowledge-ingestor", "vision-trajectory-memory"]
+      }
+    ],
+    "tier_3": [
+      {
+        "agent_id": "scriptwriter",
+        "title": "Scriptwriter",
+        "reports_to": "head_of_creative",
+        "persona_doc": "agents/tier3_specialists/scriptwriter.md",
+        "core_responsibility": "Converts production briefs and public-domain chapters into retention-tuned, channel-specific scripts with B2B CTAs.",
+        "allowed_skills": ["gemini-api-cli", "stickman-explainer-director", "video-explainer", "motionmaxxing", "huashu-motion", "hyperframes", "knowledge-ingestor"]
+      },
+      {
+        "agent_id": "visual_animation_director",
+        "title": "Visual & Animation Director",
+        "reports_to": "head_of_creative",
+        "persona_doc": "agents/tier3_specialists/visual_animation_director.md",
+        "core_responsibility": "Produces character sheets, scene-by-scene storyboards, thumbnails, and animated video sequences via Nano Banana 2.1 and Omni 1.2 Flash.",
+        "allowed_skills": ["gemini-api-cli", "gemini-omni-flash-api", "threejs-25d-playbook", "stickman-explainer-director", "anti-slop-visual-direction", "sprite-anchor-rig", "anatomy-mechanical-animator", "3d-animator", "line-art-animation", "sakuga-vfx", "pixelfx", "motionmaxxing", "reanimate", "hallmark", "kubai-icons", "video-explainer", "huashu-motion", "taste-skill", "impeccable", "hyperframes", "mg-styles-15", "idol-3d-splat", "motion-web-stack", "knowledge-ingestor", "vision-trajectory-memory"]
+      },
+      {
+        "agent_id": "audio_voice_producer",
+        "title": "Audio & Voice Producer",
+        "reports_to": "head_of_creative",
+        "persona_doc": "agents/tier3_specialists/audio_voice_producer.md",
+        "core_responsibility": "Synthesizes voiceovers (3.8 Flash TTS), soundscapes/music (Lyria 3.5), SRT captions (3.5 Transcribe), and masters final audio/video with ffmpeg.",
+        "allowed_skills": ["gemini-api-cli", "ffmpeg-assembly"]
+      },
+      {
+        "agent_id": "qa_compliance_auditor",
+        "title": "QA & Compliance Auditor",
+        "reports_to": "head_of_creative",
+        "persona_doc": "agents/tier3_specialists/qa_compliance_auditor.md",
+        "core_responsibility": "Audits factual accuracy, public-domain copyright safety, devotional sensitivity, financial disclaimers, and multimodal render quality prior to release.",
+        "allowed_skills": ["gemini-api-cli", "ffmpeg-assembly", "impeccable", "hallmark", "taste-skill", "vision-trajectory-memory"]
+      },
+      {
+        "agent_id": "outreach_assistant",
+        "title": "Outreach Assistant",
+        "reports_to": "head_of_b2b_sales",
+        "persona_doc": "agents/tier3_specialists/outreach_assistant.md",
+        "core_responsibility": "Researches underperforming B2B video ads across faith-tech, fintech, and consumer tech startups and prepares tailored outbound concept packages (draft-only until CEO-approved).",
+        "allowed_skills": ["gemini-api-cli"]
+      },
+      {
+        "agent_id": "knowledge_synthesizer",
+        "title": "Omnivore Knowledge & Learning Agent",
+        "reports_to": "head_of_systems",
+        "persona_doc": "agents/tier3_specialists/knowledge_synthesizer.md",
+        "core_responsibility": "Ingests arbitrary info dumps (PDFs, Markdown specs, HTML/GLSL code, ZIPs, raw notes), enforces studio policies, extracts reusable kits/shaders, and routes actionable knowledge into every studio section and live pipeline.",
+        "allowed_skills": ["knowledge-ingestor", "skill-finder", "gemini-api-cli", "motion-web-stack", "vision-trajectory-memory"]
+      }
+    ],
+    "channel_creators": [
+      {
+        "creator_id": "creator_rhea_kapoor",
+        "channel_id": "01_tech_lifestyle_news",
+        "display_name": "Rhea Kapoor",
+        "reports_to": ["head_of_research", "head_of_creative"],
+        "persona_doc": "agents/channel_creators/rhea_kapoor.md",
+        "visual_identity": "Sunlit Tactile HD-2D Tech Desk",
+        "allowed_skills": ["gemini-api-cli", "sprite-anchor-rig", "hyperframes", "vision-trajectory-memory"]
+      },
+      {
+        "creator_id": "creator_kabir_sen",
+        "channel_id": "02_ai_storytelling",
+        "display_name": "Kabir Sen",
+        "reports_to": ["head_of_research", "head_of_creative"],
+        "persona_doc": "agents/channel_creators/kabir_sen.md",
+        "visual_identity": "Golden-Hour Ghibli x HD-2D Pixel Storybook",
+        "allowed_skills": ["gemini-api-cli", "threejs-25d-playbook", "line-art-animation", "vision-trajectory-memory"]
+      },
+      {
+        "creator_id": "creator_aarav_shastri",
+        "channel_id": "03_bhakti_spiritual",
+        "display_name": "Aarav Shastri",
+        "reports_to": ["head_of_research", "head_of_creative"],
+        "persona_doc": "agents/channel_creators/aarav_shastri.md",
+        "visual_identity": "Brahma-Muhurta Sunlit Courtyard HD-2D",
+        "allowed_skills": ["gemini-api-cli", "threejs-25d-playbook", "sakuga-vfx", "vision-trajectory-memory"]
+      },
+      {
+        "creator_id": "creator_vikram_mehta",
+        "channel_id": "04_finance_wealth",
+        "display_name": "Vikram Mehta",
+        "reports_to": ["head_of_research", "head_of_creative"],
+        "persona_doc": "agents/channel_creators/vikram_mehta.md",
+        "visual_identity": "Sunlit Chai-Table Tactile Ledger HD-2D",
+        "allowed_skills": ["gemini-api-cli", "3d-animator", "video-explainer", "vision-trajectory-memory"]
+      }
+    ]
+  }
+}

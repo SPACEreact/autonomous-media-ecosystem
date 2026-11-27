@@ -1,0 +1,38 @@
+{
+  "channel_id": "01_tech_lifestyle_news",
+  "creator_id": "creator_rhea_kapoor",
+  "identity_name": "Sunlit Tactile HD-2D Tech Desk",
+  "lighting_mood": "Crisp morning daylight streaming across warm plaster & oak (strictly NOT dark)",
+  "is_dark_mode": false,
+  "color_palette": {
+    "bg_primary": "#F6EFE6",
+    "bg_secondary": "#E6D3B8",
+    "accent_primary": "#1E7A7A",
+    "accent_secondary": "#E86A4A",
+    "ink_text": "#1F2933"
+  },
+  "color_grading_lut": {
+    "name": "Kodak Portra 400 Bright Daylight",
+    "highlights_tint": [1.03, 1.00, 0.96],
+    "shadow_lift_rgb": [0.02, 0.03, 0.035],
+    "bloom_threshold": 0.98,
+    "bloom_strength": 0.14
+  },
+  "art_style_formula": "Handcrafted 32-bit Octopath HD-2D pixel art + Studio Ghibli sunny interior warmth + real Three.js cast shadows & tilt-shift DoF",
+  "threejs_hd2d_profile": {
+    "texture_filter": "NearestFilter",
+    "hemisphere_sky": "#FFFDF7",
+    "hemisphere_ground": "#D9C3A3",
+    "sun_color": "#FFF2D6",
+    "fov": 40
+  },
+  "typography": {
+    "header": "Geometric Sans Bold uppercase tracking",
+    "captions_pill_bg": "rgba(250, 246, 238, 0.92)",
+    "captions_text": "#1F2933",
+    "captions_pop": "#1E7A7A"
+  },
+  "nanobanana_prompt_prefix": "Handcrafted 32-bit HD-2D pixel art in bright sunny morning daylight, Octopath Traveler meets Studio Ghibli daylight warmth, warm cream plaster #F6EFE6, coastal teal #1E7A7A and terracotta #E86A4A accents, Kodak Portra 400 daylight grading, crisp pixel clusters, ZERO dark night theme, zero text",
+  "negative_constraints": "no dark background, no neon purple-blue AI slop, no night lighting, no blurry text, no watermark",
+  "hero_concept_image": "channels/01_tech_lifestyle_news/brand/visual_identity_hero.png"
+}

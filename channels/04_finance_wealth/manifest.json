@@ -1,0 +1,39 @@
+{
+  "channel_id": "04_finance_wealth",
+  "display_name": "Vikram's Chai-Table Finance [CEO_CONFIRM_NAME]",
+  "creator_id": "creator_vikram_mehta",
+  "creator_name": "Vikram Mehta",
+  "creator_persona_ref": "creator_persona.json",
+  "visual_identity_ref": "visual_identity.json",
+  "status": "pilot_pending_ceo_signoff",
+  "niche": "Clear, actionable financial education, market concepts, and personal finance literacy",
+  "content_positioning": "Viral layman wealth education: golden mantras and dark legal truths ('sounds illegal, 100% legal') translated into zero-jargon vertical visual explainers.",
+  "production_format": "9:16 Vertical 3D Three.js Cinema (3d-animator: linear HDR + ACES + selective bloom + real-scale 3D props + glowing terminal) + Mixkit audio/SFX (-14 LUFS).",
+  "render_engine": "threejs_3d_animator_finance",
+  "aspect_ratio": "9:16",
+  "arsenal_skills": ["3d-animator", "video-explainer", "hyperframes", "motionmaxxing", "mg-styles-15", "kubai-icons", "taste-skill", "impeccable", "motion-web-stack"],
+  "tone": "Sharp, eye-opening, layman-friendly 'sounds illegal, 100% legal' truth-telling with clean legal compliance",
+  "visual_style": "Sunlit Chai-Table Tactile Ledger HD-2D (bright morning balcony café teak table #F7F1E3, Nano Banana pixel chai & vault props + Three.js 3D voxel gold stacks, Kodak Portra daylight grade)",
+  "supported_visual_modes": ["threejs_3d_animator_finance", "python_viral_vertical_finance", "python_code_finance"],
+  "research_sources": [
+    "Macroeconomic & central bank public releases",
+    "Core personal finance frameworks (budgeting, compounding, index mechanics, risk)",
+    "Fintech consumer pain points"
+  ],
+  "compliance_rules": {
+    "require_financial_disclaimer": true,
+    "mandatory_disclaimer_text": "Educational content only — not personalized financial, investment, or tax advice.",
+    "prohibit_guaranteed_returns": true
+  },
+  "b2b_target_verticals": [
+    "Fintech startups",
+    "Financial institutions",
+    "Wealth & tax SaaS platforms"
+  ],
+  "inbound_cta": "Fintech teams: explain complex products simply and boost ad conversion with our compliance-checked B2B Video-Ad System.",
+  "monetization_target": {
+    "primary": "High-RPM Finance Ad Revenue + Fintech Sponsorships",
+    "secondary": "Fintech B2B Video-Ad Subscriptions",
+    "target_rpm_usd": 18.0
+  }
+}

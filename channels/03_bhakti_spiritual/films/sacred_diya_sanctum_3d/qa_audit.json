@@ -1,0 +1,14 @@
+{
+  "audit_id": "QA-1BD6F1AD",
+  "channel_id": "03_bhakti_spiritual",
+  "brief_id": "LIVE-03_B-sacred-diya-sanctum-3d",
+  "passed": true,
+  "checks": {
+    "factual_sources_present": true,
+    "b2b_cta_present": true,
+    "devotional_sensitivity_ok": true
+  },
+  "blocking_issues": [],
+  "warnings": [],
+  "audited_at": "2026-11-27T12:32:13+00:00"
+}

@@ -1,0 +1,22 @@
+{
+  "brief_id": "BRIEF-03_B-bhakti-002",
+  "channel_id": "03_bhakti_spiritual",
+  "topic": "Sant Tukaram and the Quiet Strength of Everyday Devotion",
+  "score_breakdown": {
+    "total_score": 84.87,
+    "retention_potential": 87.0,
+    "search_demand": 79.0,
+    "b2b_sponsor_alignment": 85.0,
+    "production_feasibility": 89.0
+  },
+  "hook": "In the next 60 seconds, discover: Sant Tukaram and the Quiet Strength of Everyday Devotion — Cultural biography highlighting compassion and inner stillness during hardship.",
+  "core_narrative": "Cultural biography highlighting compassion and inner stillness during hardship.",
+  "visual_style_notes": "2D devotional sprites layered inside luminous Three.js 2.5D temple/sacred environments with warm diya glow and gentle camera drift | Aspect ratio: 9:16",
+  "b2b_cta": "Building a faith-tech app or spiritual brand? Partner with our automated devotional video studio for respectful, high-trust storytelling.",
+  "compliance_flags": {
+    "sources": [
+      "Varkari Bhakti historical tradition"
+    ]
+  },
+  "created_at": "2026-11-27T07:05:39+00:00"
+}

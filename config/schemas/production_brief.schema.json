@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProductionBrief",
+  "type": "object",
+  "required": [
+    "brief_id",
+    "channel_id",
+    "topic",
+    "score_breakdown",
+    "hook",
+    "core_narrative",
+    "visual_style_notes",
+    "b2b_cta",
+    "compliance_flags",
+    "created_at"
+  ],
+  "properties": {
+    "brief_id": { "type": "string", "minLength": 1 },
+    "channel_id": { "type": "string", "minLength": 1 },
+    "topic": { "type": "string", "minLength": 1 },
+    "score_breakdown": {
+      "type": "object",
+      "required": ["total_score", "retention_potential", "search_demand", "b2b_sponsor_alignment", "production_feasibility"]
+    },
+    "hook": { "type": "string", "minLength": 1 },
+    "core_narrative": { "type": "string", "minLength": 1 },
+    "visual_style_notes": { "type": "string", "minLength": 1 },
+    "b2b_cta": { "type": "string", "minLength": 1 },
+    "compliance_flags": { "type": "object" },
+    "created_at": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "kit_id": "jatayu_10_styles_kit",
+  "title": "10 Art Styles Shared-Rig Production Kit (Jatayu x Pushpak Viman)",
+  "clip_spec": {
+    "vertical_9x16": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "clip_duration_sec": 5.0,
+      "safe_zone": { "x_min": 60, "x_max": 960, "y_min": 250, "y_max": 1500 }
+    },
+    "landscape_16x9": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "clip_duration_sec": 5.0,
+      "title_safe_zone": { "x_min": 192, "x_max": 1728, "y_min": 108, "y_max": 972 },
+      "action_safe_zone": { "x_min": 96, "x_max": 1824, "y_min": 54, "y_max": 1026 }
+    }
+  },
+  "shared_beat_timeline": [
+    { "window_sec": "0.0-1.7", "action": "Primary subject dives/enters along diagonal above atmospheric ground/cloud layer." },
+    { "window_sec": "1.7", "action": "Pre-impact anticipation flare / pose lock." },
+    { "window_sec": "2.0", "action": "Exact anchor STRIKE frame across all 10 styles." },
+    { "window_sec": "2.0-5.0", "action": "Recoil recovery, secondary scatter elements, climb/exit." }
+  ],
+  "reel_26s_cut_formula": {
+    "clip_start_sec": 1.05,
+    "card_duration_sec": 2.0,
+    "strike_offset_in_card_sec": 0.95,
+    "audio_loudness_lufs": -14.0,
+    "devanagari_font": "Noto Sans Devanagari",
+    "seeded_determinism": "Every frame must be a pure function of t; all randomness seeded by frame index."
+  },
+  "styles": [
+    {
+      "id": "01_madhubani",
+      "name": "Madhubani",
+      "origin": "Mithila folk painting, Bihar",
+      "palette": ["#C93622", "#E3A71F", "#387834", "#243D72", "#EDE2CE"],
+      "strike_effect": "Red and yellow folk starburst",
+      "rules": "Double ink outlines with paper-colored gap, hatching/fish-scale/dot texture fills inside every shape, red triangle border.",
+      "best_fit_channels": ["03_bhakti_spiritual", "02_ai_storytelling"]
+    },
+    {
+      "id": "02_ink_wash",
+      "name": "Ink Wash (Sumi-e)",
+      "origin": "East Asian brush painting on rice paper",
+      "palette": ["#EDE8DF", "#9B9891", "#4A4844", "#1F1E1C", "#D63826"],
+      "strike_effect": "Ink splatter plus single fast brush arc",
+      "rules": "Overlapping grey washes that darken, generous negative paper space, vermilion reserved solely for sun/flag/seal, optional vertical Devanagari cartouche.",
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual"]
+    },
+    {
+      "id": "03_shadow_puppet",
+      "name": "Shadow Puppet (Tholu Bommalata)",
+      "origin": "Andhra Pradesh leather puppetry",
+      "palette": ["#E8D2A6", "#BF5B24", "#7C2A1A", "#2C593F", "#261812"],
+      "strike_effect": "Backlit oil-lamp flare",
+      "rules": "Translucent dyed leather silhouettes on flickering cotton screen (deterministic flicker fn of t), punched light perforations, visible control rods off bottom edge.",
+      "best_fit_channels": ["03_bhakti_spiritual", "02_ai_storytelling"]
+    },
+    {
+      "id": "04_paper_cutout",
+      "name": "Paper Cut-out",
+      "origin": "Layered colored cardstock stop-motion",
+      "palette": ["#92C6DF", "#FAF7F2", "#E9A938", "#D95638", "#50467C"],
+      "strike_effect": "Layered paper starburst",
+      "rules": "Motion stepped at 12 fps inside 30 fps container with tiny jitter per step, thin white cut edges, soft drop shadows on every depth plane.",
+      "best_fit_channels": ["01_tech_lifestyle_news", "04_finance_wealth", "02_ai_storytelling"]
+    },
+    {
+      "id": "05_stained_glass",
+      "name": "Stained Glass",
+      "origin": "Temple window mosaic",
+      "palette": ["#1E448A", "#A81D34", "#187D4B", "#E6B422", "#14161A"],
+      "strike_effect": "White-gold glass star plus glow flare",
+      "rules": "Pointed-arch border, dark lead cames around jewel glass polygons, backlit transmittance gradient, iron mullion bars.",
+      "best_fit_channels": ["03_bhakti_spiritual", "02_ai_storytelling"]
+    },
+    {
+      "id": "06_anime",
+      "name": "TV Anime Cel Shading",
+      "origin": "Broadcast anime sakuga",
+      "palette": ["#3C8CE0", "#FFFFFF", "#FCD34D", "#DC2626", "#111827"],
+      "strike_effect": "3 black-and-white impact frames -> 1 red flash frame -> lens flare",
+      "rules": "Two-tone hard-edged cel shadows, bold varied ink lines, dive-only speed lines, crisp sakuga impact frames at anchor hit.",
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual", "01_tech_lifestyle_news"]
+    },
+    {
+      "id": "07_warli",
+      "name": "Warli",
+      "origin": "Tribal mud-wall geometric art, Maharashtra",
+      "palette": ["#783A22", "#592A19", "#F5EFE6", "#DDD0BC"],
+      "strike_effect": "Concentric dotted chalk rings",
+      "rules": "Rice-paste white shapes strictly composed of circles, triangles, and lines on red-brown mud ground, deterministic 8 fps hand-drawn wobble.",
+      "best_fit_channels": ["03_bhakti_spiritual", "04_finance_wealth"]
+    },
+    {
+      "id": "08_blueprint",
+      "name": "Cyanotype Blueprint",
+      "origin": "Engineering schematic",
+      "palette": ["#123C73", "#1D569E", "#FFFFFF", "#BBD6F7"],
+      "strike_effect": "TARGET LOCK reticle flips at strike frame to IMPACT T+2.00s",
+      "rules": "Fine orthogonal grid, white technical line-work, dimension callouts, dashed trajectory path, top-left engineering title block inside safe zone.",
+      "best_fit_channels": ["01_tech_lifestyle_news", "04_finance_wealth", "b2b_clients"]
+    },
+    {
+      "id": "09_ukiyo_e",
+      "name": "Ukiyo-e Woodblock",
+      "origin": "Edo-period Japanese print",
+      "palette": ["#1E3B63", "#6485A6", "#C84B31", "#E7DFCD", "#1B1B1E"],
+      "strike_effect": "Stylized woodblock burst flash",
+      "rules": "Prussian-blue sky wash, crisp black key-block contours, horizontal mist bands, clawed foam wave clouds, red artist seal + cartouche, subtle woodgrain overlay.",
+      "best_fit_channels": ["02_ai_storytelling", "03_bhakti_spiritual"]
+    },
+    {
+      "id": "10_miniature_painting",
+      "name": "Pahari Miniature Painting",
+      "origin": "Himalayan court miniature",
+      "palette": ["#1E408E", "#D99F26", "#427A3E", "#BD3328", "#F7EBD7"],
+      "strike_effect": "Radiating burnished gold rays",
+      "rules": "Top lapis sky band with gold scroll clouds, rolling green hills with dotted foliage, jewel-flat pigment fills, hairline ink outlines, red border with gold vine motif.",
+      "best_fit_channels": ["03_bhakti_spiritual", "02_ai_storytelling"]
+    }
+  ]
+}

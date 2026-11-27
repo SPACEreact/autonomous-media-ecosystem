@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ice Spikes VFX — 8 Steps to Make It Juicy</title>
+  <!-- Preserved Three.js + UnrealBloomPass + ShaderMaterial Reference Implementation (Steps 0-8) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    export const STEPS = [
+      { id: 0, title: 'Basic Attack', desc: 'Single flat projectile motion.' },
+      { id: 1, title: 'Step 1: Charge Up', desc: 'Inward spiraling particles + orb charge + dynamic light.' },
+      { id: 2, title: 'Step 2: Spikes', desc: 'Replace single projectile with rapid sequential crystal wave.' },
+      { id: 3, title: 'Step 3: Grow', desc: 'Progressive height/width ramp with easeOutBack elastic overshoot.' },
+      { id: 4, title: 'Step 4: Fan Out', desc: 'Flanking tilted spikes in V-formation along perpendicular right vector.' },
+      { id: 5, title: 'Step 5: Crack the Floor', desc: 'Branching ground crack lines + kicked-up rigidbody crystal chunks.' },
+      { id: 6, title: 'Step 6: Big Finish', desc: 'Radial crystal eruption + flash sphere + shockwave ring + camera shake + enemy recoil.' },
+      { id: 7, title: 'Step 7: Shatter', desc: 'Top-down uMelt GLSL dissolve shader + spinning bouncing shards.' },
+      { id: 8, title: 'Step 8: Frost', desc: 'Swirling air sparkles + drifting additive mist + fwidth() fading grid floor.' },
+    ];
+
+    export function easeOutBack(t) {
+      const c1 = 2.1;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    export function createFadingGridShader() {
+      return {
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uColor: { value: new THREE.Color(0x3b6fa0) },
+          uGlowColor: { value: new THREE.Color(0x38bdf8) },
+          uGridSize: { value: 1.2 },
+          uFadeRadius: { value: 14.5 },
+        },
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform vec3 uGlowColor;
+          uniform float uGridSize;
+          uniform float uFadeRadius;
+          varying vec3 vWorldPos;
+          void main() {
+            vec2 coord = vWorldPos.xz / uGridSize;
+            vec2 grid = abs(fract(coord - 0.5) - 0.5) / fwidth(coord);
+            float line = min(grid.x, grid.y);
+            float alpha = 1.0 - min(line, 1.0);
+            float dist = length(vWorldPos.xz);
+            float fade = smoothstep(uFadeRadius, 2.5, dist);
+            float centerBoost = smoothstep(10.0, 0.0, dist) * 0.35;
+            vec3 col = mix(uColor, uGlowColor, centerBoost);
+            gl_FragColor = vec4(col, alpha * fade * 0.52);
+          }
+        `,
+      };
+    }
+
+    export function createCrystalMeltShader() {
+      return {
+        transparent: true,
+        uniforms: {
+          uDeepColor: { value: new THREE.Color(0x0284c7) },
+          uCyanColor: { value: new THREE.Color(0x38bdf8) },
+          uTipColor: { value: new THREE.Color(0xe0f2fe) },
+          uMelt: { value: 0.0 },
+          uOpacity: { value: 1.0 },
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          varying float vHeight;
+          void main() {
+            vHeight = position.y;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPosition.xyz);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uDeepColor;
+          uniform vec3 uCyanColor;
+          uniform vec3 uTipColor;
+          uniform float uMelt;
+          uniform float uOpacity;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          varying float vHeight;
+          void main() {
+            float cutoff = 1.02 - uMelt * 1.15;
+            if (vHeight > cutoff) discard;
+            float fresnel = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewDir)), 0.0), 2.2);
+            vec3 baseCol = mix(uDeepColor, uCyanColor, smoothstep(0.0, 0.75, vHeight));
+            vec3 col = mix(baseCol, uTipColor, smoothstep(0.55, 1.0, vHeight) * 0.75 + fresnel * 0.85);
+            float meltEdge = smoothstep(cutoff - 0.14, cutoff, vHeight) * step(0.01, uMelt);
+            col += vec3(0.6, 0.95, 1.0) * meltEdge * 1.6;
+            col *= 1.18;
+            gl_FragColor = vec4(col, uOpacity * 0.94);
+          }
+        `,
+      };
+    }
+  </script>
+</body>
+</html>

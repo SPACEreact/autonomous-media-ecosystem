@@ -1,0 +1,29 @@
+{
+  "channel_id": "04_finance_wealth",
+  "topics": [
+    {
+      "topic_id": "fin-001",
+      "title": "Why Emergency Funds Lose Purchasing Power in Savings Accounts (And How Liquid Tiers Work)",
+      "angle": "Visual data breakdown of inflation vs high-yield savings vs T-bill liquidity ladders.",
+      "sources": ["Public central bank CPI & Treasury yield data"],
+      "signals": {
+        "retention_potential": 89,
+        "search_demand": 93,
+        "b2b_sponsor_alignment": 94,
+        "production_feasibility": 90
+      }
+    },
+    {
+      "topic_id": "fin-002",
+      "title": "The Hidden Fee Math: How 1% Expense Ratios Compound Over 20 Years",
+      "angle": "Crystal-clear side-by-side compounding visual for everyday index investors.",
+      "sources": ["SEC Investor.gov fee impact examples"],
+      "signals": {
+        "retention_potential": 91,
+        "search_demand": 88,
+        "b2b_sponsor_alignment": 90,
+        "production_feasibility": 92
+      }
+    }
+  ]
+}

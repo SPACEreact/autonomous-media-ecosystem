@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "godmode_studio_root": "C:\\godmode-25d-anime-studio",
+  "rhubarb_exe": "C:\\godmode-25d-anime-studio\\tools\\rhubarb\\rhubarb.exe",
+  "asset_pipeline_py": "C:\\godmode-25d-anime-studio\\scripts\\asset_pipeline.py",
+  "mixkit_script": "C:\\godmode-25d-anime-studio\\scripts\\fetchMixkit.mjs",
+  "audio_library_json": "C:\\godmode-25d-anime-studio\\assets\\audio\\audio_library.json",
+  "music_dir": "C:\\godmode-25d-anime-studio\\assets\\audio\\music",
+  "sfx_dir": "C:\\godmode-25d-anime-studio\\assets\\audio\\sfx",
+  "swarm_reel_skill": "C:\\godmode-25d-anime-studio\\.agents\\skills\\swarm-reel\\SKILL.md",
+  "untold_katha_profile": "C:\\godmode-25d-anime-studio\\UNTOLD_KATHA_PROFILE.md",
+  "playbook_100_tricks": "C:\\godmode-25d-anime-studio\\PLAYBOOK_100_TRICKS.md",
+  "reveal_bible_80": "C:\\godmode-25d-anime-studio\\REVEAL_BIBLE_80_SEQUENCES.md",
+  "existing_bhakti_projects": [
+    "ekalavya_mitti_ka_guru",
+    "abhimanyu_chakravyuha",
+    "kumbhakarna_last_day"
+  ],
+  "existing_story_projects": [
+    "kung_fu_panda_anime",
+    "golden_harbor_cafe",
+    "rice_farm_practice"
+  ]
+}

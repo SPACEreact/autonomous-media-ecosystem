@@ -1,0 +1,12 @@
+{
+  "channel_id": "02_ai_storytelling",
+  "prospects": [
+    {
+      "company": "Heritage Press Audiobooks (Sample Target)",
+      "vertical": "Publishing Houses",
+      "observed_ad_gap": "Static book-cover ads failing to hook visual-first short-form audiences.",
+      "proposed_demo_angle": "30s animated character-consistent chapter teaser in 16:9 and 9:16 cuts.",
+      "priority": "high"
+    }
+  ]
+}

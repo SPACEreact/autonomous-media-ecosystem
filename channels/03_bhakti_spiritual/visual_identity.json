@@ -1,0 +1,38 @@
+{
+  "channel_id": "03_bhakti_spiritual",
+  "creator_id": "creator_aarav_shastri",
+  "identity_name": "Brahma-Muhurta Sunlit Courtyard HD-2D",
+  "lighting_mood": "Radiant golden morning sunrise pouring into an open sandstone courtyard (strictly NOT dark)",
+  "is_dark_mode": false,
+  "color_palette": {
+    "bg_primary": "#F4E4CC",
+    "bg_secondary": "#FCE7CE",
+    "accent_primary": "#E68A2E",
+    "accent_secondary": "#2A8C82",
+    "ink_text": "#2B1D14"
+  },
+  "color_grading_lut": {
+    "name": "Brahma-Muhurta Golden Morning",
+    "highlights_tint": [1.06, 1.00, 0.90],
+    "shadow_lift_rgb": [0.025, 0.025, 0.032],
+    "bloom_threshold": 0.96,
+    "bloom_strength": 0.16
+  },
+  "art_style_formula": "Handcrafted 32-bit HD-2D pixel-art sunlit Indian temple courtyard & lotus pond layered with Three.js carved sandstone planes, warm sunbeams & floating marigold petals",
+  "threejs_hd2d_profile": {
+    "texture_filter": "NearestFilter",
+    "hemisphere_sky": "#FFF4DC",
+    "hemisphere_ground": "#DFBA92",
+    "sun_color": "#FFE0A3",
+    "fov": 40
+  },
+  "typography": {
+    "header": "Dignified Classic Serif Bold",
+    "captions_pill_bg": "rgba(252, 244, 232, 0.93)",
+    "captions_text": "#2B1D14",
+    "captions_pop": "#C26018"
+  },
+  "nanobanana_prompt_prefix": "Handcrafted 32-bit HD-2D pixel art of a serene sunlit Brahma-Muhurta sunrise Indian carved sandstone temple courtyard and turquoise lotus pond, warm cream sandstone #F4E4CC, dawn apricot #FCE7CE, saffron marigold #E68A2E, sacred river teal #2A8C82, radiant uplifting morning sunbeams, zero text",
+  "negative_constraints": "no pitch-dark dungeon, no scary sensationalism, no horror lighting, no disrespectful deity distortions, no watermark",
+  "hero_concept_image": "channels/03_bhakti_spiritual/brand/visual_identity_hero.png"
+}

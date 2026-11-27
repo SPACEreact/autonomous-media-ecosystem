@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "weights": {
+    "retention_potential": 0.35,
+    "search_demand": 0.25,
+    "b2b_sponsor_alignment": 0.25,
+    "production_feasibility": 0.15
+  },
+  "channel_multipliers": {
+    "01_tech_lifestyle_news": { "search_demand": 1.1 },
+    "02_ai_storytelling": { "retention_potential": 1.1 },
+    "03_bhakti_spiritual": { "retention_potential": 1.1 },
+    "04_finance_wealth": { "b2b_sponsor_alignment": 1.15 }
+  }
+}

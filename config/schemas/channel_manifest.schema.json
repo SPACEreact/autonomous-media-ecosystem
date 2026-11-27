@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelManifest",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "display_name",
+    "status",
+    "niche",
+    "content_positioning",
+    "production_format",
+    "aspect_ratio",
+    "tone",
+    "visual_style",
+    "research_sources",
+    "compliance_rules",
+    "b2b_target_verticals",
+    "inbound_cta",
+    "monetization_target"
+  ],
+  "properties": {
+    "channel_id": { "type": "string", "minLength": 1 },
+    "display_name": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["template", "pilot_pending_ceo_signoff", "active", "paused"]
+    },
+    "niche": { "type": "string", "minLength": 1 },
+    "content_positioning": { "type": "string", "minLength": 1 },
+    "production_format": { "type": "string", "minLength": 1 },
+    "render_engine": {
+      "type": "string",
+      "enum": [
+        "sprite_anchor_hybrid",
+        "stickman_cinematic",
+        "bhakti_threejs_25d",
+        "python_code_finance",
+        "godmode_25d_anime",
+        "godmode_swarm_bhakti",
+        "python_viral_vertical_finance",
+        "threejs_3d_animator_finance",
+        "hyperframes_motion_arsenal",
+        "omni_default"
+      ]
+    },
+    "aspect_ratio": { "type": "string", "enum": ["16:9", "9:16"] },
+    "tone": { "type": "string", "minLength": 1 },
+    "visual_style": { "type": "string", "minLength": 1 },
+    "research_sources": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "compliance_rules": { "type": "object" },
+    "b2b_target_verticals": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "inbound_cta": { "type": "string", "minLength": 1 },
+    "monetization_target": { "type": "object" }
+  }
+}

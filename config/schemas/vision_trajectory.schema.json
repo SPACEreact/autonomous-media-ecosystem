@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VisionTrajectory",
+  "type": "object",
+  "required": [
+    "trajectory_id",
+    "title",
+    "channel_id",
+    "engine",
+    "visual_type",
+    "aspect_ratio",
+    "goal_summary",
+    "status",
+    "tags",
+    "iterations",
+    "golden_preset",
+    "anti_patterns",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "trajectory_id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "channel_id": { "type": "string", "minLength": 1 },
+    "engine": { "type": "string", "minLength": 1 },
+    "visual_type": { "type": "string", "minLength": 1 },
+    "aspect_ratio": {
+      "type": "string",
+      "enum": ["9:16", "16:9", "1:1", "4:5"]
+    },
+    "goal_summary": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["in_progress", "approved", "archived"]
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "iterations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "parameters", "vision_critique", "verdict", "timestamp"]
+      },
+      "minItems": 1
+    },
+    "golden_preset": { "type": "object" },
+    "anti_patterns": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "final_image_path": { "type": "string" },
+    "source_artifact_path": { "type": "string" },
+    "reference_origin": {
+      "type": "string",
+      "enum": ["vision_loop", "ceo_reference_image", "skill_benchmark"]
+    },
+    "quota_cost_total": { "type": "number" },
+    "notes": { "type": "string" },
+    "created_at": { "type": "string", "minLength": 1 },
+    "updated_at": { "type": "string", "minLength": 1 }
+  }
+}

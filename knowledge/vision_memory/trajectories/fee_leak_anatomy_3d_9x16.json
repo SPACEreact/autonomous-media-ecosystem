@@ -1,0 +1,291 @@
+{
+  "trajectory_id": "fee_leak_anatomy_3d_9x16",
+  "title": "1% Hidden Fee Leak 3D Mechanical Anatomy (9:16)",
+  "channel_id": "04_finance_wealth",
+  "engine": "threejs_3d_animator_finance",
+  "visual_type": "3d_anatomy_explainer",
+  "aspect_ratio": "9:16",
+  "goal_summary": "Linear HDR + GLSL Fresnel/uMelt + twin glass cylinders + machined brass gears with crisp Selective Bloom in 9:16.",
+  "status": "approved",
+  "reference_origin": "vision_loop",
+  "tags": [
+    "threejs",
+    "glsl",
+    "bloom",
+    "glass",
+    "halffloat",
+    "9x16",
+    "finance",
+    "anatomy"
+  ],
+  "iterations": [
+    {
+      "step": 1,
+      "timestamp": "2026-11-27T12:03:33+00:00",
+      "parameters": {
+        "glsl": {
+          "ndotv_clamped": false,
+          "fwidth_floor": 0.0,
+          "output_clamp_max": null
+        },
+        "glassMat": {
+          "color": "0x94a3b8",
+          "opacity": 0.28,
+          "envMapIntensity": 1.0,
+          "roughness": 0.1
+        },
+        "crystal_palettes": {
+          "leak": {
+            "deep": "0x7f1d1d",
+            "mid": "0xef4444",
+            "tip": "0xfef2f2"
+          },
+          "clean": {
+            "deep": "0x047857",
+            "mid": "0x10b981",
+            "tip": "0xd1fae5"
+          }
+        },
+        "camera": {
+          "fov": 46,
+          "rail_z_range": [
+            1.1,
+            1.24
+          ],
+          "subframes": 4
+        },
+        "post": {
+          "bloom_strength": 0.24,
+          "bloom_radius": 0.42,
+          "bloom_threshold": 0.9,
+          "exposure": 1.05
+        },
+        "chromium": {
+          "gl": "swiftshader",
+          "angle": "default"
+        }
+      },
+      "parameter_deltas": [],
+      "vision_critique": "NaN in HalfFloatType buffer from unclamped pow(1.0 - dot(...), 2.2) and zero fwidth(coord) poisoned UnrealBloomPass into a black square at t=14.31s; glass cylinder appeared milky and twin columns clipped in 9:16.",
+      "verdict": "rejected",
+      "image_path": "",
+      "quota_cost_units": 1
+    },
+    {
+      "step": 2,
+      "timestamp": "2026-11-27T12:03:33+00:00",
+      "parameters": {
+        "glsl": {
+          "ndotv_clamped": true,
+          "fwidth_floor": 0.0001,
+          "output_clamp_max": 2.2
+        },
+        "glassMat": {
+          "color": "0x64748b",
+          "opacity": 0.13,
+          "envMapIntensity": 0.35,
+          "roughness": 0.1
+        },
+        "crystal_palettes": {
+          "leak": {
+            "deep": "0x45060b",
+            "mid": "0xb91c1c",
+            "tip": "0xef4444"
+          },
+          "clean": {
+            "deep": "0x022c22",
+            "mid": "0x059669",
+            "tip": "0x34d399"
+          }
+        },
+        "camera": {
+          "fov": 40,
+          "rail_z_range": [
+            1.5,
+            1.62
+          ],
+          "subframes": 4
+        },
+        "post": {
+          "bloom_strength": 0.24,
+          "bloom_radius": 0.42,
+          "bloom_threshold": 0.9,
+          "exposure": 1.05
+        },
+        "chromium": {
+          "gl": "angle",
+          "angle": "d3d11"
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "camera.fov",
+          "from": 46,
+          "to": 40,
+          "reason": "Match narrower 9:16 vertical lens alongside retracted RAIL Z [1.50, 1.62]"
+        },
+        {
+          "param": "camera.rail_z_range",
+          "from": [
+            1.1,
+            1.24
+          ],
+          "to": [
+            1.5,
+            1.62
+          ],
+          "reason": "Keep both outer cylinders inside 720px safe width throughout arc"
+        },
+        {
+          "param": "chromium.angle",
+          "from": "default",
+          "to": "d3d11",
+          "reason": "Engage hardware Intel UHD 630 WebGL instead of slow SwiftShader"
+        },
+        {
+          "param": "chromium.gl",
+          "from": "swiftshader",
+          "to": "angle",
+          "reason": ""
+        },
+        {
+          "param": "crystal_palettes.clean.deep",
+          "from": "0x047857",
+          "to": "0x022c22",
+          "reason": ""
+        },
+        {
+          "param": "crystal_palettes.clean.mid",
+          "from": "0x10b981",
+          "to": "0x059669",
+          "reason": ""
+        },
+        {
+          "param": "crystal_palettes.clean.tip",
+          "from": "0xd1fae5",
+          "to": "0x34d399",
+          "reason": ""
+        },
+        {
+          "param": "crystal_palettes.leak.deep",
+          "from": "0x7f1d1d",
+          "to": "0x45060b",
+          "reason": ""
+        },
+        {
+          "param": "crystal_palettes.leak.mid",
+          "from": "0xef4444",
+          "to": "0xb91c1c",
+          "reason": ""
+        },
+        {
+          "param": "crystal_palettes.leak.tip",
+          "from": "0xfef2f2",
+          "to": "0xef4444",
+          "reason": ""
+        },
+        {
+          "param": "glassMat.color",
+          "from": "0x94a3b8",
+          "to": "0x64748b",
+          "reason": ""
+        },
+        {
+          "param": "glassMat.envMapIntensity",
+          "from": 1.0,
+          "to": 0.35,
+          "reason": ""
+        },
+        {
+          "param": "glassMat.opacity",
+          "from": 0.28,
+          "to": 0.13,
+          "reason": "Eliminate milky haze so internal crystal shaders stay jewel-crisp"
+        },
+        {
+          "param": "glsl.fwidth_floor",
+          "from": 0.0,
+          "to": 0.0001,
+          "reason": "Prevent division by zero in fwidth(coord) grid anti-aliasing"
+        },
+        {
+          "param": "glsl.ndotv_clamped",
+          "from": false,
+          "to": true,
+          "reason": "Prevent NaN from pow(negative, 2.2) on grazing silhouettes in HalfFloatType RT"
+        },
+        {
+          "param": "glsl.output_clamp_max",
+          "from": null,
+          "to": 2.2,
+          "reason": ""
+        }
+      ],
+      "vision_critique": "All 4 stills (t=2.45, 8.59, 13.91, 18.00s) inspected: zero black bloom artifacts, crisp ruby melt vs emerald pillar, translucent glass housing, full twin-column framing in 9:16.",
+      "verdict": "approved",
+      "image_path": "pilots/contact_sheets/04_finance_v4_3d_anatomy_sheet.png",
+      "quota_cost_units": 1
+    }
+  ],
+  "golden_preset": {
+    "glsl": {
+      "ndotv_clamped": true,
+      "fwidth_floor": 0.0001,
+      "output_clamp_max": 2.2
+    },
+    "glassMat": {
+      "color": "0x64748b",
+      "opacity": 0.13,
+      "envMapIntensity": 0.35,
+      "roughness": 0.1
+    },
+    "crystal_palettes": {
+      "leak": {
+        "deep": "0x45060b",
+        "mid": "0xb91c1c",
+        "tip": "0xef4444"
+      },
+      "clean": {
+        "deep": "0x022c22",
+        "mid": "0x059669",
+        "tip": "0x34d399"
+      }
+    },
+    "camera": {
+      "fov": 40,
+      "rail_z_range": [
+        1.5,
+        1.62
+      ],
+      "subframes": 4
+    },
+    "post": {
+      "bloom_strength": 0.24,
+      "bloom_radius": 0.42,
+      "bloom_threshold": 0.9,
+      "exposure": 1.05
+    },
+    "chromium": {
+      "gl": "angle",
+      "angle": "d3d11"
+    }
+  },
+  "anti_patterns": [
+    {
+      "anti_pattern": "glsl_nan_bloom_poison",
+      "symptom": "Unclamped pow(1.0 - dot(N,V), 2.2) or unguarded fwidth(coord) injects NaN into HalfFloatType target and poisons UnrealBloomPass into a black square.",
+      "fix": "Always clamp ndotv [0,1], floor fwidth with max(fwidth(coord), vec2(1e-4)), and clamp gl_FragColor <= 2.2."
+    },
+    {
+      "anti_pattern": "milky_glass_and_cropped_columns",
+      "symptom": "Glass opacity 0.28 + envMapIntensity 1.0 washes out internal crystal colors; close Z < 1.3m clips outer columns in 9:16.",
+      "fix": "Use glassMat color 0x64748b, opacity 0.13, envMapIntensity 0.35 with FOV 40 and RAIL Z 1.50..1.62m."
+    }
+  ],
+  "final_image_path": "pilots/contact_sheets/04_finance_v4_3d_anatomy_sheet.png",
+  "source_artifact_path": "channels/04_finance_wealth/films/fee_leak_anatomy_3d/film.js",
+  "quota_cost_total": 2.0,
+  "notes": "",
+  "created_at": "2026-11-27T12:03:33+00:00",
+  "updated_at": "2026-11-27T12:03:33+00:00"
+}

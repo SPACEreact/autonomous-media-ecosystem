@@ -1,0 +1,19 @@
+{
+  "channel_id": "03_bhakti_spiritual",
+  "prospects": [
+    {
+      "company": "Prarthana Daily App (Sample Target)",
+      "vertical": "Faith-Tech Startup",
+      "observed_ad_gap": "Generic stock-photo ads lacking authentic devotional visual warmth and calm pacing.",
+      "proposed_demo_angle": "Serene 45s story-led vertical video inviting morning mindfulness and mantra practice.",
+      "priority": "high"
+    },
+    {
+      "company": "Vedic Heritage Audio (Sample Target)",
+      "vertical": "Spiritual & Cultural Media",
+      "observed_ad_gap": "Text-heavy static social banners with low completion rates.",
+      "proposed_demo_angle": "Luminous animated parable teaser driving app installs.",
+      "priority": "medium"
+    }
+  ]
+}

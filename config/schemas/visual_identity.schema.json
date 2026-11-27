@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VisualIdentity",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "creator_id",
+    "identity_name",
+    "lighting_mood",
+    "is_dark_mode",
+    "color_palette",
+    "color_grading_lut",
+    "art_style_formula",
+    "threejs_hd2d_profile",
+    "typography",
+    "nanobanana_prompt_prefix",
+    "negative_constraints",
+    "hero_concept_image"
+  ],
+  "properties": {
+    "channel_id": { "type": "string", "minLength": 1 },
+    "creator_id": { "type": "string", "minLength": 1 },
+    "identity_name": { "type": "string", "minLength": 1 },
+    "lighting_mood": { "type": "string", "minLength": 1 },
+    "is_dark_mode": { "type": "boolean" },
+    "color_palette": {
+      "type": "object",
+      "required": ["bg_primary", "bg_secondary", "accent_primary", "accent_secondary", "ink_text"]
+    },
+    "color_grading_lut": { "type": "object" },
+    "art_style_formula": { "type": "string", "minLength": 1 },
+    "threejs_hd2d_profile": { "type": "object" },
+    "typography": { "type": "object" },
+    "nanobanana_prompt_prefix": { "type": "string", "minLength": 1 },
+    "negative_constraints": { "type": "string", "minLength": 1 },
+    "hero_concept_image": { "type": "string", "minLength": 1 }
+  }
+}

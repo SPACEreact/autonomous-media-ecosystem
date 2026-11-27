@@ -1,0 +1,26 @@
+{
+  "channel_id": "_channel_template",
+  "display_name": "Template Channel [CEO_CONFIRM_NAME]",
+  "status": "template",
+  "niche": "Define specific audience niche",
+  "content_positioning": "Define how this channel builds trust and attracts B2B partners.",
+  "production_format": "Define clip duration, cadence, and narrative format.",
+  "aspect_ratio": "16:9",
+  "tone": "Trustworthy, clear, retention-focused",
+  "visual_style": "Define Nano Banana 2.1 + Omni 1.2 Flash visual direction",
+  "research_sources": [
+    "Primary industry releases and search trends"
+  ],
+  "compliance_rules": {
+    "require_source_verification": true
+  },
+  "b2b_target_verticals": [
+    "Target B2B vertical"
+  ],
+  "inbound_cta": "Want automated, high-retention video ads in this style? Subscribe to our B2B Video-Ad System.",
+  "monetization_target": {
+    "primary": "Platform Ad Revenue + Niche Sponsorships",
+    "secondary": "B2B Video-Ad Subscriptions",
+    "target_rpm_usd": 10.0
+  }
+}

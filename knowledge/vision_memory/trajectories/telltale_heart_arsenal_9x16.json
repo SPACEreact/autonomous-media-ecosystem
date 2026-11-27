@@ -1,0 +1,138 @@
+{
+  "trajectory_id": "telltale_heart_arsenal_9x16",
+  "title": "The Tell-Tale Heart 9:16 Line-Art & Rough.js Gothic Reel",
+  "channel_id": "02_ai_storytelling",
+  "engine": "hyperframes_motion_arsenal",
+  "visual_type": "gothic_lineart_story",
+  "aspect_ratio": "9:16",
+  "goal_summary": "Deterministic GSAP + Rough.js gothic storytelling reel with zero caption/HUD overlap.",
+  "status": "approved",
+  "reference_origin": "vision_loop",
+  "tags": [
+    "hyperframes",
+    "gsap",
+    "roughjs",
+    "line-art",
+    "sakuga",
+    "storytelling",
+    "9x16"
+  ],
+  "iterations": [
+    {
+      "step": 1,
+      "timestamp": "2026-11-27T12:03:33+00:00",
+      "parameters": {
+        "layout": {
+          "title_x": 380,
+          "title_y": 245,
+          "floor_y": 890,
+          "board_bottom_y": 1120,
+          "caption_pill_y": 1098
+        },
+        "timing": {
+          "deterministic_renderAt": false,
+          "gsap_paused_timeline": false,
+          "roughjs_fixed_seeds": false
+        }
+      },
+      "parameter_deltas": [],
+      "vision_critique": "Title card overlapped gothic window mullions on the right and loose floorboard glow collided with the y=1098 caption pill; unseeded Rough.js jittered across frames.",
+      "verdict": "needs_refinement",
+      "image_path": "",
+      "quota_cost_units": 1
+    },
+    {
+      "step": 2,
+      "timestamp": "2026-11-27T12:03:33+00:00",
+      "parameters": {
+        "layout": {
+          "title_x": 58,
+          "title_y": 244,
+          "floor_y": 825,
+          "board_bottom_y": 1020,
+          "caption_pill_y": 1098
+        },
+        "timing": {
+          "deterministic_renderAt": true,
+          "gsap_paused_timeline": true,
+          "roughjs_fixed_seeds": true
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "layout.board_bottom_y",
+          "from": 1120,
+          "to": 1020,
+          "reason": ""
+        },
+        {
+          "param": "layout.floor_y",
+          "from": 890,
+          "to": 825,
+          "reason": "Raise floorboard horizon so Act 3 crimson pulse stays clear above y=1098 captions"
+        },
+        {
+          "param": "layout.title_x",
+          "from": 380,
+          "to": 58,
+          "reason": "Move opening title card clear of winX=448 gothic window mullions"
+        },
+        {
+          "param": "layout.title_y",
+          "from": 245,
+          "to": 244,
+          "reason": ""
+        },
+        {
+          "param": "timing.deterministic_renderAt",
+          "from": false,
+          "to": true,
+          "reason": ""
+        },
+        {
+          "param": "timing.gsap_paused_timeline",
+          "from": false,
+          "to": true,
+          "reason": ""
+        },
+        {
+          "param": "timing.roughjs_fixed_seeds",
+          "from": false,
+          "to": true,
+          "reason": "Eliminate per-frame Rough.js procedural boil"
+        }
+      ],
+      "vision_critique": "Title sits cleanly in dark upper-left space beside window, floorboard crimson pulse stops well above y=1098 caption pill, and Rough.js hatching is rock-steady.",
+      "verdict": "approved",
+      "image_path": "pilots/contact_sheets/02_ai_storytelling_v2_arsenal_sheet.png",
+      "quota_cost_units": 1
+    }
+  ],
+  "golden_preset": {
+    "layout": {
+      "title_x": 58,
+      "title_y": 244,
+      "floor_y": 825,
+      "board_bottom_y": 1020,
+      "caption_pill_y": 1098
+    },
+    "timing": {
+      "deterministic_renderAt": true,
+      "gsap_paused_timeline": true,
+      "roughjs_fixed_seeds": true
+    }
+  },
+  "anti_patterns": [
+    {
+      "anti_pattern": "title_mullion_and_caption_collision",
+      "symptom": "Right-side title overlaps gothic window mullions and floorboard pulse overlaps y=1098 captions.",
+      "fix": "Left-align title at x=58, set floorY=825 / board_bottom_y=1020 above y=1098 caption pill, and lock Rough.js seeds."
+    }
+  ],
+  "final_image_path": "pilots/contact_sheets/02_ai_storytelling_v2_arsenal_sheet.png",
+  "source_artifact_path": "channels/02_ai_storytelling/films/telltale_heart_arsenal/scene.js",
+  "quota_cost_total": 2.0,
+  "notes": "",
+  "created_at": "2026-11-27T12:03:33+00:00",
+  "updated_at": "2026-11-27T12:03:33+00:00"
+}

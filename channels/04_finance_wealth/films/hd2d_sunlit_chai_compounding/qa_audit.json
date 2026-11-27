@@ -1,0 +1,15 @@
+{
+  "audit_id": "QA-AD00A0AC",
+  "channel_id": "04_finance_wealth",
+  "brief_id": "LIVE-04_F-hd2d-sunlit-chai-rule",
+  "passed": true,
+  "checks": {
+    "factual_sources_present": true,
+    "b2b_cta_present": true,
+    "financial_disclaimer_present": true,
+    "no_prohibited_finance_claims": true
+  },
+  "blocking_issues": [],
+  "warnings": [],
+  "audited_at": "2026-11-27T13:12:42+00:00"
+}

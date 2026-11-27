@@ -1,0 +1,14 @@
+{
+  "audit_id": "QA-27BFC60C",
+  "channel_id": "02_ai_storytelling",
+  "brief_id": "LIVE-02_S-telltale-heart-arsenal",
+  "passed": true,
+  "checks": {
+    "factual_sources_present": true,
+    "b2b_cta_present": true,
+    "copyright_public_domain_verified": true
+  },
+  "blocking_issues": [],
+  "warnings": [],
+  "audited_at": "2026-11-27T08:32:30+00:00"
+}

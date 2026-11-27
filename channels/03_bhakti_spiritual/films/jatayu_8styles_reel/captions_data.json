@@ -1,0 +1,295 @@
+{
+  "total": 32.42,
+  "words": [
+    {
+      "word": "One",
+      "start": 0.0,
+      "end": 0.641
+    },
+    {
+      "word": "timeless",
+      "start": 0.641,
+      "end": 1.282
+    },
+    {
+      "word": "Ramayana",
+      "start": 1.282,
+      "end": 1.923
+    },
+    {
+      "word": "hero",
+      "start": 1.923,
+      "end": 2.565
+    },
+    {
+      "word": "moment—Jatayu",
+      "start": 2.565,
+      "end": 3.206
+    },
+    {
+      "word": "diving",
+      "start": 3.206,
+      "end": 3.847
+    },
+    {
+      "word": "to",
+      "start": 3.847,
+      "end": 4.488
+    },
+    {
+      "word": "strike",
+      "start": 4.488,
+      "end": 5.129
+    },
+    {
+      "word": "the",
+      "start": 5.129,
+      "end": 5.77
+    },
+    {
+      "word": "golden",
+      "start": 5.77,
+      "end": 6.411
+    },
+    {
+      "word": "Pushpak",
+      "start": 6.411,
+      "end": 7.053
+    },
+    {
+      "word": "Viman—imagined",
+      "start": 7.053,
+      "end": 7.694
+    },
+    {
+      "word": "across",
+      "start": 7.694,
+      "end": 8.335
+    },
+    {
+      "word": "eight",
+      "start": 8.335,
+      "end": 8.976
+    },
+    {
+      "word": "art",
+      "start": 8.976,
+      "end": 9.617
+    },
+    {
+      "word": "styles.",
+      "start": 9.617,
+      "end": 10.258
+    },
+    {
+      "word": "Lippan",
+      "start": 10.258,
+      "end": 10.899
+    },
+    {
+      "word": "from",
+      "start": 10.899,
+      "end": 11.541
+    },
+    {
+      "word": "Gujarat.",
+      "start": 11.541,
+      "end": 12.182
+    },
+    {
+      "word": "Madhubani",
+      "start": 12.182,
+      "end": 12.823
+    },
+    {
+      "word": "from",
+      "start": 12.823,
+      "end": 13.464
+    },
+    {
+      "word": "Bihar.",
+      "start": 13.464,
+      "end": 14.105
+    },
+    {
+      "word": "Shadow",
+      "start": 14.105,
+      "end": 14.746
+    },
+    {
+      "word": "Puppet",
+      "start": 14.746,
+      "end": 15.387
+    },
+    {
+      "word": "from",
+      "start": 15.387,
+      "end": 16.029
+    },
+    {
+      "word": "Andhra",
+      "start": 16.029,
+      "end": 16.67
+    },
+    {
+      "word": "Pradesh.",
+      "start": 16.67,
+      "end": 17.311
+    },
+    {
+      "word": "Warli",
+      "start": 17.311,
+      "end": 17.952
+    },
+    {
+      "word": "from",
+      "start": 17.952,
+      "end": 18.593
+    },
+    {
+      "word": "Maharashtra.",
+      "start": 18.593,
+      "end": 19.234
+    },
+    {
+      "word": "Anime",
+      "start": 19.234,
+      "end": 19.875
+    },
+    {
+      "word": "Cel.",
+      "start": 19.875,
+      "end": 20.517
+    },
+    {
+      "word": "Cyanotype",
+      "start": 20.517,
+      "end": 21.158
+    },
+    {
+      "word": "Blueprint.",
+      "start": 21.158,
+      "end": 21.799
+    },
+    {
+      "word": "Pichwai",
+      "start": 21.799,
+      "end": 22.44
+    },
+    {
+      "word": "from",
+      "start": 22.44,
+      "end": 23.081
+    },
+    {
+      "word": "Nathdwara.",
+      "start": 23.081,
+      "end": 23.722
+    },
+    {
+      "word": "And",
+      "start": 23.722,
+      "end": 24.363
+    },
+    {
+      "word": "golden",
+      "start": 24.363,
+      "end": 25.005
+    },
+    {
+      "word": "Tanjore",
+      "start": 25.005,
+      "end": 25.646
+    },
+    {
+      "word": "from",
+      "start": 25.646,
+      "end": 26.287
+    },
+    {
+      "word": "Tamil",
+      "start": 26.287,
+      "end": 26.928
+    },
+    {
+      "word": "Nadu.",
+      "start": 26.928,
+      "end": 27.569
+    },
+    {
+      "word": "Which",
+      "start": 27.569,
+      "end": 28.21
+    },
+    {
+      "word": "style",
+      "start": 28.21,
+      "end": 28.851
+    },
+    {
+      "word": "should",
+      "start": 28.851,
+      "end": 29.493
+    },
+    {
+      "word": "we",
+      "start": 29.493,
+      "end": 30.134
+    },
+    {
+      "word": "animate",
+      "start": 30.134,
+      "end": 30.775
+    },
+    {
+      "word": "next?",
+      "start": 30.775,
+      "end": 31.416
+    }
+  ],
+  "card_windows": [
+    [
+      10.258,
+      12.182
+    ],
+    [
+      12.182,
+      14.105
+    ],
+    [
+      14.105,
+      17.311
+    ],
+    [
+      17.311,
+      19.234
+    ],
+    [
+      19.234,
+      20.517
+    ],
+    [
+      20.517,
+      21.799
+    ],
+    [
+      21.799,
+      25.005
+    ],
+    [
+      25.005,
+      27.569
+    ]
+  ],
+  "end_grid_start": 27.569,
+  "strike_times": [
+    11.22,
+    13.143,
+    15.708,
+    18.273,
+    19.876,
+    21.158,
+    23.402,
+    26.287
+  ]
+}

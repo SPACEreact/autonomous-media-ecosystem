@@ -1,0 +1,24 @@
+{
+  "brief_id": "BRIEF-04_F-fin-001",
+  "channel_id": "04_finance_wealth",
+  "topic": "Why Emergency Funds Lose Purchasing Power in Savings Accounts (And How Liquid Tiers Work)",
+  "score_breakdown": {
+    "total_score": 91.49,
+    "retention_potential": 89.0,
+    "search_demand": 93.0,
+    "b2b_sponsor_alignment": 94.0,
+    "production_feasibility": 90.0
+  },
+  "hook": "In the next 60 seconds, discover: Why Emergency Funds Lose Purchasing Power in Savings Accounts (And How Liquid Tiers Work) — Visual data breakdown of inflation vs high-yield savings vs T-bill liquidity ladders.",
+  "core_narrative": "Visual data breakdown of inflation vs high-yield savings vs T-bill liquidity ladders.",
+  "visual_style_notes": "Code-generated editorial data graphics (dark-navy #0B1220, emerald #10B981, amber #F59E0B, kinetic counters, persistent disclaimer bar) | Aspect ratio: 16:9",
+  "b2b_cta": "Fintech teams: explain complex products simply and boost ad conversion with our compliance-checked B2B Video-Ad System.",
+  "compliance_flags": {
+    "sources": [
+      "Public central bank CPI & Treasury yield data"
+    ],
+    "requires_financial_disclaimer": true,
+    "mandatory_disclaimer_text": "Educational content only — not personalized financial, investment, or tax advice."
+  },
+  "created_at": "2026-11-27T07:05:39+00:00"
+}

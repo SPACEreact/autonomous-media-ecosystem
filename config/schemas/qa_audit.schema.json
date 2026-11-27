@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QAAudit",
+  "type": "object",
+  "required": [
+    "audit_id",
+    "channel_id",
+    "brief_id",
+    "passed",
+    "checks",
+    "blocking_issues",
+    "warnings",
+    "audited_at"
+  ],
+  "properties": {
+    "audit_id": { "type": "string", "minLength": 1 },
+    "channel_id": { "type": "string", "minLength": 1 },
+    "brief_id": { "type": "string", "minLength": 1 },
+    "passed": { "type": "boolean" },
+    "checks": { "type": "object" },
+    "blocking_issues": { "type": "array", "items": { "type": "string" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "audited_at": { "type": "string", "minLength": 1 }
+  }
+}

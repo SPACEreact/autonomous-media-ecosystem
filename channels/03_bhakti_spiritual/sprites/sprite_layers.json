@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "engine": "bhakti_threejs_25d",
+  "playbook_defaults": {
+    "bottom_center_pivot": true,
+    "stepped_sprite_fps": 12,
+    "smooth_camera_fps": 30,
+    "seeded_prng": "mulberry32"
+  },
+  "render_order_tiers": [
+    { "tier": 0, "layer": "sky_sanctum_backdrop", "depth_write": true, "z": -18.0, "motion": "static_gradient_or_sky_plane" },
+    { "tier": 10, "layer": "far_sacred_hills_spires", "depth_write": true, "z": -12.0, "motion": "subtle_parallax" },
+    { "tier": 20, "layer": "midground_temple_courtyard", "depth_write": true, "z": -6.0, "motion": "subtle_parallax" },
+    { "tier": 25, "layer": "contact_shadows", "depth_write": false, "z": -0.2, "motion": "ground_anchored" },
+    { "tier": 30, "layer": "devotional_2d_sprites", "depth_write": true, "z": 0.0, "motion": "12fps_breathing_and_asymmetrical_blink" },
+    { "tier": 40, "layer": "foreground_diya_lotus_foliage", "depth_write": false, "z": 3.5, "motion": "uv_wind_sway_and_flame_flicker" },
+    { "tier": 50, "layer": "god_rays_and_incense_particles", "depth_write": false, "z": 5.0, "motion": "deterministic_particle_drift" }
+  ]
+}

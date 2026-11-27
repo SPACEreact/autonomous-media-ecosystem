@@ -1,0 +1,26 @@
+{
+  "series_id": "template_series",
+  "work_title": "",
+  "author": "",
+  "public_domain_verified": false,
+  "verification_source": "",
+  "characters": [
+    {
+      "character_id": "protagonist",
+      "name": "",
+      "visual_prompt_anchor": "Consistent clothing, age, facial structure, lighting palette",
+      "reference_image_path": "",
+      "reference_views": {
+        "front": "",
+        "side": "",
+        "back": ""
+      },
+      "tts_voice": "Kore"
+    }
+  ],
+  "visual_palette": {
+    "era": "",
+    "lighting": "",
+    "lens_style": "35mm cinematic anamorphic"
+  }
+}
