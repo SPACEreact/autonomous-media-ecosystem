@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryFile
 
+from loops.common.factory_clips import AssetUnavailable, prepare_clips
 from loops.common.factory_contract import ROOT, channel_configs, reviewed_script, run_cli, validate
 from loops.common.factory_media import (REVISION, QualityError, assets, audio, base_recipe,
                                         final_qa, refine, render, require_media, visual_qa)
@@ -23,79 +24,83 @@ def reach(state,job,target,payload):
         state.checkpoint(job,payload)
 
 
-def run_job(state,job,cfg,out):
+def run_job(state,job,cfg,out,asset_dir=None):
     payload=json.loads(job["payload_json"])
     history=payload.setdefault("iterations",[])
     try:
         seed=payload["seed"]
         script=reviewed_script(seed,cfg)
-        payload["script"]=script
-        reach(state,job,"SCRIPTED",payload)
+        with prepare_clips(script,asset_dir,out) as clip_paths:
+            payload["script"]=script
+            reach(state,job,"SCRIPTED",payload)
 
-        cid,tag=job["channel_id"],seed["visual_goal_tag"]
-        compatibility=digest([REVISION,cfg["visual_style"],cfg["voice_id"],cfg["aspect_ratio"],cfg["qa"]])
-        cached=state.recipe(cid,tag,compatibility)
-        recovered=bool(history)
-        params=base_recipe(cfg)
-        bad_cache=None
-        if cached and not recovered:
-            try:
-                params=validate("recipe",json.loads(cached["winning_params_json"]))
-            except (ValueError,TypeError):
-                bad_cache="Stored recipe cannot satisfy the current schema"
-        if recovered:
-            # A killed worker consumed one attempt. Honor the same total retry
-            # bound and continue from the recorded candidate, not from scratch.
-            last=history[-1]
-            params=validate("recipe",last["params"])
-            if last["result"]=="started":
-                last.update(result="interrupted",reason="Expired worker lease")
-            elif last.get("gate"):
-                params=refine(params, QualityError(last["gate"],last.get("reason","")))
-        from_cache=bool(cached and not recovered)
-        payload.setdefault("recipe_lookup","HIT" if from_cache else "MISS")
-        for number in range(len(history)+1,MAX_ATTEMPTS+1):
-            record={"attempt":number,"mode":"cache" if from_cache else "trial",
-                    "params":params,"result":"started"}
-            history.append(record)
-            state.checkpoint(job,payload)
-            folder=out/cid/job["id"]/f"{number}-{job['lease_token']}"
-            folder.mkdir(parents=True,exist_ok=False)
-            try:
-                if bad_cache:
-                    raise QualityError("cached_recipe",bad_cache)
-                layers=assets(cfg,validate("recipe",params))
-                record["contrast"]=round(layers["contrast"],2)
-                record["visual_direction"]=layers["direction"]
-                visual_qa(layers,cfg)
-                reach(state,job,"ASSETS_READY",payload)
-                voice=audio(script,cfg["voice_id"],folder)
-                path=render(script,layers,params,cfg,folder,voice)
-                reach(state,job,"RENDERED",payload)
-                qa=final_qa(path,script,layers,cfg)
-            except QualityError as exc:
-                record.update(result="rejected",gate=exc.gate,reason=str(exc))
+            cid,tag=job["channel_id"],seed["visual_goal_tag"]
+            compatibility=digest([REVISION,cfg["visual_style"],cfg["voice_id"],cfg["aspect_ratio"],cfg["qa"]])
+            cached=state.recipe(cid,tag,compatibility)
+            recovered=bool(history)
+            params=base_recipe(cfg)
+            bad_cache=None
+            if cached and not recovered:
+                try:
+                    params=validate("recipe",json.loads(cached["winning_params_json"]))
+                except (ValueError,TypeError):
+                    bad_cache="Stored recipe cannot satisfy the current schema"
+            if recovered:
+                # A killed worker consumed one attempt. Honor the same total retry
+                # bound and continue from the recorded candidate, not from scratch.
+                last=history[-1]
+                params=validate("recipe",last["params"])
+                if last["result"]=="started":
+                    last.update(result="interrupted",reason="Expired worker lease")
+                elif last.get("gate"):
+                    params=refine(params, QualityError(last["gate"],last.get("reason","")))
+            from_cache=bool(cached and not recovered)
+            payload.setdefault("recipe_lookup","HIT" if from_cache else "MISS")
+            for number in range(len(history)+1,MAX_ATTEMPTS+1):
+                record={"attempt":number,"mode":"cache" if from_cache else "trial",
+                        "params":params,"result":"started"}
+                history.append(record)
                 state.checkpoint(job,payload)
-                if exc.gate=="script":
-                    raise
-                # A broken cached candidate may be replaced, never used as
-                # success. A strict match does not bypass the final QA.
-                params=refine(params,exc)
-                bad_cache=None
-                from_cache=False
-                continue
-            record.update(result="passed",qa=qa)
-            with state.write():
-                if from_cache:
-                    version=cached["version"]
-                else:
-                    version=state.save_recipe(cid,tag,params,qa["qa_score"],history,compatibility)
-                payload.update(output_path=str(path),qa=qa,recipe_version=version)
-                state.advance(job,"QA_PASSED",payload)
-            return {"job_id":job["id"],"status":job["status"],"output_path":str(path),
-                    "recipe_lookup":payload["recipe_lookup"],"reused_recipe":from_cache,
-                    "recipe_version":version,"attempts":len(history),"qa":qa}
-        raise RuntimeError("Visual QA did not pass within the bounded retry budget")
+                folder=out/cid/job["id"]/f"{number}-{job['lease_token']}"
+                folder.mkdir(parents=True,exist_ok=False)
+                try:
+                    if bad_cache:
+                        raise QualityError("cached_recipe",bad_cache)
+                    layers=assets(cfg,validate("recipe",params))
+                    record["contrast"]=round(layers["contrast"],2)
+                    record["visual_direction"]=layers["direction"]
+                    visual_qa(layers,cfg)
+                    reach(state,job,"ASSETS_READY",payload)
+                    voice=audio(script,cfg["voice_id"],folder)
+                    path=render(script,layers,params,cfg,folder,voice,clip_paths)
+                    reach(state,job,"RENDERED",payload)
+                    qa=final_qa(path,script,layers,cfg)
+                except QualityError as exc:
+                    record.update(result="rejected",gate=exc.gate,reason=str(exc))
+                    state.checkpoint(job,payload)
+                    if exc.gate=="script":
+                        raise
+                    # A broken cached candidate may be replaced, never used as
+                    # success. A strict match does not bypass the final QA.
+                    params=refine(params,exc)
+                    bad_cache=None
+                    from_cache=False
+                    continue
+                record.update(result="passed",qa=qa)
+                with state.write():
+                    if from_cache:
+                        version=cached["version"]
+                    else:
+                        version=state.save_recipe(cid,tag,params,qa["qa_score"],history,compatibility)
+                    payload.update(output_path=str(path),qa=qa,recipe_version=version)
+                    state.advance(job,"QA_PASSED",payload)
+                return {"job_id":job["id"],"status":job["status"],"output_path":str(path),
+                        "recipe_lookup":payload["recipe_lookup"],"reused_recipe":from_cache,
+                        "recipe_version":version,"attempts":len(history),"qa":qa}
+            raise RuntimeError("Visual QA did not pass within the bounded retry budget")
+    except AssetUnavailable:
+        state.release(job)
+        raise
     except Exception as exc:
         if history and history[-1]["result"]=="started":
             history[-1].update(result="error",reason=str(exc)[:1200])
@@ -109,6 +114,7 @@ def main():
     p.add_argument("--limit",type=int,default=1)
     p.add_argument("--db",type=Path,default=ROOT/"state.db")
     p.add_argument("--out-dir",type=Path,default=ROOT/"out"/"factory")
+    p.add_argument("--asset-dir",type=Path,help="Private root for reviewed local scene clips")
     a=p.parse_args()
     if a.channel=="all" or not 1<=a.limit<=50:
         p.error("Select one channel and a limit between 1 and 50")
@@ -127,7 +133,7 @@ def main():
             job=state.claim(a.channel)
             if not job:
                 break
-            completed.append(run_job(state,job,cfg,output))
+            completed.append(run_job(state,job,cfg,output,a.asset_dir))
         print(json.dumps(completed,ensure_ascii=False))
     finally:
         state.close()

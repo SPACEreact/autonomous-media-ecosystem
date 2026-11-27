@@ -54,6 +54,8 @@ def reviewed_script(seed,cfg):
     if rules["required_disclaimer"] and rules["required_disclaimer"] not in [s["narration"] for s in script["scenes"]]:
         raise ValueError("Required disclaimer needs its own narration scene")
     for scene in script["scenes"]:
+        if "local_clip" in scene and not scene["local_clip"]["review_note"].strip():
+            raise ValueError("A local clip needs a nonempty editorial review note")
         ev=scene["evidence"]
         voice=scene["narration"]
         if (not https_url(ev["url"]) or not ev["locator"].strip() or ev["reviewed_narration"]!=voice

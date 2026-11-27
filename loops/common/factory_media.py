@@ -13,6 +13,8 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
+from loops.common.factory_clips import CLIP_FPS, CLIP_W, CLIP_H, FRAME_BYTES, scene_clips
+
 W,H = 270,480
 FPS = 24
 OUT_WIDTH,OUT_HEIGHT = 540,960
@@ -148,11 +150,13 @@ def draw_motif(draw,motif,x,y,t,color):
         draw.ellipse((x-35,y-35,x+35,y+35),fill=color)
 
 
-def frames(script,layers,recipe,cfg):
+def frames(script,layers,recipe,cfg,clips):
     colors=layers["colors"]
     staging=recipe["staging_25d"]
     for scene_no,scene in enumerate(script["scenes"],1):
         count=scene["duration_sec"]*FPS
+        source=clips.get(scene_no)
+        screen=None
         caption=wrap(ImageDraw.Draw(layers["background"]),scene["narration"],195)
         for n in range(count):
             t=n/FPS
@@ -165,7 +169,12 @@ def frames(script,layers,recipe,cfg):
             d.polygon([(-54,263),(75-parallax,242),(150-parallax,298),
                        (248-parallax,216),(W+50,260),(W+50,H),(-54,H)],
                       fill=colors["foreground"])
-            draw_motif(d,staging["motif"],W//2+parallax//5,235,t,colors["accent"])
+            if source is None:
+                draw_motif(d,staging["motif"],W//2+parallax//5,235,t,colors["accent"])
+            else:
+                if n % (FPS // CLIP_FPS) == 0:
+                    screen=Image.frombytes("RGB",(CLIP_W,CLIP_H),source.read(FRAME_BYTES))
+                frame.paste(screen,(18,73))
             d.rounded_rectangle((18,309,235,424),radius=10,fill=layers["panel"])
             d.multiline_text((29,322),caption,font=CAPTION_FONT,fill=WHITE,spacing=3)
             d.rounded_rectangle((18,37,235,62),radius=7,fill=(13,16,26))
@@ -198,7 +207,7 @@ def audio(script,voice,folder):
     return output
 
 
-def render(script,layers,recipe,cfg,folder,voice_path):
+def render(script,layers,recipe,cfg,folder,voice_path,clip_paths):
     output=folder/"video.mp4"
     fmt=recipe["ffmpeg_flags"]
     argv=["ffmpeg","-nostdin","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}",
@@ -212,8 +221,9 @@ def render(script,layers,recipe,cfg,folder,voice_path):
             watchdog.daemon=True
             watchdog.start()
             try:
-                for frame in frames(script,layers,recipe,cfg):
-                    proc.stdin.write(frame)
+                with scene_clips(clip_paths) as clips:
+                    for frame in frames(script,layers,recipe,cfg,clips):
+                        proc.stdin.write(frame)
                 proc.stdin.close()
                 if proc.wait(timeout=60):
                     raise RuntimeError("FFmpeg encode failed; inspect ffmpeg.log")

@@ -49,6 +49,31 @@
               "locator",
               "reviewed_narration"
             ]
+          },
+          "local_clip": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string",
+                "maxLength": 180,
+                "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*[.]mp4$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "review_note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "review_note"
+            ]
           }
         },
         "required": [

@@ -177,6 +177,11 @@ class State:
                  WHERE id=?""", (token,row["id"]))
         return dict(row) | {"lease_token": token}
 
+    def release(self, job):
+        # Only the owning worker may relinquish a lease.
+        self.db.execute("UPDATE jobs SET lease_token=NULL,lease_until=NULL WHERE id=? AND lease_token=?",
+                        (job["id"],job["lease_token"]))
+
     def advance(self, job, target, payload, error=None):
         current = job["status"]
         if target != "FAILED" and STATES.index(target) != STATES.index(current) + 1:

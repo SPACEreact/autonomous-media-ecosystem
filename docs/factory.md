@@ -73,6 +73,38 @@ Leads inserted before the provenance change may lack feed/date metadata.
 Financial disclaimers and rights notes are enforced where configured. The shared
 motifs are illustrations, never evidence of a real app screen or chart.
 
+## Add reviewed screen footage to a scene
+
+For a scene that needs actual proof, add this optional member to its reviewed
+seed. Use the exact hash of the approved clip and record the capture/review
+context. A scene with no `local_clip` uses the channel's original illustration.
+
+```json
+"local_clip": {
+  "path": "tech/battery-settings.mp4",
+  "sha256": "<64 lowercase hex digits>",
+  "review_note": "Consent, model, OS and redactions reviewed"
+}
+```
+
+Keep originals out of Git. Give the worker a private read-only asset location
+using `run_production.py --asset-dir /path/to/private-assets`. Paths must be
+relative MP4 files below that directory. Clip audio is discarded; reviewed
+narration remains the only audio. Supply a trimmed clip of at least the full
+scene duration (max 48 MiB). Clips are staged locally and shown in a
+letterboxed window above captions. Missing, changed, undecodable, or too-short
+clips fail without consuming an attempt; restore the reviewed bytes and rerun.
+Changing the source clip requires a new reviewed seed or an explicit version.
+The clip hash stays with the job, not with the reusable visual recipe.
+
+For [Rhea's battery brief](../channels/01_tech_lifestyle_news/briefs/BRIEF-01_T-tech-001.json),
+record Settings → Battery on an iPhone with the owner's permission. Keep
+personal details and notifications out of frame, record the model and iOS
+version, and crop the tap target for readability. If the update notice isn't
+visible, use a plainly illustrative scene and keep the conditional wording.
+Do not substitute a fabricated Settings screen. No actual iPhone capture
+is included here; the media integration test uses a colored test clip.
+
 ## Real Bhakti replay
 
 Choose a fresh database to see the miss. Run all four commands in order:

@@ -1,5 +1,6 @@
 """Use a real SQLite queue and real FFmpeg for the cache acceptance test."""
 import json
+from hashlib import sha256
 import os
 from pathlib import Path
 import sqlite3
@@ -194,6 +195,55 @@ class FactoryTests(unittest.TestCase):
         changed.write_text(json.dumps(seed),encoding="utf-8")
         submission=self.run_command("run_research.py","--channel",finance,"--offline","--seed",str(changed))[0]["submissions"][0]
         self.assertEqual((submission["job_id"],submission["inserted"],submission["eligible"]),(old_id,False,True))
+
+    def test_reviewed_clip_appears_only_inside_its_scene(self):
+        tech="01_tech_lifestyle_news"
+        folder=self.folder/"private-clips"
+        folder.mkdir()
+        clip=folder/"fixture.mp4"
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-f","lavfi","-i",
+                        "color=c=magenta:s=144x256:r=24:d=4",
+                        "-c:v","libx264","-threads","1",str(clip)],check=True,timeout=30)
+        signature=sha256(clip.read_bytes()).hexdigest()
+        scenes=[]
+        for line in ("Open Settings.","Tap Battery.","Check it again later."):
+            scenes.append({"duration_sec":3,"narration":line,"evidence":{
+                "url":"https://support.apple.com/en-in/120745","locator":"Check battery suggestions and Insights",
+                "reviewed_narration":line}})
+        scenes[1]["local_clip"]={"path":"fixture.mp4","sha256":signature,
+                                 "review_note":"Solid color integration fixture, not UI footage."}
+        seed=self.folder/"clip-seed.json"
+        seed.write_text(json.dumps({
+            "channel_id":tech,"source_id":"test:fixture:1","visual_goal_tag":"clip_fixture",
+            "rights_note":"Test only; generated color.",
+            "script":{"title":"Scene timing regression","scenes":scenes},
+        }),encoding="utf-8")
+        args=("--channel",tech,"--out-dir",str(self.folder/"out"))
+        row=self.run_command("run_research.py","--channel",tech,"--seed",str(seed))[0]["submissions"][0]
+        original=clip.read_bytes()
+        for root,reason in ((self.folder/"missing","Missing or out-of-root"),
+                            (folder,"SHA-256 does not match")):
+            if root==folder:
+                clip.write_bytes(original+b"tampered")
+            bad=subprocess.run([sys.executable,str(ROOT/"run_production.py"),"--db",str(self.db),
+                                *args,"--asset-dir",str(root)],capture_output=True,encoding="utf-8",timeout=30)
+            self.assertNotEqual(bad.returncode,0)
+            self.assertIn(reason,bad.stderr)
+            with sqlite3.connect(self.db) as conn:
+                status,lease,payload=conn.execute("SELECT status,lease_token,payload_json FROM jobs WHERE id=?",
+                                                  (row["job_id"],)).fetchone()
+            self.assertEqual((status,lease),("SCORED",None))
+            self.assertNotIn("iterations",json.loads(payload))
+        clip.write_bytes(original)
+        rendered=self.run_command("run_production.py",*args,"--asset-dir",str(folder))[0]
+        self.assertEqual((rendered["job_id"],rendered["status"]),(row["job_id"],"QA_PASSED"))
+        self.assertEqual(rendered["qa"]["duration"],9)
+        for second,expect_pink in ((1,False),(4,True),(7,False)):
+            frame=subprocess.run(["ffmpeg","-nostdin","-v","error","-ss",str(second),"-i",rendered["output_path"],
+                                  "-frames:v","1","-vf","crop=4:4:252:338,format=rgb24",
+                                  "-f","rawvideo","-"],capture_output=True,check=True,timeout=10).stdout
+            r,g,b=frame[:3]
+            self.assertEqual(r>200 and g<65 and b>170,expect_pink,(second,r,g,b))
 
     def test_strict_configs_and_feed_metadata(self):
         configs=channel_configs(ROOT,"all")
