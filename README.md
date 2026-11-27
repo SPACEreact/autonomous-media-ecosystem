@@ -86,7 +86,7 @@ npm --prefix runtime/motion_kit install
 
 # Vision Trajectory Memory & Omnivore Knowledge CLI shortcuts
 python loops/vision_memory/trajectory_store.py audit
-python loops/vision_memory/trajectory_store.py recommend --engine threejs_3d_animator_finance --aspect-ratio 9:16 --topic "daylight pixel diorama"
+python loops/vision_memory/trajectory_store.py recommend --channel 04_finance_wealth --engine threejs_3d_animator_finance --aspect-ratio 9:16 --topic "daylight pixel diorama"
 python loops/knowledge_loop/ingest_dump.py audit
 ```
 

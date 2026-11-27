@@ -13,7 +13,8 @@ Never start a visual generation or render loop from zero and waste quota re-disc
    ```bash
    python loops/vision_memory/trajectory_store.py recommend --channel 04_finance_wealth --engine threejs_3d_animator_finance --aspect-ratio 9:16 --topic "your topic"
    ```
-   (When running `loops/production_pipeline/run_pipeline.py`, `vision_starting_preset` is automatically injected into `storyboard.json` and engine specs.)
+   Only a trajectory approved for the same channel, engine, and aspect ratio can supply a starting preset, parameter deltas, or settings-specific pitfalls. If none match, use the channel defaults. Leave a selector out to browse references for inspiration, not to copy settings.
+   The production runner records `vision_starting_preset` in `storyboard.json`; some engines also include it in their specs. This lookup does not make every renderer apply the settings.
 2. **START** logging Step 1 if running a custom visual or new visual type:
    ```bash
    python loops/vision_memory/trajectory_store.py start --id <trajectory_id> --title "<Title>" --channel <channel_id> --engine <engine> --visual-type <visual_type> --aspect-ratio 9:16 --goal "<Goal>" --params @step1_params.json --critique "<Initial observation>"

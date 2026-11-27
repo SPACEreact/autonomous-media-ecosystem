@@ -527,19 +527,30 @@ def recommend_starting_preset(
     tags: list[str] | None = None,
     limit: int = 3,
 ) -> dict[str, Any]:
-    """Rank approved trajectories and return a proven starting golden_preset plus pitfall guards & deltas."""
+    """Reuse approved settings only for the same channel, engine, and aspect ratio.
+
+    Partial queries can discover references, but never supply a starting preset,
+    reusable deltas, or pitfall instructions.
+    """
+    selectors = {"channel_id": channel_id, "engine": engine, "aspect_ratio": aspect_ratio}
+    can_reuse = all(selectors.values())
+    result: dict[str, Any] = {
+        "matched_count": 0,
+        "recommended_preset": {},
+        "primary_trajectory_id": "",
+        "primary_final_image": "",
+        "known_pitfalls_and_fixes": [],
+        "key_parameter_deltas": [],
+        "reference_trajectories": [],
+        "quota_savings_note": (
+            "No compatible approved trajectory matched; keep the channel defaults."
+            if can_reuse
+            else "Inspiration only. Supply channel, engine, and aspect ratio to look up reusable settings."
+        ),
+    }
     index_path = _memory_root(repo_root) / "INDEX.json"
     if not index_path.is_file():
-        return {
-            "matched_count": 0,
-            "recommended_preset": {},
-            "primary_trajectory_id": "",
-            "primary_final_image": "",
-            "known_pitfalls_and_fixes": [],
-            "key_parameter_deltas": [],
-            "reference_trajectories": [],
-            "quota_savings_note": "No prior approved trajectory matched; record Step 1 and subsequent vision-loop deltas after rendering.",
-        }
+        return result
 
     index_data = load_json(index_path)
     query_tokens = {
@@ -556,6 +567,10 @@ def recommend_starting_preset(
         if not tpath.is_file():
             continue
         full = load_json(tpath)
+        if full.get("status") != "approved":
+            continue
+        if can_reuse and any(full.get(key) != value for key, value in selectors.items()):
+            continue
         score = 0
         if engine and full.get("engine") == engine:
             score += 10
@@ -583,16 +598,7 @@ def recommend_starting_preset(
         scored.append((score, len(full.get("iterations", [])), full["trajectory_id"], full))
 
     if not scored:
-        return {
-            "matched_count": 0,
-            "recommended_preset": {},
-            "primary_trajectory_id": "",
-            "primary_final_image": "",
-            "known_pitfalls_and_fixes": [],
-            "key_parameter_deltas": [],
-            "reference_trajectories": [],
-            "quota_savings_note": "No prior approved trajectory matched; record Step 1 and subsequent vision-loop deltas after rendering.",
-        }
+        return result
 
     scored.sort(key=lambda row: (row[0], row[1], row[2]), reverse=True)
     top = scored[: max(1, limit)]
@@ -610,6 +616,7 @@ def recommend_starting_preset(
             {
                 "trajectory_id": tid,
                 "title": full["title"],
+                "channel_id": full["channel_id"],
                 "engine": full["engine"],
                 "aspect_ratio": full["aspect_ratio"],
                 "iterations_taken": it_count,
@@ -617,6 +624,8 @@ def recommend_starting_preset(
                 "score": sc,
             }
         )
+        if not can_reuse:
+            continue
         for ap in full.get("anti_patterns", []):
             ap_key = str(ap.get("anti_pattern", ""))
             if ap_key and ap_key not in seen_ap:
@@ -641,6 +650,9 @@ def recommend_starting_preset(
                             "source_trajectory": tid,
                         }
                     )
+
+    if not can_reuse:
+        return {**result, "matched_count": len(refs), "reference_trajectories": refs}
 
     return {
         "matched_count": len(top),
@@ -748,7 +760,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ref.add_argument("--anti-patterns", default="")
     p_ref.add_argument("--tags", default="")
 
-    p_rec = sub.add_parser("recommend", help="Recommend a proven golden starting preset before rendering")
+    p_rec = sub.add_parser("recommend", help="Find compatible approved settings, or browse references with partial selectors")
     p_rec.add_argument("--channel", default="")
     p_rec.add_argument("--engine", default="")
     p_rec.add_argument("--visual-type", default="")
