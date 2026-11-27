@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryFile
 
 from loops.common.factory_contract import ROOT, channel_configs, reviewed_script, run_cli, validate
 from loops.common.factory_media import (REVISION, QualityError, assets, audio, base_recipe,
@@ -53,7 +54,6 @@ def run_job(state,job,cfg,out):
                 params=refine(params, QualityError(last["gate"],last.get("reason","")))
         from_cache=bool(cached and not recovered)
         payload.setdefault("recipe_lookup","HIT" if from_cache else "MISS")
-        require_media(cfg["voice_id"])
         for number in range(len(history)+1,MAX_ATTEMPTS+1):
             record={"attempt":number,"mode":"cache" if from_cache else "trial",
                     "params":params,"result":"started"}
@@ -113,6 +113,13 @@ def main():
     if a.channel=="all" or not 1<=a.limit<=50:
         p.error("Select one channel and a limit between 1 and 50")
     cfg=channel_configs(ROOT,a.channel)[0]
+    # Host setup errors must not turn an approved queue item into a failed job.
+    require_media()
+    output=a.out_dir.resolve()
+    output.mkdir(parents=True,exist_ok=True)
+    with TemporaryFile(dir=output) as probe:
+        probe.write(b"media factory worker preflight")
+        probe.flush()
     state=State(a.db)
     try:
         completed=[]
@@ -120,7 +127,7 @@ def main():
             job=state.claim(a.channel)
             if not job:
                 break
-            completed.append(run_job(state,job,cfg,a.out_dir.resolve()))
+            completed.append(run_job(state,job,cfg,output))
         print(json.dumps(completed,ensure_ascii=False))
     finally:
         state.close()

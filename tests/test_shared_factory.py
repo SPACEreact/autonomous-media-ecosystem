@@ -1,5 +1,6 @@
 """Use a real SQLite queue and real FFmpeg for the cache acceptance test."""
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -77,6 +78,30 @@ class FactoryTests(unittest.TestCase):
             self.assertEqual(history[0]["result"],"rejected")
             self.assertEqual(history[-1]["result"],"passed")
             self.assertLessEqual(len(history),4)
+
+    def test_worker_preflight_does_not_consume_reviewed_job(self):
+        self.seed("work-and-outcome")
+        with sqlite3.connect(self.db) as conn:
+            before=conn.execute("SELECT * FROM jobs").fetchone()
+        empty_path=self.folder/"no-ffmpeg"
+        empty_path.mkdir()
+        not_a_dir=self.folder/"not-a-dir"
+        not_a_dir.write_text("file",encoding="utf-8")
+        args=[sys.executable,str(ROOT/"run_production.py"),"--db",str(self.db),
+              "--channel",CHANNEL,"--out-dir"]
+        for output,env,expected in (
+            (self.folder/"out",os.environ|{"PATH":str(empty_path)},"Missing ffmpeg"),
+            (not_a_dir,os.environ,"FileExistsError"),
+        ):
+            with self.subTest(expected=expected):
+                failed=subprocess.run(args+[str(output)],env=env,encoding="utf-8",
+                                      capture_output=True,timeout=30)
+                self.assertNotEqual(failed.returncode,0)
+                self.assertIn(expected,failed.stderr)
+                with sqlite3.connect(self.db) as conn:
+                    self.assertEqual(conn.execute("SELECT * FROM jobs").fetchone(),before)
+        result=self.production()
+        self.assertEqual((result["job_id"],result["status"]),(before[0],"QA_PASSED"))
 
     def test_queue_excludes_unreviewed_feed_items_and_caps_are_shared(self):
         first,second=State(self.db),State(self.db)

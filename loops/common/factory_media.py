@@ -36,7 +36,7 @@ def command(args,cwd=None,timeout=45):
         raise RuntimeError(f"{Path(args[0]).name}: {exc.stderr.strip()[-900:]}") from None
 
 
-def require_media(voice):
+def require_media():
     for name in ("ffmpeg","ffprobe"):
         if not shutil.which(name):
             raise RuntimeError(f"Missing {name}: install FFmpeg with libx264 and libflite")
@@ -46,7 +46,6 @@ def require_media(voice):
     flite = command(["ffmpeg","-hide_banner","-filters"]).stdout
     if not re.search(r"\bflite\s",flite):
         raise RuntimeError("FFmpeg must be built with libflite for local narration")
-    return voice
 
 
 def base_recipe(cfg):
