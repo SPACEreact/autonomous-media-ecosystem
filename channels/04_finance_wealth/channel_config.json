@@ -1,0 +1,49 @@
+{
+  "channel_id": "04_finance_wealth",
+  "enabled": true,
+  "display_name": "Vikram: Chai-Table Finance",
+  "sources": [
+    {
+      "kind": "editorial",
+      "url": "https://www.investor.gov/"
+    }
+  ],
+  "scoring": {
+    "keywords": [
+      "budget",
+      "saving",
+      "fee",
+      "interest"
+    ],
+    "match_weight": 18,
+    "editorial_priority": 85,
+    "batch_limit": 8,
+    "minimum_score": 40
+  },
+  "visual_style": {
+    "palette": {
+      "sky": "#284D48",
+      "horizon": "#EED4A1",
+      "foreground": "#213A36",
+      "accent": "#AED68B"
+    },
+    "mood": "readable tactile finance",
+    "motif": "bars",
+    "contrast_mix": 35,
+    "parallax_px": 38
+  },
+  "voice_id": "rms",
+  "aspect_ratio": "9:16",
+  "budget": {
+    "daily_micro_usd": 0,
+    "daily_credits": 0
+  },
+  "qa": {
+    "min_contrast_x100": 450,
+    "min_audio_db": -38
+  },
+  "rules": {
+    "require_rights_note": false,
+    "required_disclaimer": "Educational content only, not financial advice."
+  }
+}

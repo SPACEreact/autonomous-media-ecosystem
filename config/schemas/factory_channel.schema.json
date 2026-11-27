@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "channel_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,64}$"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "rss"
+                ]
+              },
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 350
+              }
+            },
+            "required": [
+              "kind",
+              "url"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "editorial"
+                ]
+              },
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 350
+              }
+            },
+            "required": [
+              "kind",
+              "url"
+            ]
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 12
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "match_weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "editorial_priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "batch_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "minimum_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "keywords",
+        "match_weight",
+        "editorial_priority",
+        "batch_limit",
+        "minimum_score"
+      ]
+    },
+    "visual_style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "palette": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sky": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "horizon": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "foreground": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "sky",
+            "horizon",
+            "foreground",
+            "accent"
+          ]
+        },
+        "mood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "motif": {
+          "enum": [
+            "sun",
+            "lamp",
+            "book",
+            "bars"
+          ]
+        },
+        "contrast_mix": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "parallax_px": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "palette",
+        "mood",
+        "motif",
+        "contrast_mix",
+        "parallax_px"
+      ]
+    },
+    "voice_id": {
+      "enum": [
+        "kal",
+        "awb",
+        "slt",
+        "rms"
+      ]
+    },
+    "aspect_ratio": {
+      "enum": [
+        "9:16"
+      ]
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "daily_micro_usd": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "daily_credits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        }
+      },
+      "required": [
+        "daily_micro_usd",
+        "daily_credits"
+      ]
+    },
+    "qa": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_contrast_x100": {
+          "type": "integer",
+          "minimum": 450,
+          "maximum": 700
+        },
+        "min_audio_db": {
+          "type": "integer",
+          "minimum": -45,
+          "maximum": -20
+        }
+      },
+      "required": [
+        "min_contrast_x100",
+        "min_audio_db"
+      ]
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_rights_note": {
+          "type": "boolean"
+        },
+        "required_disclaimer": {
+          "type": "string",
+          "maxLength": 140
+        }
+      },
+      "required": [
+        "require_rights_note",
+        "required_disclaimer"
+      ]
+    }
+  },
+  "required": [
+    "channel_id",
+    "enabled",
+    "display_name",
+    "sources",
+    "scoring",
+    "visual_style",
+    "voice_id",
+    "aspect_ratio",
+    "budget",
+    "qa",
+    "rules"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "channel_id": "_channel_template",
+  "enabled": false,
+  "display_name": "New channel template",
+  "sources": [],
+  "scoring": {
+    "keywords": [
+      "update"
+    ],
+    "match_weight": 18,
+    "editorial_priority": 85,
+    "batch_limit": 8,
+    "minimum_score": 40
+  },
+  "visual_style": {
+    "palette": {
+      "sky": "#264660",
+      "horizon": "#ECDDBB",
+      "foreground": "#213344",
+      "accent": "#F8CA72"
+    },
+    "mood": "neutral",
+    "motif": "sun",
+    "contrast_mix": 35,
+    "parallax_px": 38
+  },
+  "voice_id": "slt",
+  "aspect_ratio": "9:16",
+  "budget": {
+    "daily_micro_usd": 0,
+    "daily_credits": 0
+  },
+  "qa": {
+    "min_contrast_x100": 450,
+    "min_audio_db": -38
+  },
+  "rules": {
+    "require_rights_note": false,
+    "required_disclaimer": ""
+  }
+}

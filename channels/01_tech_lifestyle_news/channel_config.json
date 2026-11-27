@@ -1,0 +1,54 @@
+{
+  "channel_id": "01_tech_lifestyle_news",
+  "enabled": true,
+  "display_name": "Rhea: Sunlit Tech Desk",
+  "sources": [
+    {
+      "kind": "rss",
+      "url": "https://www.apple.com/newsroom/rss-feed.rss"
+    },
+    {
+      "kind": "editorial",
+      "url": "https://support.apple.com/"
+    }
+  ],
+  "scoring": {
+    "keywords": [
+      "iphone",
+      "ios",
+      "battery",
+      "mac",
+      "update"
+    ],
+    "match_weight": 18,
+    "editorial_priority": 85,
+    "batch_limit": 8,
+    "minimum_score": 40
+  },
+  "visual_style": {
+    "palette": {
+      "sky": "#244764",
+      "horizon": "#F4D9AB",
+      "foreground": "#1D3948",
+      "accent": "#FFD78C"
+    },
+    "mood": "warm and crisp",
+    "motif": "sun",
+    "contrast_mix": 35,
+    "parallax_px": 38
+  },
+  "voice_id": "slt",
+  "aspect_ratio": "9:16",
+  "budget": {
+    "daily_micro_usd": 0,
+    "daily_credits": 0
+  },
+  "qa": {
+    "min_contrast_x100": 450,
+    "min_audio_db": -38
+  },
+  "rules": {
+    "require_rights_note": false,
+    "required_disclaimer": ""
+  }
+}

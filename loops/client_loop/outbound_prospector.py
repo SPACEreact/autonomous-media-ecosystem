@@ -21,6 +21,8 @@ def generate_prospect_briefs(
     out_dir: Path | None = None,
 ) -> list[Path]:
     """Compile tailored demo-ad concept drafts from channel sponsor_targets.json."""
+    from loops.common.factory_contract import require_feature
+    require_feature("client_loop")
     channel_ids = [d.name for d in list_channel_dirs(repo_root)] if channel_arg == "all" else [channel_arg]
     output_files: list[Path] = []
     target_root = out_dir or (repo_root / "loops" / "client_loop" / "draft_proposals")
@@ -58,6 +60,8 @@ def generate_prospect_briefs(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loops.common.factory_contract import require_feature
+    require_feature("client_loop")
     parser = argparse.ArgumentParser(description="Generate tailored B2B demo concepts from sponsor targets")
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
     parser.add_argument("--channel", default="all")

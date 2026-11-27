@@ -66,6 +66,8 @@ def run_in_sandbox(
     timeout_sec: int = 15,
 ) -> dict[str, Any]:
     """Evaluate candidate skill in a clean, isolated temporary directory."""
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     triggers = scan_escalation_triggers(
         candidate_path=candidate_path,
         rules_path=rules_path,

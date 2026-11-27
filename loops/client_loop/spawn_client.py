@@ -27,6 +27,8 @@ def spawn_client(
     cta_url: str = "[CLIENT_LANDING_PAGE_URL]",
 ) -> Path:
     """Clone clients/_client_template into clients/<slug> with isolated brand config."""
+    from loops.common.factory_contract import require_feature
+    require_feature("client_loop")
     if not re.fullmatch(r"[a-z0-9_-]+", slug):
         raise ValueError(f"Invalid client slug '{slug}'; use lowercase alphanumeric, hyphen, or underscore.")
 
@@ -68,6 +70,8 @@ def spawn_client(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loops.common.factory_contract import require_feature
+    require_feature("client_loop")
     parser = argparse.ArgumentParser(description="Spawn an isolated B2B client workspace")
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
     parser.add_argument("--slug", required=True)

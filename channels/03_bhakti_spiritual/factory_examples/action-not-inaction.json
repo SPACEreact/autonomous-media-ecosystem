@@ -1,0 +1,29 @@
+{
+  "channel_id": "03_bhakti_spiritual",
+  "source_id": "bhakti:2.47:action-not-inaction:v1",
+  "visual_goal_tag": "quiet_dawn_diya",
+  "rights_note": "Original English editorial paraphrase and procedural visuals; no excerpt or third-party assets.",
+  "script": {
+    "title": "Letting go does not mean doing nothing",
+    "scenes": [
+      {
+        "duration_sec": 8,
+        "narration": "Letting go of the outcome does not mean sitting still.",
+        "evidence": {
+          "url": "https://www.bhagavadgita.org.in/Chapters/2/47",
+          "locator": "Bhagavad Gita 2.47; original reflective paraphrase, not a quotation",
+          "reviewed_narration": "Letting go of the outcome does not mean sitting still."
+        }
+      },
+      {
+        "duration_sec": 8,
+        "narration": "In the Gita, Krishna asks Arjuna to act without clinging to the reward.",
+        "evidence": {
+          "url": "https://www.bhagavadgita.org.in/Chapters/2/47",
+          "locator": "Bhagavad Gita 2.47; original reflective paraphrase, not a quotation",
+          "reviewed_narration": "In the Gita, Krishna asks Arjuna to act without clinging to the reward."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "channel_id": "_client_template",
+  "enabled": false,
+  "display_name": "Client channel template",
+  "sources": [],
+  "scoring": {
+    "keywords": [
+      "client"
+    ],
+    "match_weight": 18,
+    "editorial_priority": 85,
+    "batch_limit": 8,
+    "minimum_score": 40
+  },
+  "visual_style": {
+    "palette": {
+      "sky": "#263860",
+      "horizon": "#DFCDAB",
+      "foreground": "#213344",
+      "accent": "#F8CA72"
+    },
+    "mood": "neutral",
+    "motif": "book",
+    "contrast_mix": 35,
+    "parallax_px": 38
+  },
+  "voice_id": "awb",
+  "aspect_ratio": "9:16",
+  "budget": {
+    "daily_micro_usd": 0,
+    "daily_credits": 0
+  },
+  "qa": {
+    "min_contrast_x100": 450,
+    "min_audio_db": -38
+  },
+  "rules": {
+    "require_rights_note": true,
+    "required_disclaimer": ""
+  }
+}

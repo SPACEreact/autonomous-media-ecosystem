@@ -1,0 +1,49 @@
+{
+  "channel_id": "02_ai_storytelling",
+  "enabled": true,
+  "display_name": "Kabir: Sunlit Storyhouse",
+  "sources": [
+    {
+      "kind": "editorial",
+      "url": "https://www.gutenberg.org/"
+    }
+  ],
+  "scoring": {
+    "keywords": [
+      "story",
+      "novel",
+      "mystery",
+      "fable"
+    ],
+    "match_weight": 18,
+    "editorial_priority": 85,
+    "batch_limit": 8,
+    "minimum_score": 40
+  },
+  "visual_style": {
+    "palette": {
+      "sky": "#2B264B",
+      "horizon": "#C89E79",
+      "foreground": "#231C37",
+      "accent": "#F2BA6D"
+    },
+    "mood": "tactile storybook",
+    "motif": "book",
+    "contrast_mix": 35,
+    "parallax_px": 38
+  },
+  "voice_id": "awb",
+  "aspect_ratio": "9:16",
+  "budget": {
+    "daily_micro_usd": 0,
+    "daily_credits": 0
+  },
+  "qa": {
+    "min_contrast_x100": 450,
+    "min_audio_db": -38
+  },
+  "rules": {
+    "require_rights_note": true,
+    "required_disclaimer": ""
+  }
+}

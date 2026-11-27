@@ -28,6 +28,8 @@ def spawn_channel(
     aspect_ratio: str = "16:9",
 ) -> Path:
     """Clone channels/_channel_template into channels/<slug> and validate manifest."""
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     if not re.fullmatch(r"[a-z0-9_]+", slug):
         raise ValueError(f"Invalid channel slug '{slug}'; use lowercase alphanumeric and underscores only.")
 
@@ -71,6 +73,8 @@ def spawn_channel(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     parser = argparse.ArgumentParser(description="Spawn a new modular channel from _channel_template")
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
     parser.add_argument("--slug", required=True)

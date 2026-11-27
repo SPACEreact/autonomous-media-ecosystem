@@ -1,0 +1,49 @@
+{
+  "channel_id": "03_bhakti_spiritual",
+  "enabled": true,
+  "display_name": "Aarav: Morning Temple Katha",
+  "sources": [
+    {
+      "kind": "editorial",
+      "url": "https://www.bhagavadgita.org.in/Chapters/2/47"
+    }
+  ],
+  "scoring": {
+    "keywords": [
+      "gita",
+      "temple",
+      "bhakti",
+      "devotion"
+    ],
+    "match_weight": 18,
+    "editorial_priority": 85,
+    "batch_limit": 8,
+    "minimum_score": 40
+  },
+  "visual_style": {
+    "palette": {
+      "sky": "#2C284C",
+      "horizon": "#E2A873",
+      "foreground": "#392A52",
+      "accent": "#FFD891"
+    },
+    "mood": "quiet dawn",
+    "motif": "lamp",
+    "contrast_mix": 35,
+    "parallax_px": 38
+  },
+  "voice_id": "kal",
+  "aspect_ratio": "9:16",
+  "budget": {
+    "daily_micro_usd": 0,
+    "daily_credits": 0
+  },
+  "qa": {
+    "min_contrast_x100": 450,
+    "min_audio_db": -38
+  },
+  "rules": {
+    "require_rights_note": false,
+    "required_disclaimer": ""
+  }
+}

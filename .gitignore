@@ -34,3 +34,12 @@ loops/metrics.jsonl
 # OS
 .DS_Store
 Thumbs.db
+
+# Factory durable state belongs on a local volume, not in Git
+state.db
+state.db-*
+*.sqlite
+*.sqlite-*
+.cache/
+**/.cache/
+artifacts/

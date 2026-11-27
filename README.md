@@ -1,5 +1,13 @@
 # Autonomous Media Ecosystem & Video-Ad Agency
 
+## Start here: the shared media factory
+
+Use [the factory runbook](docs/factory.md) for the root `run_research.py` and
+`run_production.py` entry points, SQLite, and the Bhakti cache replay.
+Everything below is retained for historical context and legacy prototypes;
+it is not the active factory runtime.
+
+
 End-to-end architecture for a self-expanding, multi-channel AI video network and B2B subscription service, powered by the Google Ultra subscription and initialized by Antigravity.
 
 ## Commercial Flywheel

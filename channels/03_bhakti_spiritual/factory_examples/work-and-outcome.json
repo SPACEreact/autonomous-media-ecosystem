@@ -1,0 +1,29 @@
+{
+  "channel_id": "03_bhakti_spiritual",
+  "source_id": "bhakti:2.47:work-and-outcome:v1",
+  "visual_goal_tag": "quiet_dawn_diya",
+  "rights_note": "Original English editorial paraphrase and procedural visuals; no excerpt or third-party assets.",
+  "script": {
+    "title": "Do the work in front of you",
+    "scenes": [
+      {
+        "duration_sec": 8,
+        "narration": "The Gita asks us to give our attention to the work, not to what it might earn.",
+        "evidence": {
+          "url": "https://www.bhagavadgita.org.in/Chapters/2/47",
+          "locator": "Bhagavad Gita 2.47; original reflective paraphrase, not a quotation",
+          "reviewed_narration": "The Gita asks us to give our attention to the work, not to what it might earn."
+        }
+      },
+      {
+        "duration_sec": 8,
+        "narration": "Do what you can today. Let the result be more than a measure of your worth.",
+        "evidence": {
+          "url": "https://www.bhagavadgita.org.in/Chapters/2/47",
+          "locator": "Bhagavad Gita 2.47; original reflective paraphrase, not a quotation",
+          "reviewed_narration": "Do what you can today. Let the result be more than a measure of your worth."
+        }
+      }
+    ]
+  }
+}

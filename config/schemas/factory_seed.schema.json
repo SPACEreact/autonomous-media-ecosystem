@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "channel_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,64}$"
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    },
+    "visual_goal_tag": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,64}$"
+    },
+    "rights_note": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "script": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "narration": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 140
+              },
+              "duration_sec": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 15
+              },
+              "evidence": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180
+                  },
+                  "reviewed_narration": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  }
+                },
+                "required": [
+                  "url",
+                  "locator",
+                  "reviewed_narration"
+                ]
+              }
+            },
+            "required": [
+              "narration",
+              "duration_sec",
+              "evidence"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 5
+        }
+      },
+      "required": [
+        "title",
+        "scenes"
+      ]
+    }
+  },
+  "required": [
+    "channel_id",
+    "source_id",
+    "visual_goal_tag",
+    "rights_note",
+    "script"
+  ]
+}

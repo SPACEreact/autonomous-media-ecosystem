@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "engine_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "prompt_template": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "lighting_shader": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "warmth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "warmth"
+      ]
+    },
+    "staging_25d": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parallax_px": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "motif": {
+          "enum": [
+            "sun",
+            "lamp",
+            "book",
+            "bars"
+          ]
+        }
+      },
+      "required": [
+        "parallax_px",
+        "motif"
+      ]
+    },
+    "contrast_mix": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "ffmpeg_flags": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preset": {
+          "enum": [
+            "veryfast",
+            "fast"
+          ]
+        },
+        "crf": {
+          "type": "integer",
+          "minimum": 17,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "preset",
+        "crf"
+      ]
+    }
+  },
+  "required": [
+    "engine_revision",
+    "prompt_template",
+    "lighting_shader",
+    "staging_25d",
+    "contrast_mix",
+    "ffmpeg_flags"
+  ]
+}

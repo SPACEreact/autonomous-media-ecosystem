@@ -38,6 +38,8 @@ def _save_ticket(repo_root: Path, ticket: dict[str, Any]) -> None:
 
 def cmd_log_gap(args: argparse.Namespace, repo_root: Path) -> dict[str, Any]:
     """Create a new Capability Gap Ticket."""
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     date_part = utc_now_iso()[:10].replace("-", "")
     ticket_id = f"GAP-{date_part}-{uuid.uuid4().hex[:4].upper()}"
     now = utc_now_iso()
@@ -81,6 +83,8 @@ def _discover_local_skill_files(repo_root: Path) -> list[Path]:
 
 def cmd_search(args: argparse.Namespace, repo_root: Path) -> dict[str, Any]:
     """Search registered skills and local Antigravity skill libraries for candidates."""
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     tpath = _ticket_path(repo_root, args.ticket)
     ticket = load_json(tpath)
     query_tokens = _tokenize(f"{ticket['summary']} {ticket['bottleneck_details']}")
@@ -169,6 +173,8 @@ def cmd_search(args: argparse.Namespace, repo_root: Path) -> dict[str, Any]:
 
 def cmd_evaluate(args: argparse.Namespace, repo_root: Path) -> dict[str, Any]:
     """Evaluate a candidate skill in an isolated sandbox and enforce CEO escalation rules."""
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     tpath = _ticket_path(repo_root, args.ticket)
     ticket = load_json(tpath)
     rules_path = repo_root / "loops" / "skill_finder" / "ceo_escalation_rules.json"
@@ -220,6 +226,8 @@ def cmd_evaluate(args: argparse.Namespace, repo_root: Path) -> dict[str, Any]:
 
 def cmd_register(args: argparse.Namespace, repo_root: Path) -> tuple[int, dict[str, Any]]:
     """Register a sandbox-passed skill in config/skill_registry.json (enforcing CEO approval gate)."""
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     tpath = _ticket_path(repo_root, args.ticket)
     ticket = load_json(tpath)
     report = ticket.get("sandbox_report") or {}
@@ -269,6 +277,8 @@ def cmd_register(args: argparse.Namespace, repo_root: Path) -> tuple[int, dict[s
 
 def cmd_audit(repo_root: Path) -> dict[str, Any]:
     """Summarize all tickets and registered skills for weekly self-expansion audit."""
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     registry = load_json(repo_root / "config" / "skill_registry.json")
     tdir = _tickets_dir(repo_root)
     tickets = [load_json(p) for p in sorted(tdir.glob("GAP-*.json"))]
@@ -329,6 +339,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from loops.common.factory_contract import require_feature
+    require_feature("skill_finder")
     import json
 
     parser = build_parser()

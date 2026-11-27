@@ -1,0 +1,179 @@
+"""SQLite adapter for durable jobs, visual recipes and spend reservations."""
+from __future__ import annotations
+
+from contextlib import contextmanager
+import hashlib
+import json
+import sqlite3
+import uuid
+
+STATES = ("DISCOVERED", "SCORED", "SCRIPTED", "ASSETS_READY", "RENDERED", "QA_PASSED", "POSTED", "FAILED")
+DDL = """
+CREATE TABLE IF NOT EXISTS jobs (
+    id TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    source_hash TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('DISCOVERED','SCORED','SCRIPTED','ASSETS_READY','RENDERED','QA_PASSED','POSTED','FAILED')),
+    payload_json TEXT NOT NULL,
+    error_log TEXT,
+    updated_at TEXT NOT NULL,
+    lease_token TEXT,
+    lease_until TEXT
+);
+CREATE INDEX IF NOT EXISTS jobs_queue ON jobs(channel_id,status,updated_at);
+CREATE TABLE IF NOT EXISTS recipe_cache (
+    channel_id TEXT NOT NULL,
+    visual_goal_tag TEXT NOT NULL,
+    winning_params_json TEXT NOT NULL,
+    qa_score REAL NOT NULL CHECK(qa_score BETWEEN 0 AND 100),
+    iteration_history_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL CHECK(version > 0),
+    compatibility_key TEXT NOT NULL,
+    PRIMARY KEY(channel_id,visual_goal_tag)
+);
+CREATE TABLE IF NOT EXISTS usage_log (
+    timestamp TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    tokens_or_credits INTEGER NOT NULL CHECK(tokens_or_credits > 0),
+    estimated_cost INTEGER NOT NULL CHECK(estimated_cost >= 0)
+);
+CREATE INDEX IF NOT EXISTS daily_channel_usage ON usage_log(channel_id,timestamp);
+"""
+NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+
+
+def encode(data):
+    return json.dumps(data, ensure_ascii=False, sort_keys=True, allow_nan=False)
+
+
+def digest(data):
+    return hashlib.sha256(encode(data).encode("utf-8")).hexdigest()
+
+
+class State:
+    def __init__(self, path):
+        self.db = sqlite3.connect(path, timeout=15, isolation_level=None)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.executescript(DDL)
+
+    def close(self):
+        self.db.close()
+
+    @contextmanager
+    def write(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self.db.execute("COMMIT")
+        except BaseException:
+            if self.db.in_transaction:
+                self.db.execute("ROLLBACK")
+            raise
+
+    def discover(self, channel_id, identity, title, payload):
+        # Dedupe within a channel; another channel can tell a different story.
+        key = digest([channel_id, identity])
+        result = self.db.execute(f"""INSERT INTO jobs
+          (id,channel_id,source_hash,title,status,payload_json,updated_at)
+          VALUES (?,?,?,?,'DISCOVERED',?,{NOW}) ON CONFLICT(source_hash) DO NOTHING""",
+          (key, channel_id, key, title, encode(payload)))
+        return result.rowcount == 1
+
+    def claim_discovered(self, channel_id, limit):
+        token = uuid.uuid4().hex
+        with self.write():
+            rows = self.db.execute(f"""SELECT * FROM jobs WHERE channel_id=? AND status='DISCOVERED'
+                  AND (lease_until IS NULL OR lease_until < {NOW})
+                  ORDER BY updated_at,id LIMIT ?""", (channel_id,limit)).fetchall()
+            self.db.executemany("""UPDATE jobs SET lease_token=?,
+                 lease_until=strftime('%Y-%m-%dT%H:%M:%fZ','now','+5 minutes') WHERE id=?""",
+                 [(token,row["id"]) for row in rows])
+        return token, rows
+
+    def release_discovered(self, token, error=None):
+        self.db.execute(f"""UPDATE jobs SET lease_token=NULL,lease_until=NULL,error_log=?,updated_at={NOW}
+                            WHERE status='DISCOVERED' AND lease_token=?""", (error,token))
+
+    def set_score(self, job_id, token, payload):
+        n = self.db.execute(f"""UPDATE jobs SET status='SCORED',payload_json=?,error_log=NULL,updated_at={NOW},
+                                  lease_token=NULL,lease_until=NULL
+                                  WHERE id=? AND status='DISCOVERED' AND lease_token=? AND lease_until >= {NOW}""",
+                                  (encode(payload),job_id,token)).rowcount
+        if n != 1:
+            raise RuntimeError("Research worker lost lease")
+
+    def claim(self, channel_id):
+        token = uuid.uuid4().hex
+        with self.write():
+            row = self.db.execute(f"""SELECT * FROM jobs
+                WHERE channel_id=? AND status IN ('SCORED','SCRIPTED','ASSETS_READY','RENDERED')
+                AND json_extract(payload_json,'$.production_ready') = 1
+                AND (lease_until IS NULL OR lease_until < {NOW})
+                ORDER BY status='SCORED', json_extract(payload_json,'$.score') DESC, updated_at,id LIMIT 1""", (channel_id,)).fetchone()
+            if row is None:
+                return None
+            self.db.execute(f"""UPDATE jobs SET lease_token=?,
+                 lease_until=strftime('%Y-%m-%dT%H:%M:%fZ','now','+60 minutes'),updated_at={NOW}
+                 WHERE id=?""", (token,row["id"]))
+        return dict(row) | {"lease_token": token}
+
+    def advance(self, job, target, payload, error=None):
+        current = job["status"]
+        if target != "FAILED" and STATES.index(target) != STATES.index(current) + 1:
+            raise ValueError(f"Invalid job transition: {current} -> {target}")
+        terminal = target in {"QA_PASSED","POSTED","FAILED"}
+        n = self.db.execute(f"""UPDATE jobs SET status=?,payload_json=?,error_log=?,updated_at={NOW},
+            lease_token=CASE WHEN ? THEN NULL ELSE lease_token END,
+            lease_until=CASE WHEN ? THEN NULL ELSE strftime('%Y-%m-%dT%H:%M:%fZ','now','+60 minutes') END
+            WHERE id=? AND status=? AND lease_token=? AND lease_until >= {NOW}""",
+            (target,encode(payload),error,terminal,terminal,job["id"],current,job["lease_token"])).rowcount
+        if n != 1:
+            raise RuntimeError(f"Worker lost lease for {job['id']}")
+        job["status"] = target
+
+    def checkpoint(self, job, payload):
+        n = self.db.execute(f"""UPDATE jobs SET payload_json=?,updated_at={NOW},
+             lease_until=strftime('%Y-%m-%dT%H:%M:%fZ','now','+60 minutes')
+             WHERE id=? AND lease_token=? AND lease_until >= {NOW}""",
+            (encode(payload),job["id"],job["lease_token"])).rowcount
+        if n != 1:
+            raise RuntimeError(f"Worker lost lease for {job['id']}")
+
+    def recipe(self, channel_id, tag, compatibility):
+        row = self.db.execute("""SELECT * FROM recipe_cache WHERE channel_id=? AND visual_goal_tag=?
+                                  AND compatibility_key=?""", (channel_id,tag,compatibility)).fetchone()
+        return dict(row) if row else None
+
+    def save_recipe(self, channel, tag, params, score, history, compatibility):
+        # Called in the same transaction as QA_PASSED.
+        self.db.execute(f"""INSERT INTO recipe_cache
+           (channel_id,visual_goal_tag,winning_params_json,qa_score,iteration_history_json,updated_at,version,compatibility_key)
+           VALUES (?,?,?,?,?,{NOW},1,?) ON CONFLICT(channel_id,visual_goal_tag) DO UPDATE SET
+             winning_params_json=excluded.winning_params_json,qa_score=excluded.qa_score,
+             iteration_history_json=excluded.iteration_history_json,updated_at=excluded.updated_at,
+             version=recipe_cache.version+1,compatibility_key=excluded.compatibility_key""",
+           (channel,tag,encode(params),score,encode(history),compatibility))
+        return self.recipe(channel,tag,compatibility)["version"]
+
+    def record_posted(self,job_id,public_url):
+        with self.write():
+            n=self.db.execute(f"""UPDATE jobs SET status='POSTED',updated_at={NOW},
+                  payload_json=json_set(payload_json,'$.posted_url',?)
+                  WHERE id=? AND status='QA_PASSED'""", (public_url,job_id)).rowcount
+            if n!=1:
+                raise ValueError("Only a QA_PASSED job can be marked POSTED")
+
+    def reserve(self, channel, provider, credits, micro_usd, caps):
+        if type(credits) is not int or type(micro_usd) is not int or credits <= 0 or micro_usd <= 0:
+            raise ValueError("Paid calls require positive integer credit and cost upper bounds")
+        with self.write():
+            used = self.db.execute("""SELECT coalesce(sum(tokens_or_credits),0),coalesce(sum(estimated_cost),0)
+               FROM usage_log WHERE channel_id=? AND timestamp >= date('now')""", (channel,)).fetchone()
+            if used[0]+credits > caps["daily_credits"] or used[1]+micro_usd > caps["daily_micro_usd"]:
+                raise RuntimeError(f"Daily budget cap reached for {channel}")
+            self.db.execute(f"INSERT INTO usage_log VALUES ({NOW},?,?,?,?)",
+                            (channel,provider,credits,micro_usd))
