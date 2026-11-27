@@ -43,6 +43,27 @@ def https_url(value):
         return False
 
 
+def reviewed_script(seed,cfg):
+    validate("seed",seed)
+    script=validate("script",seed["script"])
+    if seed["channel_id"]!=cfg["channel_id"]:
+        raise ValueError("Job seed channel mismatch")
+    rules=cfg["rules"]
+    if rules["require_rights_note"] and not seed["rights_note"].strip():
+        raise ValueError("Reviewed rights note required for this channel")
+    if rules["required_disclaimer"] and rules["required_disclaimer"] not in [s["narration"] for s in script["scenes"]]:
+        raise ValueError("Required disclaimer needs its own narration scene")
+    for scene in script["scenes"]:
+        ev=scene["evidence"]
+        voice=scene["narration"]
+        if (not https_url(ev["url"]) or not ev["locator"].strip() or ev["reviewed_narration"]!=voice
+                or not voice.strip() or any(ord(c)<32 for c in voice)):
+            raise ValueError("A scene lacks reviewed wording or a source section")
+        if not re.fullmatch(r"[\x20-\x7e]+",voice):
+            raise ValueError("Local Flite worker supports ASCII English narration; use reviewed English copy")
+    return script
+
+
 def channel_configs(root, selected):
     if selected != "all" and not re.fullmatch(r"[a-z0-9_]+", selected):
         raise ValueError("Invalid channel id")

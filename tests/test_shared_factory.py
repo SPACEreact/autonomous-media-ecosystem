@@ -9,7 +9,7 @@ import unittest
 
 from loops.common.factory_contract import ROOT, channel_configs, read, validate
 from loops.common.factory_state import State
-from run_research import parse_feed
+from run_research import parse_feed, store_feed
 
 CHANNEL="03_bhakti_spiritual"
 EXAMPLES=ROOT/"channels"/CHANNEL/"factory_examples"
@@ -94,6 +94,44 @@ class FactoryTests(unittest.TestCase):
             second.reserve(CHANNEL,"test-accounting",4,21,caps)
         self.assertEqual(first.db.execute("SELECT count(*) FROM usage_log").fetchone()[0],1)
 
+    def test_review_attaches_to_one_scored_lead_and_never_overwrites(self):
+        tech="01_tech_lifestyle_news"
+        url="https://www.apple.com/newsroom/rss-feed.rss"
+        fixture=b"""<rss><channel><item><title>iPhone iOS battery update</title>
+          <link>https://www.apple.com/newsroom/story/?utm_source=rss</link>
+          <pubDate>Fri, 27 Nov 2026 10:00:00 GMT</pubDate>
+          </item></channel></rss>"""
+        state=State(self.db)
+        self.addCleanup(state.close)
+        self.assertEqual(store_feed(state,tech,url,fixture),1)
+        self.assertEqual(store_feed(state,tech,url,fixture),0)
+        self.run_command("run_research.py","--channel",tech,"--offline")
+        lead=self.run_command("run_research.py","--channel",tech,"--list-leads")[0]
+        self.assertEqual((lead["feed_url"],lead["published_at"]),(url,"2026-11-27T10:00:00+00:00"))
+        self.assertIsNone(state.claim(tech))
+        seed_path=self.folder/"editorial.json"
+        voice="After an update, check the Battery menu."
+        seed={"channel_id":tech,"source_id":"reviewed-iphone-pilot","visual_goal_tag":"battery_basics",
+              "rights_note":"Original copy","script":{"title":"Check Battery first","scenes":[
+                  {"duration_sec":6,"narration":voice,"evidence":{"url":"https://support.apple.com/en-in/120745",
+                   "locator":"If battery life is less than expected after an update","reviewed_narration":voice}}]}}
+        seed_path.write_text(json.dumps(seed),encoding="utf-8")
+        args=("--channel",tech,"--lead",lead["id"],"--seed",str(seed_path))
+        self.assertTrue(self.run_command("run_research.py",*args)["attached"])
+        self.assertEqual(self.run_command("run_research.py","--channel",tech,"--list-leads"),[])
+        job=state.claim(tech)
+        self.assertEqual(job["id"],lead["id"])
+        self.assertEqual(state.db.execute("SELECT count(*) FROM jobs").fetchone()[0],1)
+        self.assertEqual(json.loads(job["payload_json"])["score"],lead["score"])
+        self.assertFalse(self.run_command("run_research.py",*args)["attached"])
+        seed["script"]["title"]="Different title"
+        seed_path.write_text(json.dumps(seed),encoding="utf-8")
+        failure=subprocess.run([sys.executable,str(ROOT/"run_research.py"),"--db",str(self.db),*args],
+                               capture_output=True,encoding="utf-8",timeout=15)
+        self.assertNotEqual(failure.returncode,0)
+        current=state.db.execute("SELECT payload_json,lease_token FROM jobs WHERE id=?",(job["id"],)).fetchone()
+        self.assertEqual((current["payload_json"],current["lease_token"]),(job["payload_json"],job["lease_token"]))
+
     def test_strict_configs_and_feed_metadata(self):
         configs=channel_configs(ROOT,"all")
         self.assertEqual(len(configs),4)
@@ -105,7 +143,12 @@ class FactoryTests(unittest.TestCase):
           <link>https://www.apple.com/test?utm_source=rss#top</link></item>
           <item><title>Not HTTPS</title><link>http://example.org/</link></item>
           </channel></rss>"""
-        self.assertEqual(list(parse_feed(sample)),[("iPhone update","https://www.apple.com/test")])
+        self.assertEqual(list(parse_feed(sample)),[("iPhone update","https://www.apple.com/test",None,None)])
+        atom=b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+          <title>iPhone update</title><link href="https://www.apple.com/test"/>
+          <updated>2026-11-19T15:59:07.903Z</updated></entry></feed>"""
+        self.assertEqual(list(parse_feed(atom)),
+                         [("iPhone update","https://www.apple.com/test",None,"2026-11-19T15:59:07.903000+00:00")])
         with self.assertRaises(ValueError):
             list(parse_feed(b'<!DOCTYPE rss [<!ENTITY f "unsafe">]><rss/>'))
 

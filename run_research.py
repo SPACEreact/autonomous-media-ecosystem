@@ -6,12 +6,14 @@ import json
 import os
 import re
 from collections import Counter
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 import urllib.request
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import xml.etree.ElementTree as ET
 
-from loops.common.factory_contract import ROOT, NoRedirect, channel_configs, https_url, read, run_cli, validate
+from loops.common.factory_contract import ROOT, NoRedirect, channel_configs, https_url, read, reviewed_script, run_cli, validate
 from loops.common.factory_state import State
 
 FEED_MAX = 1024 * 1024
@@ -34,6 +36,20 @@ def canonical_link(raw):
     query = sorted((k,v) for k,v in parse_qsl(p.query, max_num_fields=80)
                    if not k.lower().startswith("utm_") and k.lower() not in {"fbclid","gclid"})
     return urlunsplit(("https",p.hostname.lower(),p.path or "/",urlencode(query),""))
+
+
+def date_utc(value):
+    value = (value or "").strip()
+    if not value:
+        return None
+    try:
+        try:
+            stamp = datetime.fromisoformat(value.removesuffix("Z") + ("+00:00" if value.endswith("Z") else ""))
+        except ValueError:
+            stamp = parsedate_to_datetime(value)
+        return stamp.astimezone(timezone.utc).isoformat() if stamp.tzinfo else None
+    except (ValueError, OverflowError):
+        return None
 
 
 def parse_feed(data):
@@ -59,7 +75,16 @@ def parse_feed(data):
         except (ValueError, AttributeError):
             continue
         if title:
-            yield title[:120],link
+            yield (title[:120],link,
+                   date_utc(node.findtext("{*}pubDate") or node.findtext("{*}published")),
+                   date_utc(node.findtext("{*}updated")))
+
+
+def store_feed(state, channel_id, feed_url, data):
+    return sum(state.discover(channel_id,link,title,{
+        "origin":"rss","url":link,"feed_url":feed_url,
+        "published_at":published,"source_updated_at":updated,"production_ready":False,
+    }) for title,link,published,updated in parse_feed(data))
 
 
 def collect(state,cfg):
@@ -70,9 +95,7 @@ def collect(state,cfg):
         url = source["url"]
         canonical_link(url)  # validate the configured, operator-trusted endpoint
         req = urllib.request.Request(url,headers={"User-Agent":"MediaFactory/1.0 RSS"})
-        for title,link in parse_feed(get(req, FEED_MAX)):
-            count += state.discover(cfg["channel_id"],link,title,
-                                    {"origin":"rss","url":link,"production_ready":False})
+        count += store_feed(state, cfg["channel_id"], url, get(req, FEED_MAX))
     return count
 
 
@@ -109,9 +132,8 @@ def research(state,cfg,files,network,paid):
     cid = cfg["channel_id"]
     inserted = 0
     for path in files:
-        seed = validate("seed",read(path))
-        if seed["channel_id"] != cid:
-            raise ValueError(f"Seed {path.name} is not for {cid}")
+        seed = read(path)
+        reviewed_script(seed,cfg)
         inserted += state.discover(cid,"editorial:"+seed["source_id"],seed["script"]["title"],
                                    {"origin":"reviewed_editorial","production_ready":True,"seed":seed})
     inserted += collect(state,cfg) if network else 0
@@ -150,15 +172,29 @@ def main():
     p.add_argument("--channel",default="all")
     p.add_argument("--db",type=Path, default=ROOT/"state.db")
     p.add_argument("--seed",type=Path,action="append",default=[])
+    p.add_argument("--lead",help="Attach exactly one reviewed --seed to this scored RSS job ID")
+    p.add_argument("--list-leads",action="store_true",help="List unreviewed scored leads in a channel")
     p.add_argument("--offline",action="store_true",help="Skip RSS; read reviewed local seeds only")
     p.add_argument("--paid-scoring",action="store_true",help="Allow one reserved scoring call per channel per run")
     a = p.parse_args()
-    if a.seed and a.channel == "all":
-        p.error("--seed requires a selected channel")
+    if (a.seed or a.lead or a.list_leads) and a.channel == "all":
+        p.error("Seed and lead operations require a selected channel")
+    if a.lead and (len(a.seed)!=1 or a.list_leads or a.paid_scoring):
+        p.error("--lead requires exactly one --seed, without listing or paid scoring")
+    if a.list_leads and (a.seed or a.paid_scoring):
+        p.error("--list-leads cannot be combined with seed submission or paid scoring")
     cfgs = channel_configs(ROOT,a.channel)
     state = State(a.db)
     try:
-        print(json.dumps([research(state,cfg,a.seed,not a.offline,a.paid_scoring) for cfg in cfgs]))
+        if a.list_leads:
+            result=state.list_leads(a.channel)
+        elif a.lead:
+            seed=read(a.seed[0])
+            reviewed_script(seed,cfgs[0])
+            result={"job_id":a.lead,"attached":state.attach_review(a.channel,a.lead,seed)}
+        else:
+            result=[research(state,cfg,a.seed,not a.offline,a.paid_scoring) for cfg in cfgs]
+        print(json.dumps(result,ensure_ascii=False))
     finally:
         state.close()
     return 0

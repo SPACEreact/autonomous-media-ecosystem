@@ -4,35 +4,13 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-import re
 
-from loops.common.factory_contract import ROOT, channel_configs, https_url, run_cli, validate
+from loops.common.factory_contract import ROOT, channel_configs, reviewed_script, run_cli, validate
 from loops.common.factory_media import (REVISION, QualityError, assets, audio, base_recipe,
                                         final_qa, refine, render, require_media, visual_qa)
 from loops.common.factory_state import STATES, State, digest
 
 MAX_ATTEMPTS = 4  # first pass plus at most 3 retries, including a failed cache hit
-
-
-def build_script(seed,cfg):
-    validate("seed",seed)
-    script=validate("script",seed["script"])
-    if seed["channel_id"]!=cfg["channel_id"]:
-        raise ValueError("Job seed channel mismatch")
-    rules=cfg["rules"]
-    if rules["require_rights_note"] and not seed["rights_note"].strip():
-        raise ValueError("Reviewed rights note required for this channel")
-    if rules["required_disclaimer"] and rules["required_disclaimer"] not in [s["narration"] for s in script["scenes"]]:
-        raise ValueError("Required disclaimer needs its own narration scene")
-    for scene in script["scenes"]:
-        ev=scene["evidence"]
-        voice=scene["narration"]
-        if (not https_url(ev["url"]) or not ev["locator"].strip() or ev["reviewed_narration"]!=voice
-                or not voice.strip() or any(ord(c)<32 for c in voice)):
-            raise ValueError("A scene lacks reviewed wording or a source section")
-        if not re.fullmatch(r"[\x20-\x7e]+",voice):
-            raise ValueError("Local Flite worker supports ASCII English narration; use reviewed English copy")
-    return script
 
 
 def reach(state,job,target,payload):
@@ -49,7 +27,7 @@ def run_job(state,job,cfg,out):
     history=payload.setdefault("iterations",[])
     try:
         seed=payload["seed"]
-        script=build_script(seed,cfg)
+        script=reviewed_script(seed,cfg)
         payload["script"]=script
         reach(state,job,"SCRIPTED",payload)
 

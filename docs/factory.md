@@ -49,6 +49,20 @@ with a source URL, exact source locator and reviewed wording for each scene.
 Submit it explicitly via `--seed file.json` and `--channel <id>`. This
 authorizes queueing for local production, not channel launch or publication.
 The worker checks that the wording matches, not that the claim is true.
+For an RSS lead, list the scored items, then attach the seed to the existing job:
+
+```sh
+python run_research.py --channel 01_tech_lifestyle_news --list-leads
+python run_research.py --channel 01_tech_lifestyle_news --lead JOB_ID --seed reviewed.json
+```
+
+This preserves the original job ID, URL, score and first-seen feed provenance
+(including publication and update times when supplied). Explicit review makes the original
+job eligible even if its discovery score was low; it does not rewrite that
+score. An identical submission is safe to replay. A different review cannot
+replace a submitted or claimed script. Use `--seed` without `--lead` for
+standalone ideas. Leads inserted before this change may lack feed/date metadata.
+
 Financial disclaimers and rights notes are enforced where configured. The shared
 motifs are illustrations, never evidence of a real app screen or chart.
 

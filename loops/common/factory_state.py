@@ -106,6 +106,33 @@ class State:
         if n != 1:
             raise RuntimeError("Research worker lost lease")
 
+    def list_leads(self, channel_id):
+        rows = self.db.execute("""SELECT id,title,payload_json FROM jobs
+             WHERE channel_id=? AND status='SCORED' AND lease_token IS NULL
+             AND json_extract(payload_json,'$.origin')='rss'
+             AND json_type(payload_json,'$.seed') IS NULL
+             ORDER BY json_extract(payload_json,'$.score') DESC, updated_at DESC LIMIT 50""", (channel_id,))
+        return [{"id":row["id"],"title":row["title"],**json.loads(row["payload_json"])} for row in rows]
+
+    def attach_review(self, channel_id, job_id, seed):
+        """Keep source identity/score; explicitly release a reviewed lead for production."""
+        with self.write():
+            row=self.db.execute("SELECT status,lease_token,payload_json FROM jobs WHERE channel_id=? AND id=?",
+                                (channel_id,job_id)).fetchone()
+            if row is None:
+                raise ValueError("No matching lead in this channel")
+            payload=json.loads(row["payload_json"])
+            if payload.get("origin")!="rss":
+                raise ValueError("Only an RSS lead can receive an attached review")
+            if payload.get("seed")==seed:
+                return False  # replay is a read, even after completion
+            if row["status"]!="SCORED" or row["lease_token"] or "seed" in payload:
+                raise ValueError("Lead is not an unclaimed, unreviewed SCORED job")
+            payload.update(seed=seed,production_ready=True,editorial_review="explicit_lead_review")
+            self.db.execute(f"UPDATE jobs SET payload_json=?,updated_at={NOW} WHERE id=?",
+                            (encode(payload),job_id))
+        return True
+
     def claim(self, channel_id):
         token = uuid.uuid4().hex
         with self.write():
