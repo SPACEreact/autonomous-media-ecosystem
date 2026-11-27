@@ -66,3 +66,14 @@ No Tier 1–3 agent may bypass these gates:
 - **Multi-Angle Autonomous Cinematography:** Storytelling (`02_ai_storytelling`) blends Wide, Medium, Low/High, and Close-Up camera angles driven deterministically.
 - **Mass-Market India Finance (`04_finance_wealth`):** Practical, realistic "Golden Mantras" tailored cleanly across Tier 3, Tier 2, and Tier 1 viewers without extreme deprivation clickbait.
 - **5th Channel Reserved Slot & 6-7 Month HR Roadmap:** A 5th vertical slot remains ready under the 5-Manager architecture, while `loops/knowledge_loop/talent_gap_log.json` tracks repeated creative/localization bottlenecks for future Freelance vs. Full-Time hiring proposals.
+
+
+## 8. Founder visual references and editorial judgment
+
+Founder reference drops teach the studio what feels right. Learn the underlying purpose of the visual and recommend where it belongs; a bare reference does not assign a build. The studio can use different techniques for different moments while preserving each channel's identity.
+
+- **Storytelling:** Use scenery, depth, framing, and held motion to reveal what matters at the right moment.
+- **Finance and tech:** Use tactile animation to explain; do not let ornament distort quantities, labels, or real product behavior.
+- **Bhakti and mood-led scenes:** Use atmosphere to support the subject and the intended feeling, with restraint.
+
+When a build is requested, prefer a current capability or proven recipe and choose the smallest test that answers the editorial question. Existing launch, rights, spending, and publishing gates are unchanged. See the [studio visual playbook](../knowledge/playbooks/studio_visual_reference_playbook.md).

@@ -1,15 +1,13 @@
 ---
 name: visual-reference-intake
-description: Turns dropped screenshots, clips, links, or visual goals into original studio look tests and reproducible recipes. Use before planning or generating a channel visual from a reference.
+description: Interprets founder screenshots, clips, links, and visual references as taste research and routes useful techniques to channel shot decisions. Creates a visual proof or recipe only when implementation is requested.
 ---
 
 # Visual reference intake
 
-1. Infer the desired visual goal from the drop and the surrounding request. Inspect the relevant frame or segment and identify the creator/source when available. Capture the strongest shared signals across a batch. Ask only if choosing the channel, subject, rights, or permitted spend would materially change the work.
-2. Separate what is visible from a hypothesis about how it was made. Do not assume a tool, plugin, render stack, or license from a screenshot. Don't publish uploaded refs, lift third-party art, clone an interface, install software, or call paid APIs just because a ref features them.
-3. Read [the channel visual bible](../../../config/channel_visual_identity_bible.md), [the studio playbook](../../../knowledge/playbooks/studio_visual_reference_playbook.md) and existing visual trajectory memory. Select one primary look and at most one supporting effect. Identify what to lock, what to vary, and one audience payoff.
-4. Start from a matching approved recipe. Develop the smallest original proof: a still for composition and a short motion beat if motion is the point. Use local or deterministic previews first. Keep a small log of versioned settings, meaningful deltas, rejected options, checks and the chosen result.
-5. Report what was reproduced, what was inferred, and what was actually verified. Check the focal subject, palette, motion, pixel sharpness and phone framing. Attach the proof with a recipe draft; treat a new drop as inspiration, not blanket approval to publish media or mark an untested recipe approved.
-6. On founder approval, save a versioned recipe and original source or licensed references. Preserve any canonical changes in the visual bible/config, and check that the relevant script or engine actually consumes the settings. Do not reopen a separate paid or quota-consuming task without the applicable approval.
-
-For a code-built portrait look proof, run the [studio preview renderer](../../../runtime/pixel_motion/studio/README.md) from the channel storyboard. Change the structured palette or effect settings and compare the emitted frames. Keep permission to document a reference image separate from permission to use it in production assets.
+1. Classify the request. A drop without a build instruction is research. Look at the relevant frame or segment, and name the source when known. If the source, tool, or method is inferred, say so.
+2. Identify the strongest shared qualities: where the eye lands, the mood, the depth, the materials, and what the movement does. Separate observations from hypotheses. Preserve useful differences across a batch rather than treating every image as the desired studio look.
+3. For each promising technique, name the best-fit channel, the shot's job (**explain**, **reveal**, or **set mood**), one concrete use, and one situation where it should be avoided. Check the [studio playbook](../../../knowledge/playbooks/studio_visual_reference_playbook.md), [channel bible](../../../config/channel_visual_identity_bible.md), and existing engines or recipes before recommending a new component.
+4. For research, stop at an editorial note or recommendation. Do not generate a demo, open an implementation task, install a tool, file a build issue, or upload references merely because a screenshot was dropped. Screenshots of tools are leads for research, not approval to use them.
+5. When a build is requested, choose one primary technique and at most one accent. Start with an existing engine or approved recipe. Use an original still or a short motion proof, whichever tests the idea. Record versioned settings, what changed, what was checked, and what still needs review.
+6. After recipe approval, record the reusable version and its checks. Do not reuse a third-party reference as a production asset without separate rights and authorization. Keep publication and spending gates in force.

@@ -1,8 +1,8 @@
-# Visual reference coverage
+# Visual reference research
 
-The rocket reference and 17 follow-up images point to different techniques, not one identical finish. The checked-in code draws preliminary style proofs. A **partial** entry means there is a related working effect, but the reference's main treatment is not yet reproduced. Numbers follow the order of the two follow-up batches (10, then 7). The images themselves are not bundled here.
+The rocket reference and 17 follow-up images point to different techniques, not one identical finish. **This is a taste archive, not a build list.** The capability notes distinguish reusable pieces from ideas; no channel needs to reproduce every reference. Numbers follow the order of the two follow-up batches (10, then 7). The images themselves are not bundled here.
 
-| Ref | What to learn from it | What exists / what's still missing |
+| Ref | What to learn from it | Current repo fit or research note |
 |---|---|---|
 | Original rocket | Crisp pixel edges, ordered dithering, warm accents, 12 held poses per second at 24 fps | **Built and approved:** [Ember Gantry](../playbooks/ember_gantry_pixel_motion.md), plus the [credited crop](README.md). |
 | 01 · Cathedral before/after | Directional window light, layered arches, deep interior scale | **Partial:** Bhakti draws a light shaft. The layered cathedral interior and controlled before/after comparison are not built. |
@@ -23,8 +23,11 @@ The rocket reference and 17 follow-up images point to different techniques, not 
 | 16 · Polyforge demo | Potential asset workflow | **Research only:** no tool integration or use of its assets. |
 | 17 · Polymation demo | Potential sprite/export workflow | **Research only:** no tool integration; apparent export offers were not used or verified. |
 
-## Next original build
+## How to use the collection
 
-Start with **refs 07, 08 and 12** as one mini-scene: an original village with a reusable sprite stack and a second paper-cut treatment. Use identical geometry, camera and framing so the difference in materials reads clearly. Then do one short directional light/rain comparison and one drawn anticipation/impact/recovery motion pass. This order builds reusable scene and motion components rather than making a separate imitation of every screenshot.
+- **Reveal a world (Story):** Use the stacked houses, paper village, and canyon as studies in scale, occlusion, and the timing of a location reveal. Drawn smear poses belong at an impact or reversal, not on every shot.
+- **Explain a concept (Finance and Tech):** Use folds, layers, and compartments as metaphors. For example, a payslip can open into labeled sections; the numbers themselves should remain flat and comparable. Tech can use a pixel cutaway for an invisible process and the authentic interface for instructions.
+- **Set mood (Bhakti and Story):** Use a directional light shaft, quiet rain, or a broken reflection to suggest contemplation, suspense, or scale. Protect the central silhouette and captions.
+- **Research only (tools):** Check utility, rights, cost, and compatibility when a real production need arises. Do not install or forward a tool just because it appears in this collection.
 
-Every preview should pin its palette and settings, export the same reference frame twice, and be checked on a phone-sized 9:16 crop. Keep third-party media and tool installation out of production until rights, compatibility and cost are known.
+Start with the shot's purpose, then look for the least complicated technique that achieves it. See the [studio playbook](../playbooks/studio_visual_reference_playbook.md) for the channel rules.

@@ -30,8 +30,8 @@ Agents MUST pause and escalate to Tier 0 (CEO) before:
 - **Never Start From Zero:** Before generating or rendering any visual, query `python loops/vision_memory/trajectory_store.py recommend ...` (or read `storyboard.json` -> `vision_starting_preset`) to inherit proven parameters and avoid documented pitfalls.
 - **Record Every Vision-Loop Iteration:** Log initial parameters, visual critiques, exact parameter deltas (`from` -> `to` + `reason`), anti-patterns, and approved golden presets via `loops/vision_memory/trajectory_store.py` so the studio compounds expertise without wasting API or render quota.
 
-
 ## 6. Studio visual direction and reference drops
 
-- Treat a founder reference drop as a brief to interpret and prototype. Use the [visual reference intake skill](.agents/skills/visual-reference-intake/SKILL.md) and the [studio visual playbook](knowledge/playbooks/studio_visual_reference_playbook.md). Reuse the existing trajectory memory before starting a new look.
-- Carry the shared visual fundamentals while preserving each channel's personality. Use original assets; don't upload raw founder references to the repo or assume a shown tool is approved. Document the proof and the recipe, and distinguish unverified experiments from founder-approved looks.
+- A reference drop is taste and research by default, not an implementation request or a backlog item. Use the [visual reference intake skill](.agents/skills/visual-reference-intake/SKILL.md) to capture what the founder responds to, where it would help, and what the repo can already reuse.
+- For each planned shot, choose its main job: **explain**, **reveal**, or **set mood**. Apply the [studio visual playbook](knowledge/playbooks/studio_visual_reference_playbook.md); preserve each channel's identity and keep factual evidence readable.
+- If a build is requested, reuse the existing visual trajectory, engine, and approved recipes before adding a new renderer or dependency. Use original or cleared assets, keep raw reference dumps private, and distinguish reviewed taste, unverified tests, and founder-approved recipes. The existing approval gates still apply.
