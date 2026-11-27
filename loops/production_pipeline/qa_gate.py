@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import uuid
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -34,6 +36,25 @@ FINANCE_FORBIDDEN_PHRASES = (
 )
 
 
+def require_editorial_scenes(brief: dict[str, Any]) -> list[dict[str, Any]]:
+    """Check the nested fields the pipeline consumes; report bad input early."""
+    scenes = brief.get("editorial_scenes")
+    if not isinstance(scenes, list) or not scenes:
+        raise ValueError("editorial_scenes must be a nonempty list")
+    for i, scene in enumerate(scenes, start=1):
+        if not isinstance(scene, dict):
+            raise ValueError(f"Editorial scene {i} must be an object")
+        duration = scene.get("duration_sec")
+        if type(duration) is not int or not 3 <= duration <= 30:
+            raise ValueError(f"Editorial scene {i} duration_sec must be an integer between 3 and 30")
+        narration, visual = scene.get("narration"), scene.get("visual")
+        if not isinstance(narration, str) or not narration.strip() or len(narration.splitlines()) != 1 or narration.endswith(("\r", "\n")):
+            raise ValueError(f"Editorial scene {i} needs one nonempty line of narration")
+        if not isinstance(visual, str) or not visual.strip():
+            raise ValueError(f"Editorial scene {i} needs visual direction")
+    return scenes
+
+
 def audit_production_package(
     repo_root: Path,
     channel_id: str,
@@ -55,6 +76,39 @@ def audit_production_package(
     checks["factual_sources_present"] = has_sources
     if not has_sources:
         blocking_issues.append("Missing verified sources in brief.compliance_flags.sources.")
+
+    if "editorial_scenes" in brief:
+        editorial_scenes = require_editorial_scenes(brief)
+        expected = []
+        missing = []
+        changed = []
+        for i, scene in enumerate(editorial_scenes, start=1):
+            expected.append(scene["narration"])
+            evidence = scene.get("evidence")
+            if not isinstance(evidence, dict):
+                evidence = {}
+            url, locator = evidence.get("url", ""), evidence.get("locator", "")
+            try:
+                parts = urlsplit(url) if isinstance(url, str) else urlsplit("")
+                direct_https = (parts.scheme == "https" and bool(parts.hostname)
+                                and parts.username is None and parts.password is None
+                                and not any(ch.isspace() for ch in url))
+            except (TypeError, ValueError):
+                direct_https = False
+            if not direct_https or url not in sources or not isinstance(locator, str) or not locator.strip():
+                missing.append(i)
+            if evidence.get("reviewed_narration") != scene["narration"]:
+                changed.append(i)
+        checks["editorial_evidence_linked"] = bool(expected) and not missing
+        if not checks["editorial_evidence_linked"]:
+            blocking_issues.append(f"Editorial evidence missing: list a direct HTTPS source and section locator for each scene. Check scenes {missing}.")
+        checks["editorial_wording_reviewed"] = bool(expected) and not changed
+        if not checks["editorial_wording_reviewed"]:
+            blocking_issues.append(f"Editorial narration changed since the link was reviewed. Recheck the source for scenes {changed}.")
+        actual = re.findall(r"^Narration: (.+)$", script_text, re.MULTILINE)
+        checks["editorial_narration_matches_brief"] = bool(expected) and actual == expected
+        if not checks["editorial_narration_matches_brief"]:
+            blocking_issues.append("Script narration differs from the evidence-linked editorial scenes; review the claims again.")
 
     # 2. B2B CTA check
     has_cta = bool(brief.get("b2b_cta", "").strip()) and (

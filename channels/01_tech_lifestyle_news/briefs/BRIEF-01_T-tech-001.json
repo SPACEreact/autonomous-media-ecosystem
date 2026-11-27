@@ -1,7 +1,7 @@
 {
   "brief_id": "BRIEF-01_T-tech-001",
   "channel_id": "01_tech_lifestyle_news",
-  "topic": "3 Phone Settings That Stop Silent Battery Drain After OS Updates",
+  "topic": "iPhone battery dropping after an update? Check this first",
   "score_breakdown": {
     "total_score": 88.22,
     "retention_potential": 88.0,
@@ -9,15 +9,49 @@
     "b2b_sponsor_alignment": 82.0,
     "production_feasibility": 94.0
   },
-  "hook": "In the next 60 seconds, discover: 3 Phone Settings That Stop Silent Battery Drain After OS Updates — Translates new background AI indexing features into a 60-second daily battery fix.",
-  "core_narrative": "Translates new background AI indexing features into a 60-second daily battery fix.",
-  "visual_style_notes": "Modular 2D editorial anchor sprite over hybrid real B-roll, AI visual demos, and programmatic UI callout cards | Aspect ratio: 9:16",
+  "hook": "Updated your iPhone and now the battery drops faster? Check Settings, then Battery.",
+  "core_narrative": "A quick screen-led check for people tempted to change a dozen settings after updating their iPhone.",
+  "visual_style_notes": "Sunlit Tactile HD-2D Tech Desk | Handcrafted 32-bit Octopath HD-2D pixel art + Studio Ghibli sunny interior warmth + real Three.js cast shadows & tilt-shift DoF | LUT: Kodak Portra 400 Bright Daylight | Aspect ratio: 9:16",
   "b2b_cta": "Want automated, high-retention video ads like this for your tech or SaaS brand? Subscribe to our B2B Video-Ad System — link in pinned comment & description.",
   "compliance_flags": {
     "sources": [
-      "Official OS release notes",
-      "Power consumption benchmarks"
+      "https://support.apple.com/en-in/120745"
     ]
   },
-  "created_at": "2026-11-27T07:05:39+00:00"
+  "created_at": "2026-11-27T17:17:12+00:00",
+  "editorial_scenes": [
+    {
+      "duration_sec": 6,
+      "narration": "Updated your iPhone and now the battery drops faster? Check Settings, then Battery.",
+      "visual": "Explain: Rhea opens an original screen recording on a consenting device. Hold on the Battery menu; keep personal details off-screen.",
+      "evidence": {
+        "url": "https://support.apple.com/en-in/120745",
+        "locator": "Check for battery suggestions and Insights",
+        "reviewed_narration": "Updated your iPhone and now the battery drops faster? Check Settings, then Battery."
+      }
+    },
+    {
+      "duration_sec": 9,
+      "narration": "See Ongoing iOS Update? Some update tasks can keep running in the background and temporarily use more power.",
+      "visual": "Reveal: hold on a real Insight only if actually observed. Otherwise use Rhea and a clearly labelled illustrative text card, not fake proof. Capture iOS 18 or later; log the exact model and OS. The update notice may not appear. Do not rely on the iOS 26-only Daily Usage chart.",
+      "evidence": {
+        "url": "https://support.apple.com/en-in/120745",
+        "locator": "If battery life is less than expected after an update",
+        "reviewed_narration": "See Ongoing iOS Update? Some update tasks can keep running in the background and temporarily use more power."
+      }
+    },
+    {
+      "duration_sec": 6,
+      "narration": "Give it a few days, then look at Battery again before you change a bunch of settings.",
+      "visual": "Explain: end on a clean reminder card. Do not imply guaranteed recovery or make up a battery percentage.",
+      "evidence": {
+        "url": "https://support.apple.com/en-in/120745",
+        "locator": "If battery life is less than expected after an update",
+        "reviewed_narration": "Give it a few days, then look at Battery again before you change a bunch of settings."
+      }
+    }
+  ],
+  "creator_id": "creator_rhea_kapoor",
+  "creator_name": "Rhea Kapoor",
+  "visual_identity_name": "Sunlit Tactile HD-2D Tech Desk"
 }

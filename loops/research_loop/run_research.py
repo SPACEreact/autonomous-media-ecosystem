@@ -132,6 +132,10 @@ def build_brief(
         "compliance_flags": compliance_flags,
         "created_at": utc_now_iso(),
     }
+    if "editorial_scenes" in topic:
+        brief["editorial_scenes"] = topic["editorial_scenes"]
+        if brief["editorial_scenes"]:
+            brief["hook"] = brief["editorial_scenes"][0]["narration"]
     if creator:
         brief["creator_id"] = creator.get("creator_id", manifest.get("creator_id", ""))
         brief["creator_name"] = creator.get("display_name", manifest.get("creator_name", ""))

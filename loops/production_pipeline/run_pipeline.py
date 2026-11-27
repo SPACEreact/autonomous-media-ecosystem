@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from loops.common.config_loader import load_channel_manifest, load_json, save_json
+from loops.common.config_loader import load_channel_manifest, load_json, save_json, validate_against_schema
 from loops.common.metrics_logger import log_metric, utc_now_iso
 from loops.knowledge_loop.ingest_dump import apply_to_pipeline
 from loops.vision_memory.trajectory_store import recommend_starting_preset
@@ -25,7 +25,7 @@ from loops.production_pipeline.engines.finance_viral_engine import build_viral_f
 from loops.production_pipeline.engines.godmode_bridge import build_godmode_bhakti_plan, build_godmode_story_plan
 from loops.production_pipeline.engines.sprite_anchor_engine import build_anchor_plan
 from loops.production_pipeline.engines.stickman_cinematic_engine import build_stickman_package
-from loops.production_pipeline.qa_gate import audit_production_package
+from loops.production_pipeline.qa_gate import audit_production_package, require_editorial_scenes
 from loops.production_pipeline.studio_visual_style import load_studio_visual_style, visual_style_prompt
 
 STYLE_PRESETS: dict[str, dict[str, str]] = {
@@ -118,6 +118,13 @@ def _build_stage1_script(manifest: dict[str, Any], brief: dict[str, Any], contin
         ),
     ]
 
+    if "editorial_scenes" in brief:
+        raw_scenes = [
+            (i, scene["duration_sec"], scene["narration"], scene["visual"],
+             "Match the planned screen action; hold evidence long enough to read.")
+            for i, scene in enumerate(brief["editorial_scenes"], start=1)
+        ]
+
     scenes: list[dict[str, Any]] = []
     for sid, dur, narr, visual_core, motion in raw_scenes:
         visual_prompt = (
@@ -132,6 +139,8 @@ def _build_stage1_script(manifest: dict[str, Any], brief: dict[str, Any], contin
                 "visual_prompt": visual_prompt,
                 "motion_prompt": motion,
                 "beats": _build_scene_beats(sid, dur, narr, visual_core),
+                **({"evidence": brief["editorial_scenes"][sid - 1].get("evidence")}
+                   if "editorial_scenes" in brief else {}),
             }
         )
 
@@ -201,6 +210,13 @@ def run_pipeline(
     """Execute Stages 1-4 of Loop 2 with modular per-channel engine dispatch and shot caching."""
     cdir, manifest = load_channel_manifest(repo_root, channel_id)
     brief = load_json(brief_path)
+    if "editorial_scenes" in brief:
+        errors = validate_against_schema(brief, repo_root / "config" / "schemas" / "production_brief.schema.json")
+        if errors:
+            raise ValueError(f"Invalid editorial brief: {'; '.join(errors)}")
+        require_editorial_scenes(brief)
+        if (engine_override or manifest.get("render_engine")) != "sprite_anchor_hybrid":
+            raise ValueError("Evidence-linked editorial scenes currently require sprite_anchor_hybrid")
     work_dir = (out_dir / channel_id / brief["brief_id"]) if out_dir else (cdir / "productions" / brief["brief_id"])
     work_dir.mkdir(parents=True, exist_ok=True)
 

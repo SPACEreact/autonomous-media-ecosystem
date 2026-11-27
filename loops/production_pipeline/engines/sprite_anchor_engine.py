@@ -197,13 +197,21 @@ def build_anchor_plan(
         pkey = preset_cycle[idx % len(preset_cycle)]
         preset = dict(presets.get(pkey, {"eyebrow": "raised_curious", "eye": "open", "mouth": "open_a", "hand_prop": "pen_fidgeting"}))
         preset["head_angle"] = "three_quarter_right" if idx % 2 else "front"
-        preset["broll_mode"] = broll_cycle[idx % len(broll_cycle)]
+        editorial = "editorial_scenes" in brief
+        if editorial:
+            # Factual screen proof is captured or explicitly illustrated by an editor,
+            # never left to the rotating synthetic B-roll generator.
+            preset["broll_mode"] = "editor_supplied"
+        else:
+            preset["broll_mode"] = broll_cycle[idx % len(broll_cycle)]
         timeline.append(
             {
                 "scene_id": scene["scene_id"],
                 "preset": pkey,
                 "pose": preset,
                 "narration_excerpt": scene["narration"][:120],
+                **({"duration_sec": scene["duration_sec"], "visual_direction": scene["visual_prompt"]}
+                   if editorial else {}),
             }
         )
 
