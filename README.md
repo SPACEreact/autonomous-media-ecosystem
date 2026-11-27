@@ -101,3 +101,18 @@ node runtime/pixel_motion/ember_gantry/export.cjs scratch
 ```
 
 The local replay uses no media APIs. The studio look is shared across channels; the example is not a channel launch or a replacement for individual visual identities.
+
+### Render a portrait look from a storyboard
+
+A *renderer* draws real frames. The studio preview renderer produces a 4-second
+MP4 and PNG from the storyboard's channel ID, with optional per-scene palette
+and effect overrides. This is a locally rendered style proof, not a final
+episode or an interpretation of arbitrary prompt text.
+
+```sh
+python loops/production_pipeline/render_studio_preview.py --storyboard path/to/storyboard.json --out-dir scratch/studio-preview
+node runtime/pixel_motion/studio/test.cjs
+```
+
+See the [renderer recipe](runtime/pixel_motion/studio/README.md)
+and [credited visual reference](knowledge/visual_references/README.md).
