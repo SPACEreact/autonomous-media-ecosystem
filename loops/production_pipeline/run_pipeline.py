@@ -26,6 +26,7 @@ from loops.production_pipeline.engines.godmode_bridge import build_godmode_bhakt
 from loops.production_pipeline.engines.sprite_anchor_engine import build_anchor_plan
 from loops.production_pipeline.engines.stickman_cinematic_engine import build_stickman_package
 from loops.production_pipeline.qa_gate import audit_production_package
+from loops.production_pipeline.studio_visual_style import load_studio_visual_style, visual_style_prompt
 
 STYLE_PRESETS: dict[str, dict[str, str]] = {
     "default": {
@@ -67,16 +68,21 @@ def _resolve_style_preset(channel_id: str, requested: str) -> str:
     return defaults.get(channel_id, "default")
 
 
-def _build_continuity_lock(manifest: dict[str, Any], preset_key: str) -> dict[str, Any]:
+def _build_continuity_lock(
+    manifest: dict[str, Any], preset_key: str, style_contract: dict[str, Any] | None = None
+) -> dict[str, Any]:
     preset = STYLE_PRESETS.get(preset_key, STYLE_PRESETS["default"])
     aspect = manifest.get("aspect_ratio", "16:9")
+    contract = style_contract or {}
+    direction = visual_style_prompt(contract)
     return {
         "style_preset": preset_key,
-        "visual_style": f"{manifest['visual_style']} | {preset['style_anchor']}",
+        "studio_style": contract,
+        "visual_style": " | ".join(part for part in (manifest["visual_style"], preset["style_anchor"], direction) if part),
         "aspect_ratio": aspect,
         "safe_zone": "Central 80% safe zone (avoid bottom caption band and right-side UI icons)" if aspect == "9:16" else "16:9 title-safe 90% frame",
         "character_anchor": "Use character_sheets/*.json front/side/back reference images via -i when present",
-        "negative_constraints": preset["negative_constraints"],
+        "negative_constraints": "; ".join(part for part in (preset["negative_constraints"], contract.get("avoid")) if part),
     }
 
 
@@ -200,7 +206,8 @@ def run_pipeline(
     (work_dir / "renders").mkdir(parents=True, exist_ok=True)
 
     resolved_preset = _resolve_style_preset(channel_id, style_preset)
-    continuity_lock = _build_continuity_lock(manifest, resolved_preset)
+    style_contract = load_studio_visual_style(repo_root, channel_id)
+    continuity_lock = _build_continuity_lock(manifest, resolved_preset, style_contract)
     render_engine = engine_override or manifest.get("render_engine", "omni_default")
 
     # Stage 1: Scripting & Adaptation (Director Mode Treatment)
@@ -357,3 +364,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

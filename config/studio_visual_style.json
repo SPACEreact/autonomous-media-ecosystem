@@ -1,0 +1,17 @@
+{
+  "version": "studio-visual-v1",
+  "principles": [
+    "Compose around one unmistakable subject and a clear audience payoff.",
+    "Use deliberate foreground, midground and background layers; preserve readable silhouettes.",
+    "For pixel-built elements use crisp edges, a controlled palette, selective ordered dithering, and integer nearest-neighbor master export; keep genuine screen captures and readable type unfiltered.",
+    "Use deliberate key poses, holds and readable anticipation/payoff; start on twos for stylized character or effect beats, not for every camera move."
+  ],
+  "avoid": "no smeared pixel edges, uniform noise, unreadable subject, or an effect without a story purpose",
+  "channel_directions": {
+    "01_tech_lifestyle_news": "Rhea: warm tech desk, accurate screen demo first, pixel props and restrained depth behind it.",
+    "02_ai_storytelling": "Kabir: tactile storybook sets with layered depth, decisive silhouettes and one clear action per shot.",
+    "03_bhakti_spiritual": "Aarav: sandstone, saffron and river teal; reverent lighting and calm, readable movement.",
+    "04_finance_wealth": "Vikram: warm ledger materials and clean diagrams; make the number or decision clearer than the effect."
+  },
+  "fallback_direction": "Use the channel's named palette and visual identity, with one readable focal action."
+}

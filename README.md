@@ -89,3 +89,15 @@ python loops/vision_memory/trajectory_store.py audit
 python loops/vision_memory/trajectory_store.py recommend --engine threejs_3d_animator_finance --aspect-ratio 9:16 --topic "daylight pixel diorama"
 python loops/knowledge_loop/ingest_dump.py audit
 ```
+
+
+## Visual references and local pixel replay
+
+Use [the studio visual playbook](knowledge/playbooks/studio_visual_reference_playbook.md) for incoming visuals and the [founder-approved Ember Gantry recipe](knowledge/playbooks/ember_gantry_pixel_motion.md) for a reproducible code-only study. Open `runtime/pixel_motion/ember_gantry/pixel-launch.html` locally, or run the exporter with Node.js and FFmpeg:
+
+```sh
+mkdir -p scratch
+node runtime/pixel_motion/ember_gantry/export.cjs scratch
+```
+
+The local replay uses no media APIs. The studio look is shared across channels; the example is not a channel launch or a replacement for individual visual identities.
