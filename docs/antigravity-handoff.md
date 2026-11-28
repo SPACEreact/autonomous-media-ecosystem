@@ -37,3 +37,23 @@ path at readable phone size. Include timing, the crop, and a fallback if the
 'Ongoing iOS Update' notice is absent. Distinguish recorded evidence from an
 illustration and note what still needs real footage. Don't generate a fake
 settings screen, access anyone's device, or start a media run.
+
+## Run the two reviews from the signed-in Antigravity CLI
+
+In PowerShell opened at this repository, list the available model slugs. Use
+only the model IDs actually shown by your account. If a model is absent, skip
+that prompt rather than substituting a different model.
+
+```powershell
+agy models
+$ClaudeModel = Read-Host 'Claude model slug (blank to skip)'
+$GeminiModel = Read-Host 'Gemini model slug (blank to skip)'
+if ($ClaudeModel) {
+  agy -p 'Follow only the Claude section in docs/antigravity-handoff.md. Return the review as text; no edits or private inputs.' --model $ClaudeModel --mode plan --output-format json --print-timeout 5m
+}
+if ($GeminiModel) {
+  agy -p 'Follow only the Gemini section in docs/antigravity-handoff.md. Return the capture plan as text; no edits or private inputs.' --model $GeminiModel --mode plan --output-format json --print-timeout 5m
+}
+```
+
+Confirm success from each reply separately. See Google's [headless CLI guide](https://antigravity.google/docs/cli/headless/) and [plan mode](https://antigravity.google/docs/cli/modes/).
