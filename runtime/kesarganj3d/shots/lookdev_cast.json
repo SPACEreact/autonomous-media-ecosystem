@@ -1,0 +1,15 @@
+{
+  "name": "lookdev_cast", "duration": 3, "fps": 1, "output": [1920, 1080], "pixel_scale": 3, "time_of_day": 16.4, "cuts": true,
+  "shadow_center": [0, 0, -2], "shadow_extent": 10, "townsfolk": false,
+  "camera": [
+    { "t": 0, "pos": [0, 1.25, 2.3], "look": [0, 0.95, -1.9], "fov": 34 },
+    { "t": 1, "pos": [0, 1.45, 0.4], "look": [0, 1.5, -1.9], "fov": 30 },
+    { "t": 2, "pos": [2.6, 1.3, 0.6], "look": [0, 1.0, -1.9], "fov": 36 }
+  ],
+  "actors": [
+    { "id": "kabir", "rig": "/out/world/rig/kabir.vox.json", "anchor": "tapri", "pos": [-1.35, 0, 1.25], "track": [ { "t": 0, "pose": "talk" } ] },
+    { "id": "rhea", "rig": "/out/world/rig/rhea.vox.json", "anchor": "tapri", "pos": [-0.45, 0, 1.25], "track": [ { "t": 0, "pose": "stand" } ] },
+    { "id": "vikram", "rig": "/out/world/rig/vikram.vox.json", "anchor": "tapri", "pos": [0.45, 0, 1.25], "track": [ { "t": 0, "pose": "explain" } ] },
+    { "id": "aarav", "rig": "/out/world/rig/aarav.vox.json", "anchor": "tapri", "pos": [1.35, 0, 1.25], "track": [ { "t": 0, "pose": "stand" } ] }
+  ]
+}

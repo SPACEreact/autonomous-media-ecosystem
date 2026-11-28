@@ -1,0 +1,50 @@
+{
+ "name": "platform2_depart",
+ "channel_id": "03_bhakti_spiritual",
+ "visual_goal_tag": "platform2_depart",
+ "duration": 6,
+ "fps": 24,
+ "output": [
+  1080,
+  1920
+ ],
+ "pixel_scale": 3,
+ "time_of_day": 16.6,
+ "shadow_center": [
+  24,
+  0,
+  -22
+ ],
+ "shadow_extent": 22,
+ "camera": [
+  {
+   "t": 0,
+   "pos": [
+    37.5,
+    2.6,
+    -22.6
+   ],
+   "look": [
+    20,
+    2.4,
+    -23.2
+   ],
+   "fov": 56
+  },
+  {
+   "t": 6,
+   "pos": [
+    36.5,
+    2.6,
+    -22.6
+   ],
+   "look": [
+    19,
+    2.4,
+    -23.2
+   ],
+   "fov": 52
+  }
+ ],
+ "actors": []
+}

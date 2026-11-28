@@ -1,0 +1,10 @@
+{
+  "name": "chowk", "channel_id": "01_tech_lifestyle_news", "visual_goal_tag": "town_establishing",
+  "duration": 6, "fps": 24, "output": [1080, 1920], "pixel_scale": 3, "time_of_day": 10.5,
+  "shadow_center": [-15, 0, 12], "shadow_extent": 20,
+  "camera": [
+    { "t": 0, "pos": [-9, 1.7, 3.6], "look": [-15, 6.5, 12], "fov": 58 },
+    { "t": 6, "pos": [-9.5, 1.7, 4.2], "look": [-15, 7.5, 12], "fov": 54 }
+  ],
+  "actors": []
+}

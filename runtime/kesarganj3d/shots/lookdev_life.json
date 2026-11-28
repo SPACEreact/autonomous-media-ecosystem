@@ -1,0 +1,11 @@
+{
+  "name": "lookdev_life", "duration": 4, "fps": 1, "output": [1080, 1920], "pixel_scale": 3, "time_of_day": 17.2, "cuts": true,
+  "shadow_center": [-4, 0, 0], "shadow_extent": 30,
+  "camera": [
+    { "t": 0, "pos": [10, 1.7, 3.6], "look": [-8, 3.5, 1.2], "fov": 56 },
+    { "t": 1, "pos": [-8.5, 1.6, 4.2], "look": [-15, 7, 12], "fov": 58 },
+    { "t": 2, "pos": [-1, 2.4, -36.5], "look": [-14, 2.5, -41], "fov": 56 },
+    { "t": 3, "pos": [22, 18, 14], "look": [-6, 6, -8], "fov": 50 }
+  ],
+  "actors": []
+}

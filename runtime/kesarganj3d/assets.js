@@ -1,0 +1,141 @@
+// Third-party asset layer: Poly Haven CC0 photo textures for surfaces and
+// Polyfork CC BY 4.0 / Poly Haven CC0 models for props, all converted to the
+// town's toon shading so they sit in one hand-crafted look.
+// Assets are downloaded by tools/fetch_polyhaven.py and tools/fetch_polyfork.py
+// into out/assets/ (not tracked). Missing assets are skipped with a warning.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import * as TX from './textures.js';
+import { LANDMARKS } from './town.js';
+import { PROPS } from './corners.js';
+
+const PH = '/out/assets/polyhaven';
+const PF = '/out/assets/polyfork/models';
+
+// Surface kinds used by town.js -> Poly Haven texture ids
+const PHOTO = {
+  plaster: ['yellow_plaster', 'worn_plaster_wall', 'red_plaster_weathered', 'painted_plaster_wall', 'white_rough_plaster'],
+  brick: ['red_brick'],
+  wood: ['brown_planks_05'],
+  dirt: ['dry_ground_01'],
+  stone: ['sandstone_blocks_05'],
+  shutter: ['rusty_metal_shutter'],
+};
+// Real-world size (m) one texture tile covers.
+const TILE_M = { plaster: 2.5, brick: 1.6, wood: 1.2, dirt: 3.5, stone: 2.5, shutter: 2.0 };
+
+export async function preloadPhotos() {
+  const loader = new THREE.TextureLoader();
+  const out = {};
+  for (const [kind, ids] of Object.entries(PHOTO)) {
+    out[kind] = [];
+    for (const id of ids) {
+      try {
+        const t = await loader.loadAsync(`${PH}/textures/${id}/${id}_diff_1k.jpg`);
+        t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 1; out[kind].push(t);
+      } catch { console.warn('missing texture', id); }
+    }
+  }
+  TX.usePhotos(out, TILE_M);
+}
+
+const gltfCache = new Map();
+const loader = new GLTFLoader();
+async function loadModel(url) {
+  if (!gltfCache.has(url)) gltfCache.set(url, loader.loadAsync(url).then((g) => g.scene).catch(() => null));
+  const src = await gltfCache.get(url);
+  if (!src) { console.warn('missing model', url); return null; }
+  const obj = SkeletonUtils.clone(src);
+  obj.traverse((m) => {
+    if (!m.isMesh) return;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    const toon = mats.map((s) => new THREE.MeshToonMaterial({
+      color: s.color ? s.color.clone() : new THREE.Color('#ffffff'), map: s.map || null,
+      vertexColors: !!s.vertexColors, transparent: !!s.transparent, opacity: s.opacity ?? 1,
+      alphaTest: s.alphaTest || (s.map && s.transparent ? 0.5 : 0), side: s.side, gradientMap: TX.toonRamp(),
+    }));
+    m.material = Array.isArray(m.material) ? toon : toon[0];
+    m.castShadow = true; m.receiveShadow = true;
+  });
+  return obj;
+}
+
+// Place a model with its base on y, scaled so its height is h meters.
+async function place(parent, url, [x, y, z], h, rotY = 0) {
+  const obj = await loadModel(url);
+  if (!obj) return null;
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const s = h / Math.max(size.y, 1e-3);
+  obj.scale.setScalar(s);
+  obj.position.set(x - (box.min.x + size.x / 2) * s, y - box.min.y * s, z - (box.min.z + size.z / 2) * s);
+  const pivot = new THREE.Group(); pivot.position.set(x, 0, z); obj.position.x -= x; obj.position.z -= z;
+  pivot.rotation.y = rotY; pivot.add(obj); parent.add(pivot);
+  return pivot;
+}
+const pf = (id) => `${PF}/${id}.glb`;
+const ph = (id) => `${PH}/models/${id}/${id}_1k.gltf`;
+
+// Every prop has a fixed home, like the town itself.
+export async function dressTown(scene) {
+  const g = new THREE.Group(); scene.add(g);
+  const T = LANDMARKS.tapri.pos;
+  const at = (dx, dy, dz) => [T[0] + dx, T[1] + dy, T[2] + dz];
+  const jobs = [
+    // Kabir's tapri
+    [pf('clay-storage-pot-626452'), at(-1.95, 0, 0.55), 0.62, 0.3],
+    [pf('plastic-drum-da992f'), at(1.95, 0, -0.45), 0.85, 0],
+    [pf('feed-sack-c84641'), at(-2.3, 0, -0.2), 0.5, 0.6],
+    [pf('cargo-crate-696892'), at(-2.35, 0, -0.75), 0.45, 0.2],
+    [ph('wooden_stool_02'), at(3.4, 0, 0.6), 0.45, 0.4],
+    [ph('wooden_stool_02'), at(-1.9, 0, 1.4), 0.45, -0.3],
+    [ph('pot_enamel_01'), at(-0.55, 1.06, 0.05), 0.16, 0],
+    [ph('brass_pot_01'), at(-0.85, 1.06, -0.05), 0.18, 0],
+    [ph('vintage_oil_lamp'), at(0.4, 1.86, -0.55), 0.34, 0],
+    [pf('city-bicycle-5b67d1'), at(2.6, 0, -0.95), 1.0, Math.PI / 2],
+    [pf('broad-canopy-shade-tree-e7c4a2'), at(-2.4, 0, -2.6), 7.2, 0.4],
+    // the lane
+    [pf('cow-base'), [-7.5, 0, 2.2], 1.4, 1.1],
+    [pf('delivery-moped-1aa2ce'), [6.8, 0, 2.9], 1.1, -0.4],
+    [pf('rental-scooter-031ee2'), [-9.2, 0, -3.0], 1.1, 1.4],
+    [pf('motorcycle-and-sidecar-7d39b8'), [13, 0, 3.0], 1.1, -1.6],
+    [pf('ceramic-pot-stall-7e9181'), [10.4, 0, -3.5], 2.3, 0],
+    [pf('banana-plant-978d7f'), [-11.6, 0, -4.2], 3.0, 0.5],
+    [pf('bougainvillea-cb4728'), [-10.6, 0, -4.3], 3.4, 0],
+    [pf('broad-canopy-shade-tree-e7c4a2'), [16.5, 0, -5.4], 7.5, 0.7],
+    [pf('broad-canopy-shade-tree-e7c4a2'), [-29, 0, 6], 8, 2.1],
+    [ph('planter_pot_clay'), [-4.6, 0, -4.2], 0.4, 0],
+    [ph('potted_plant_01'), [7.6, 0, -4.3], 0.8, 0],
+    [ph('potted_plant_02'), [-13.2, 0, -3.0], 0.9, 0],
+    [ph('metal_jerrycan'), [8.8, 0, -4.1], 0.4, 0.4],
+    // Platform 2 (deck top y = 1)
+    [pf('country-station-building-2d8f5e'), [24, 1, -28.6], 6.0, 0],
+    [pf('station-clock-post-eaaf63'), [19.5, 1, -23.2], 3.2, 0],
+    [pf('station-bench-5f56b4'), [27, 1, -23.4], 0.9, 0],
+    [pf('station-lamp-post-7d14dd'), [15, 1, -22.8], 3.4, 0],
+    [pf('station-lamp-post-7d14dd'), [33, 1, -22.8], 3.4, 0],
+    [pf('tank-steam-locomotive-314bb1'), [18, 0, -19.8], 3.3, Math.PI / 2],
+  ];
+  for (const [id, p, h, r] of PROPS) jobs.push([id.startsWith('pf:') ? pf(id.slice(3)) : ph(id.slice(3)), p, h, r]);
+  await Promise.all(jobs.map(async ([u, p, h, r]) => {
+    const o = await place(g, u, p, h, r);
+    if (!o) return;
+    if (/tree|banana|bougainvillea|plant|palm/.test(u)) o.userData.sway = h > 3 ? 0.012 : 0.035;   // whole-plant lean in the wind
+    if (/boat/.test(u)) o.userData.bob = true;
+    if (/cow|goat/.test(u)) o.userData.graze = true;
+  }));
+  // Biscuit, the tapri dog: a keyed 2D sprite asleep under the listener bench
+  try {
+    const t = await new THREE.TextureLoader().loadAsync('/out/world/rig/dog_sleep_key.png');
+    t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter;
+    const w = 0.78, h = w * t.image.height / t.image.width;
+    const dog = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshToonMaterial({ map: t, alphaTest: 0.5, gradientMap: TX.toonRamp(), side: THREE.DoubleSide }));
+    dog.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
+    dog.position.set(...at(2.35, h / 2 - 0.01, 1.42)); dog.castShadow = true; g.add(dog);
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: '#2a160a', transparent: true, opacity: 0.35, depthWrite: false }));
+    blob.rotation.x = -Math.PI / 2; blob.scale.set(1, 0.35, 1); blob.position.set(...at(2.35, 0.012, 1.44)); g.add(blob);
+  } catch { console.warn('missing dog sprite'); }
+  return g;
+}

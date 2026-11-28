@@ -1,0 +1,48 @@
+{
+ "name": "t01_dawn_river",
+ "duration": 5,
+ "fps": 24,
+ "output": [
+  1080,
+  1920
+ ],
+ "pixel_scale": 3,
+ "time_of_day": 6.3,
+ "ease": "linear",
+ "camera": [
+  {
+   "t": 0,
+   "pos": [
+    -4.5,
+    -0.72,
+    -50.5
+   ],
+   "look": [
+    -20,
+    4.5,
+    -40
+   ],
+   "fov": 70
+  },
+  {
+   "t": 5,
+   "pos": [
+    -6.0,
+    -0.68,
+    -50.2
+   ],
+   "look": [
+    -20,
+    5.0,
+    -40
+   ],
+   "fov": 66
+  }
+ ],
+ "shadow_center": [
+  -14,
+  0,
+  -42
+ ],
+ "shadow_extent": 24
+}

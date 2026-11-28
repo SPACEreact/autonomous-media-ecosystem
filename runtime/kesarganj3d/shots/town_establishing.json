@@ -1,0 +1,66 @@
+{
+  "name": "town_establishing",
+  "channel_id": "all",
+  "visual_goal_tag": "town_establishing",
+  "duration": 6,
+  "fps": 24,
+  "output": [
+    1080,
+    1920
+  ],
+  "pixel_scale": 3,
+  "time_of_day": 17.9,
+  "camera": [
+    {
+      "t": 0,
+      "pos": [
+        32,
+        20,
+        3
+      ],
+      "look": [
+        -8,
+        3,
+        -12
+      ],
+      "fov": 44
+    },
+    {
+      "t": 6,
+      "pos": [
+        0.9,
+        2.0,
+        3.4
+      ],
+      "look": [
+        0.1,
+        1.35,
+        -3.0
+      ],
+      "fov": 40
+    }
+  ],
+  "actors": [
+    {
+      "id": "kabir",
+      "rig": "/out/world/rig/kabir.rig.json",
+      "anchor": "tapri",
+      "pos": [
+        0.15,
+        0,
+        0.85
+      ],
+      "tint": "#ffe2c0",
+      "track": [
+        {
+          "t": 0,
+          "pose": "stand"
+        },
+        {
+          "t": 4.5,
+          "pose": "wave"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "ghat_mandir", "channel_id": "03_bhakti_spiritual", "visual_goal_tag": "samvaad_ghat",
+  "duration": 6, "fps": 24, "output": [1080, 1920], "pixel_scale": 3, "time_of_day": 17.5,
+  "shadow_center": [-14, 0, -42], "shadow_extent": 22,
+  "camera": [
+    { "t": 0, "pos": [-2, 3.2, -35], "look": [-20, 3.5, -42], "fov": 55 },
+    { "t": 6, "pos": [-3, 2.8, -36], "look": [-20, 4.0, -42], "fov": 50 }
+  ],
+  "actors": []
+}

@@ -1,0 +1,52 @@
+{
+ "name": "rhea_desk_open",
+ "channel_id": "01_tech_lifestyle_news",
+ "visual_goal_tag": "rhea_desk_open",
+ "duration": 6,
+ "fps": 24,
+ "output": [
+  1080,
+  1920
+ ],
+ "pixel_scale": 3,
+ "time_of_day": 9.0,
+ "shadow_center": [
+  -16,
+  10,
+  -8
+ ],
+ "shadow_extent": 10,
+ "hemi": 0.5,
+ "bounce": 0.3,
+ "camera": [
+  {
+   "t": 0,
+   "pos": [
+    -16.4,
+    11.2,
+    -10.3
+   ],
+   "look": [
+    -15.75,
+    11.25,
+    -6.7
+   ],
+   "fov": 64
+  },
+  {
+   "t": 6,
+   "pos": [
+    -16.35,
+    11.2,
+    -10.0
+   ],
+   "look": [
+    -15.75,
+    11.3,
+    -6.7
+   ],
+   "fov": 58
+  }
+ ],
+ "actors": [ { "id": "rhea", "rig": "/out/world/rig/rhea.vox.json", "pos": [-16.4, 9.8, -7.6], "track": [ { "t": 0, "pose": "stand" }, { "t": 1.0, "pose": "talk" }, { "t": 4.0, "pose": "think" } ] } ]
+}
