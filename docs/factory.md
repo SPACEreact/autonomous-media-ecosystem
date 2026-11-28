@@ -29,7 +29,10 @@ Newsroom items and Vikram discovers RBI press releases. RBI headlines are
 leads, not personal financial guidance. Use the regulator's underlying
 notice and check its scope before writing. Storytelling and Bhakti use
 reviewed local seeds until reliable live feeds are configured. RSS/Atom parsing is capped and
-canonical links dedupe per channel. The default is free deterministic
+canonical links dedupe per channel. A feed outage is isolated: existing
+leads, healthy sibling feeds, and later channels still run. Inspect the
+per-feed JSON results and nonzero exit status for a partial failure. The
+default is free deterministic
 scoring. With `--paid-scoring` the worker optionally makes one real OpenAI
 Chat Completions request per nonempty RSS batch per channel. Set
 `OPENAI_API_KEY`, `MEDIA_SCORER_MODEL` (a low-cost model supporting JSON

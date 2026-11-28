@@ -1,5 +1,7 @@
 """Use a real SQLite queue and real FFmpeg for the cache acceptance test."""
 import json
+from contextlib import redirect_stdout
+from io import StringIO
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -8,9 +10,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
 
 from loops.common.factory_contract import ROOT, channel_configs, read, validate
 from loops.common.factory_state import State
+import run_research as research_cli
 from run_research import parse_feed, store_feed
 
 CHANNEL="03_bhakti_spiritual"
@@ -267,6 +272,48 @@ class FactoryTests(unittest.TestCase):
                                   "-f","rawvideo","-"],capture_output=True,check=True,timeout=10).stdout
             r,g,b=frame[:3]
             self.assertEqual(r>200 and g<65 and b>170,expect_pink,(second,r,g,b))
+
+    def test_feed_outage_keeps_siblings_later_channels_and_backlog_running(self):
+        rhea="01_tech_lifestyle_news"
+        vikram="04_finance_wealth"
+        configs=channel_configs(ROOT,"all")
+        rhea_cfg=next(c for c in configs if c["channel_id"]==rhea)
+        apple=next(s["url"] for s in rhea_cfg["sources"] if s["kind"]=="rss")
+        fallback="https://example.org/backup.rss"
+        rhea_cfg["sources"].append({"url":fallback,"kind":"rss"})
+        rbi=next(s["url"] for c in configs if c["channel_id"]==vikram for s in c["sources"] if s["kind"]=="rss")
+        state=State(self.db)
+        self.addCleanup(state.close)
+        state.discover(rhea,"https://example.org/old","Prior iPhone lead",{"origin":"rss","production_ready":False})
+        hits=[]
+        outages={apple}
+        def fixture_fetch(req,limit):
+            self.assertEqual(limit,research_cli.FEED_MAX)
+            url=req.full_url
+            hits.append(url)
+            if url in outages:
+                raise HTTPError(url,503,"Service Unavailable",None,None)
+            path={apple:"apple",fallback:"backup",rbi:"rbi"}[url]
+            return f"<rss><channel><item><title>{path}</title><link>https://example.org/{path}</link></item></channel></rss>".encode()
+        def run():
+            sink=StringIO()
+            with patch.object(research_cli,"channel_configs",return_value=configs), \
+                 patch.object(research_cli,"get",side_effect=fixture_fetch), \
+                 patch.object(research_cli,"notify_failure") as alert, redirect_stdout(sink):
+                code=research_cli.main(["--db",str(self.db),"--channel","all"])
+            return code,{r["channel_id"]:r for r in json.loads(sink.getvalue())},alert.call_count
+        code,summary,alerts=run()
+        self.assertEqual((code,alerts),(1,1))
+        self.assertCountEqual(hits,[apple,fallback,rbi])
+        self.assertEqual((summary[rhea]["scored"],summary[vikram]["scored"]),(2,1))
+        self.assertEqual(summary[rhea]["feeds"][0],{"url":apple,"status":"failed","reason":"HTTP 503"})
+        self.assertIsNone(state.claim(rhea))
+        self.assertIsNone(state.claim(vikram))
+        outages.clear()
+        code,summary,alerts=run()
+        self.assertEqual((code,alerts),(0,0))
+        self.assertEqual((summary[rhea]["discovered"],summary[vikram]["discovered"]),(1,0))
+        self.assertEqual(state.db.execute("SELECT count(*) FROM jobs WHERE status='SCORED'").fetchone()[0],4)
 
     def test_strict_configs_and_feed_metadata(self):
         configs=channel_configs(ROOT,"all")

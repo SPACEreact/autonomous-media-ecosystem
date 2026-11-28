@@ -8,12 +8,14 @@ import re
 from collections import Counter
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from http.client import HTTPException
 from pathlib import Path
 import urllib.request
+from urllib.error import HTTPError
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import xml.etree.ElementTree as ET
 
-from loops.common.factory_contract import ROOT, NoRedirect, channel_configs, https_url, read, reviewed_script, run_cli, validate
+from loops.common.factory_contract import ROOT, NoRedirect, channel_configs, https_url, notify_failure, read, reviewed_script, run_cli, validate
 from loops.common.factory_state import State
 
 FEED_MAX = 1024 * 1024
@@ -80,23 +82,41 @@ def parse_feed(data):
                    date_utc(node.findtext("{*}updated")))
 
 
-def store_feed(state, channel_id, feed_url, data):
+def store_entries(state, channel_id, feed_url, entries):
     return sum(state.discover(channel_id,link,title,{
         "origin":"rss","url":link,"feed_url":feed_url,
         "published_at":published,"source_updated_at":updated,"production_ready":False,
-    }) for title,link,published,updated in parse_feed(data))
+    }) for title,link,published,updated in entries)
+
+
+def store_feed(state, channel_id, feed_url, data):
+    return store_entries(state,channel_id,feed_url,list(parse_feed(data)))
+
+
+class FeedUnavailable(RuntimeError):
+    """A configured source could not be fetched or parsed this run."""
 
 
 def collect(state,cfg):
-    count = 0
+    count=0
+    feeds=[]
     for source in cfg["sources"]:
         if source["kind"] != "rss":
             continue
-        url = source["url"]
-        canonical_link(url)  # validate the configured, operator-trusted endpoint
-        req = urllib.request.Request(url,headers={"User-Agent":"MediaFactory/1.0 RSS"})
-        count += store_feed(state, cfg["channel_id"], url, get(req, FEED_MAX))
-    return count
+        url=source["url"]
+        canonical_link(url)  # invalid operator configuration is not a feed outage
+        req=urllib.request.Request(url,headers={"User-Agent":"MediaFactory/1.0 RSS"})
+        try:
+            entries=list(parse_feed(get(req,FEED_MAX)))
+        except (OSError,HTTPException,ValueError,ET.ParseError) as exc:
+            reason=f"HTTP {exc.code}" if isinstance(exc,HTTPError) else type(exc).__name__
+            feeds.append({"url":url,"status":"failed","reason":reason})
+            continue
+        # The database boundary is deliberately *outside* the recoverable block.
+        new=store_entries(state,cfg["channel_id"],url,entries)
+        count+=new
+        feeds.append({"url":url,"status":"ok","items":len(entries),"discovered":new})
+    return count,feeds
 
 
 def score_batch(state,cfg,items):
@@ -141,7 +161,7 @@ def submit_seeds(state, cfg, paths):
 
 def research(state,cfg,network,paid):
     cid = cfg["channel_id"]
-    inserted = collect(state,cfg) if network else 0
+    inserted,feeds = collect(state,cfg) if network else (0,[])
     score_cfg = cfg["scoring"]
     token, rows = state.claim_discovered(cid,score_cfg["batch_limit"])
     error=None
@@ -169,10 +189,10 @@ def research(state,cfg,network,paid):
         raise
     finally:
         state.release_discovered(token,error)
-    return {"channel_id":cid,"discovered":inserted,"scored":len(rows),"llm_batches":int(bool(llm_scores))}
+    return {"channel_id":cid,"discovered":inserted,"scored":len(rows),"llm_batches":int(bool(llm_scores)),"feeds":feeds}
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--channel",default="all")
     p.add_argument("--db",type=Path, default=ROOT/"state.db")
@@ -181,7 +201,7 @@ def main():
     p.add_argument("--list-leads",action="store_true",help="List unreviewed scored leads in a channel")
     p.add_argument("--offline",action="store_true",help="Skip RSS; score only the pending discovery backlog")
     p.add_argument("--paid-scoring",action="store_true",help="Allow one reserved scoring call per channel per run")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if (a.seed or a.lead or a.list_leads) and a.channel == "all":
         p.error("Seed and lead operations require a selected channel")
     if a.lead and (len(a.seed)!=1 or a.list_leads or a.paid_scoring):
@@ -192,6 +212,7 @@ def main():
         p.error("--list-leads cannot be combined with seed submission or paid scoring")
     cfgs = channel_configs(ROOT,a.channel)
     state = State(a.db)
+    partial=False
     try:
         if a.list_leads:
             result=state.list_leads(a.channel)
@@ -203,9 +224,13 @@ def main():
             result=[submit_seeds(state,cfgs[0],a.seed)]
         else:
             result=[research(state,cfg,not a.offline,a.paid_scoring) for cfg in cfgs]
+            partial=any(feed["status"]=="failed" for channel in result for feed in channel["feeds"])
         print(json.dumps(result,ensure_ascii=False))
     finally:
         state.close()
+    if partial:
+        notify_failure("research",FeedUnavailable("One or more feeds failed; see JSON results"))
+        return 1
     return 0
 
 
