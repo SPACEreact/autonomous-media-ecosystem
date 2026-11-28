@@ -162,14 +162,18 @@ class State:
                             (encode(payload),job_id))
         return True
 
-    def claim(self, channel_id):
+    def claim(self, channel_id, exclude_ids=()):
+        exclusions = tuple(exclude_ids)
+        blocked_filter = ("AND id NOT IN (" + ",".join(["?"] * len(exclusions)) + ")") if exclusions else ""
         token = uuid.uuid4().hex
         with self.write():
             row = self.db.execute(f"""SELECT * FROM jobs
                 WHERE channel_id=? AND status IN ('SCORED','SCRIPTED','ASSETS_READY','RENDERED')
                 AND json_extract(payload_json,'$.production_ready') = 1
                 AND (lease_until IS NULL OR lease_until < {NOW})
-                ORDER BY status='SCORED', json_extract(payload_json,'$.score') DESC, updated_at,id LIMIT 1""", (channel_id,)).fetchone()
+                {blocked_filter}
+                ORDER BY status='SCORED', json_extract(payload_json,'$.score') DESC, updated_at,id LIMIT 1""",
+                (channel_id,*exclusions)).fetchone()
             if row is None:
                 return None
             self.db.execute(f"""UPDATE jobs SET lease_token=?,

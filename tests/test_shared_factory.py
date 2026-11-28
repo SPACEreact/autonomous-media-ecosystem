@@ -234,6 +234,29 @@ class FactoryTests(unittest.TestCase):
                                                   (row["job_id"],)).fetchone()
             self.assertEqual((status,lease),("SCORED",None))
             self.assertNotIn("iterations",json.loads(payload))
+        # Even with --limit 1, a higher-score job missing private footage
+        # cannot prevent another reviewed job from rendering.
+        ready=read(seed)
+        ready["source_id"]="test:ready:1"
+        ready["visual_goal_tag"]="ready_fixture"
+        del ready["script"]["scenes"][1]["local_clip"]
+        state=State(self.db)
+        try:
+            lower=state.submit_reviewed(tech,ready,score=40,minimum_score=40)
+        finally:
+            state.close()
+        batch=subprocess.run([sys.executable,str(ROOT/"run_production.py"),"--db",str(self.db),
+                              *args,"--limit","1"],capture_output=True,encoding="utf-8",timeout=40)
+        self.assertEqual(batch.returncode,1)  # report the blocked job, despite partial success
+        results=json.loads(batch.stdout)
+        self.assertEqual([(r["job_id"],r["status"]) for r in results],[(lower["job_id"],"QA_PASSED")])
+        diagnostic=json.loads(batch.stderr.strip())
+        self.assertEqual((diagnostic["job_id"],diagnostic["status"]),(row["job_id"],"ASSET_BLOCKED"))
+        with sqlite3.connect(self.db) as conn:
+            status,lease,payload=conn.execute("SELECT status,lease_token,payload_json FROM jobs WHERE id=?",
+                                              (row["job_id"],)).fetchone()
+        self.assertEqual((status,lease),("SCORED",None))
+        self.assertNotIn("iterations",json.loads(payload))
         clip.write_bytes(original)
         rendered=self.run_command("run_production.py",*args,"--asset-dir",str(folder))[0]
         self.assertEqual((rendered["job_id"],rendered["status"]),(row["job_id"],"QA_PASSED"))

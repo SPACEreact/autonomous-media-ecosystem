@@ -3,15 +3,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from tempfile import TemporaryFile
 
 from loops.common.factory_clips import AssetUnavailable, prepare_clips
-from loops.common.factory_contract import ROOT, channel_configs, reviewed_script, run_cli, validate
+from loops.common.factory_contract import ROOT, channel_configs, notify_failure, reviewed_script, run_cli, validate
 from loops.common.factory_media import (REVISION, QualityError, assets, audio, base_recipe,
                                         final_qa, refine, render, require_media, visual_qa)
 from loops.common.factory_state import STATES, State, digest
 
+MAX_BLOCKED = 50  # cap how far a worker scans for runnable local jobs
 MAX_ATTEMPTS = 4  # first pass plus at most 3 retries, including a failed cache hit
 
 
@@ -127,16 +129,25 @@ def main():
         probe.write(b"media factory worker preflight")
         probe.flush()
     state=State(a.db)
+    completed=[]
+    blocked={}
     try:
-        completed=[]
-        for _ in range(a.limit):
-            job=state.claim(a.channel)
+        while len(completed)<a.limit and len(blocked)<MAX_BLOCKED:
+            job=state.claim(a.channel,exclude_ids=blocked)
             if not job:
                 break
-            completed.append(run_job(state,job,cfg,output,a.asset_dir))
-        print(json.dumps(completed,ensure_ascii=False))
+            try:
+                completed.append(run_job(state,job,cfg,output,a.asset_dir))
+            except AssetUnavailable as exc:
+                blocked[job["id"]]=str(exc)
+                print(json.dumps({"job_id":job["id"],"status":"ASSET_BLOCKED",
+                                  "reason":str(exc)},ensure_ascii=False),file=sys.stderr)
     finally:
         state.close()
+        print(json.dumps(completed,ensure_ascii=False))
+    if blocked:
+        notify_failure("production",AssetUnavailable("Reviewed media unavailable on this worker"))
+        return 1
     return 0
 
 

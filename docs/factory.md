@@ -93,7 +93,11 @@ relative MP4 files below that directory. Clip audio is discarded; reviewed
 narration remains the only audio. Supply a trimmed clip of at least the full
 scene duration (max 48 MiB). Clips are staged locally and shown in a
 letterboxed window above captions. Missing, changed, undecodable, or too-short
-clips fail without consuming an attempt; restore the reviewed bytes and rerun.
+clips are skipped without consuming an attempt; restore the reviewed bytes
+and rerun. One unavailable clip does not hold up other reviewed jobs. A
+worker reports blocked IDs and reasons on stderr and continues looking for
+ready work, up to 50 skipped IDs. It exits nonzero if there were any blocked
+jobs, even when stdout lists successfully completed jobs.
 Changing the source clip requires a new reviewed seed or an explicit version.
 The clip hash stays with the job, not with the reusable visual recipe.
 
