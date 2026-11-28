@@ -168,6 +168,21 @@ weather presets (clear, haze, cloudy, drizzle, monsoon with lightning, fog).
 - `ig/`: Instagram look mockups for the four channels (`node runtime/kesarganj3d/ig/igmock.mjs`):
   in-world stills plus a 1080x1920 profile grid and reel frame each, into `out/ig_mockups/`.
 
+## Live on GitHub Pages
+
+https://spacereact.github.io/autonomous-media-ecosystem/ (landing page, phone friendly) serves a static
+bundle from the orphan `gh-pages` branch. `tools/build_pages.mjs` copies only what roam loads, rewrites
+`/out/` and `/runtime/` to the Pages base path, and writes `index.html` and `credits.html` (Polyfork
+CC BY 4.0 lines). Mixkit audio is left out, so the live site uses synthesised sound.
+
+```powershell
+node runtime/kesarganj3d/tools/build_pages.mjs out/pages/autonomous-media-ecosystem
+node runtime/kesarganj3d/tools/serve.mjs 8799 out/pages
+```
+
+Test at `http://127.0.0.1:8799/autonomous-media-ecosystem/index.html`, then publish the folder as a
+fresh one-commit `gh-pages` branch. If roam starts loading another model, add it to `PH_MODELS` or `PF_MODELS`.
+
 ## Shot format
 
 `time_of_day` in hours, `camera` keyframes `{t, pos, look, fov}` (smoothstep

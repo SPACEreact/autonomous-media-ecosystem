@@ -1,0 +1,533 @@
+KESARGANJ 3D: REBUILD GUIDE FOR GOOGLE AI STUDIO (BUILD MODE / PLAYGROUND)
+===========================================================================
+
+What this file is
+-----------------
+A complete, copy-ready brief to rebuild the Kesarganj free-roam town
+(runtime/kesarganj3d/roam.html in this repo) inside Google AI Studio.
+It is written as phased prompts. Paste them one at a time, test, then go on.
+Everything is procedural code: no image, video, music or voice generation is
+needed, so the rebuild costs only normal text-model usage.
+
+Reference build: GitHub SPACEreact/autonomous-media-ecosystem, commit 6c4826c,
+folder runtime/kesarganj3d/ (about 5,000 lines of plain JavaScript + Three.js).
+
+
+0. HOW TO USE THIS IN GOOGLE AI STUDIO
+--------------------------------------
+1. Open aistudio.google.com and choose "Build" (the app builder). The Chat
+   playground also works, but Build keeps a live preview and a file tree.
+2. Pick the strongest Gemini model offered in the model menu.
+3. Paste the MASTER PROMPT (section 1) first. Let it scaffold the project.
+4. Paste the PHASE PROMPTS (section 3) one by one, in order. After each phase,
+   check the preview against that phase's "Done when" list before moving on.
+   If something breaks, paste the "Fix prompt" pattern from section 5.
+5. Keep every phase in its own file (module), as listed in section 2. Big
+   single files make the model lose track and rewrite working code.
+6. When a phase is done and works, say: "Freeze <file>. Do not edit it again
+   unless I ask." This stops regressions.
+7. Export: use "Download app" / push to GitHub from AI Studio when finished.
+
+Important AI Studio notes
+- Build mode defaults to React + TypeScript. This world does not need React.
+  Ask for a plain Vite or plain ES module app with Three.js from npm, or a
+  single index.html with an importmap to a Three.js CDN build (r160 or newer).
+- Do not let the app call any Gemini image, video, music or voice API. All art
+  here is code: canvas textures, shaders and voxel models.
+- The preview iframe may block pointer lock. Add a click-to-look fallback
+  (drag to look) so it still works inside the preview.
+
+
+1. MASTER PROMPT (paste first)
+------------------------------
+You are building "Kesarganj", a cosy free-roam 3D Indian river town in the
+browser with Three.js. Plain JavaScript ES modules, no React, no UI framework,
+no backend, no paid APIs, no external image or audio files: every texture is
+painted on small canvases in code, every sound is synthesised in WebAudio.
+
+Look: warm, lived-in, low-poly toon shading rendered at low resolution and
+upscaled with nearest-neighbour, then a pixel post pass (palette snap, 4x4
+Bayer dither, soft bloom, god rays, vignette). Think hand-painted pixel art
+in 3D. Default "Crisp" look renders at 1/2 resolution (2 screen px per pixel).
+
+World units are metres. Y is up. The bazaar lane runs east-west along z = 0.
+North is -z (towards the river). Use a seeded RNG (LCG, seed 20261128) for all
+procedural placement so the town is identical on every load.
+
+Fixed landmarks (x, y, z):
+- Kabir's chai tapri .......... (0, 0, -3.2)  north side of the bazaar lane
+- Vikram's 2nd floor verandah . (4.5, 6.2, -5) overlooks the tapri
+- Rhea's terrace room ......... (-15, 9.4, -7) window frames the clock tower
+- Clock tower chowk ........... (-15, 0, 12)
+- Aarav's home ................ (-26, 0, -26)  faces the mandir
+- Old Shiv mandir ............. (-22, 0, -40)  above the ghat
+- River ghat steps ............ (-8, 0, -40)
+- Railway platform 2 .......... (24, 0, -24)
+- River band .................. z from -102 to -42.3, water level about -0.3,
+                                 riverbed -3.2, runs out of sight east and west
+- Railway line ................ along z = -19.8, buffer stop near x = -6,
+                                 running east to x = 780 (horizon)
+- Statue shrine across river .. (14, 0, -128) with a stone causeway at x = 14
+                                 from z = -43.2 to z = -85.3
+Walkable town area: x -48..52, z -46..24. Town ground plane 240 x 92 m.
+The lane itself: 200 x 7 m dirt strip at z = 0.
+
+Build it as these modules (one file each): main.js (roam loop), town.js,
+corners.js, decor.js, textures.js, post.js, water.js, weather.js, life.js,
+horizon.js, shrine.js, train.js, voxel.js, townsfolk.js, nav.js, routine.js,
+ritual.js, soundscape.js, optimize.js, ui.js. Start with main.js, town.js,
+textures.js and post.js only, then wait for the next phase prompt.
+
+Copy rules for any on-screen text: no em dashes. No readable text in the
+world except short in-world Hindi signage (for example a chalk menu
+"चाय 10/-" at the tapri). UI labels in English are fine.
+
+
+2. FILE MAP AND RESPONSIBILITIES
+--------------------------------
+main.js       renderer, scene, camera, player controller, game clock, keys,
+              place list, frame loop, window.roam debug handle
+textures.js   canvas texture painters (plaster, brick, planks, dirt, terrazzo,
+              red oxide floor, block print, durrie, sky gradient)
+town.js       ground, lane, building rows, landmarks, street lamps, clock
+              tower with live hands, setTimeOfDay(hours)
+corners.js    detailed sets: tapri, Vikram verandah, Rhea room, Aarav room,
+              ghat + mandir + far bank, platform 2, chowk
+decor.js      lived-in room props and hand-painted wall ads (no readable text)
+post.js       pixel post pass (see Phase 1)
+water.js      river shader
+weather.js    6 weather presets, rain, splashes, roof map, lightning, stars, moon
+life.js       wind, cloth, flags, kites, birds, smoke, lamp flicker, boats
+horizon.js    endless plain, groves, villages, three haze ridges, sky widening
+shrine.js     original Shiva bust statue, plinth, secret grove, causeway
+train.js      line, masts, wires, 3-coach electric local, timetable, cab ride
+voxel.js      voxel character builder + walk/IK/poses/blinks/visemes
+townsfolk.js  procedural voxel townsfolk types
+nav.js        walk grid + A* + string pulling
+routine.js    daily schedules for everyone
+ritual.js     midnight sadhus and ghost visitors at the statue
+soundscape.js proximity ambience, synthesised one-shots and loops
+optimize.js   material dedupe, static mesh merge per 24 m cell, colliders
+ui.js         bottom bar, settings panel, help overlay, photo mode
+
+
+3. PHASE PROMPTS (paste one at a time)
+--------------------------------------
+
+PHASE 1: ENGINE, PLAYER, PIXEL LOOK
+"""
+Build main.js, post.js and a minimal town.js (ground + lane only).
+
+Renderer: WebGLRenderer, antialias false, powerPreference high-performance,
+shadows on (PCF soft, one directional sun with a 2048 map following the
+player). Render the scene into a low-res target (window size / pixelScale,
+default pixelScale 2) with a depth texture, then run post.js to the screen
+with nearest filtering.
+
+post.js fragment shader, in this order:
+1. Read colour. Soft bloom from bright pixels (threshold 0.75).
+2. God rays: 24-step radial blur towards the sun's screen position when
+   the sun is visible, strength uniform "rays" (0.5 default).
+3. Depth outline: darken pixels whose depth differs from neighbours.
+4. Saturation uniform "sat" (1.3) and RGB "grade" (1.05, 1.0, 0.9).
+5. Optional palette snap: nearest colour from a 48-colour palette texture
+   (warm Indian town palette: terracotta, ochre, turmeric, faded teal,
+   indigo shutters, lime-wash cream, red oxide, neem green, dusk violet),
+   mixed by "palMix" (0.35 in Crisp, 1.0 in Pixel art).
+6. 4x4 Bayer dither before the snap (strength "dith").
+7. Vignette 0.28. Uniform "flash" adds white for lightning.
+
+Player: first person by default, eye height 1.58 m, walk 2.6 m/s, Shift run
+5 m/s, X slow, Space jump (gravity 18), step up to 0.48 m, collide against
+axis-aligned box colliders stored in a spatial hash (no triangle raycasts).
+V toggles third person (orbit distance 3 m, wheel changes it). G toggles a
+free-fly camera (Q/E down/up). Mouse look with pointer lock, plus drag-to-look
+fallback. Touch: left half of screen walks, right half looks.
+
+Game clock: hours 0..24, speed 1/50 game hour per real second, T pauses,
+[ and ] step time by 0.5 h. URL params: ?t=17.5 (start hour), ?w=monsoon,
+?at=2 (start place index), ?q=crisp|hd|pixel|low, ?pix=1.5.
+
+Place list (P cycles, dropdown in the bottom bar), position then facing:
+0 Tapri lane (0.6, 0, 3.2) facing -z
+1 Vikram's verandah (1.6, 6.3, -7.1) facing +x
+2 Rhea's room (-16.3, 9.8, -10.0) facing +z
+3 Aarav's room (-26.6, 0.36, -25.2) facing -z
+4 Ghat (-5, 0.1, -38.4) facing -x
+5 Mandir (-15.5, 0.1, -37.5) facing -x
+6 Platform 2 (34, 1, -23.4) facing -x
+7 Clock tower chowk (-9, 0, 4) facing +z
+8 Old causeway (14, 0, -41.2) facing -z
+9 Adiyogi grove (14, 0, -104) facing -z
+
+Expose window.roam = { scene, renderer, camera, me, hours (get/set), goTo,
+setWeather, settings }.
+
+Done when: you can walk a lit dirt lane at 55+ fps, the image is visibly
+pixelated with dither, and V/G/T/[ ] work.
+"""
+
+PHASE 2: THE TOWN
+"""
+Build textures.js and the full town.js.
+
+textures.js paints canvas textures (64 to 256 px, nearest filter, repeat):
+lime plaster with stains, exposed brick, planks, packed dirt with ruts,
+sandstone, rolling shutter, terrazzo, red oxide floor, block print cloth,
+durrie stripes, and a 3-stop vertical sky gradient. Cache by key.
+
+town.js:
+- Ground 240 x 92 m, lane 200 x 7 m dirt (tint #f2dcc4) at z = 0.
+- Two rows of 2 to 4 storey shop-houses along the lane (north row facades
+  at z = -4.2, south row at z = +4.2), widths 3.5 to 6 m, seeded. Each has a
+  ground-floor shop (rolling shutter or open counter), upper windows with
+  shutters and grills, balconies on some, water tanks and TV dishes on roofs,
+  tangled overhead cables between buildings, wall-mounted signboards painted
+  as colour blocks (no readable text).
+- A second ring of skyline buildings behind the rows, but keep the strip
+  x > 6, -32 < z < -10 clear for the railway.
+- Landmarks at the coordinates in the master prompt. Clock tower: 14 m
+  tall square tower with four faces, live hour and minute hands driven by
+  the game clock, chime on the hour.
+- Street lamps along the lane, window lights, fairy lights on Rhea's room.
+- setTimeOfDay(hours): sun arc (rises 5:45, sets 18:45), sky gradient day
+  #7fb4e6 / #cfe4f0 / #f6e6c8, dusk #6f6aa8 / #e9a6a0 / #ffd6a0, fog colour
+  day #dfe6e6, dusk #e7b9a4, hemisphere light sky #c9dcf2 ground #9a6040,
+  window lights #ffcf7a on at dusk, lamps on from 18:30 to 5:30, night sky
+  deep blue #141a2e with stars and a moon.
+
+Done when: walking the lane feels like a dense small-town bazaar from 0 to
+24 h, and the clock tower hands match the game clock.
+"""
+
+PHASE 3: THE CORNERS AND ROOMS
+"""
+Build corners.js and decor.js. These are the hero sets; spend detail here.
+
+Tapri (Kabir, 58, storyteller, former Hindi theatre actor): blue tarpaulin
+roof on bamboo poles with a fluttering valance, kerosene stove with a flame,
+aluminium kettle with steam, steel glasses, glass jars of rusk and biscuits,
+a small chalkboard menu "चाय 10/-", a wooden bench for listeners, a sleeping
+street dog under the bench, a cycle parked by the wall.
+
+Vikram's verandah (2nd floor, looks down on the tapri): door into the flat,
+ornate cast-iron railing, plastic chairs, tulsi pot, clothes line with
+laundry, steel tiffin, thick cream ledger with a yellow sticky note, a small
+chalk slate hung on the grill, a hanging lantern, roof overhang that keeps
+it dry in rain. Sunset sits behind a water tank to the west.
+
+Rhea's terrace room (above her parents' kirana shop): real walls and ceiling
+with a ceiling fan, desk at the window, second-hand laptop, cheap ring light,
+phone on a tripod made of books, CRT TV on a shelf, fairy lights, posters,
+calendar, steel almirah, diwan with block-print cover. The window must frame
+the clock tower.
+
+Aarav's room (beside the mandir): gadda on the floor, matka, wall pegs with
+clothes, a brass diya, grandmother's framed photo, a souvenir shelf, barred
+window that looks at the mandir.
+
+Ghat + mandir: wide stone steps into the river, cane umbrellas, moored boats
+that bob, an old Shiv mandir with a shikhara, mandapa, Nandi, two chhatris;
+houses on the far bank.
+
+Platform 2: raised platform (1 m) with a canopy and scalloped valance, tea
+stall, benches, a signal, platform steps.
+
+Chowk: fence, flower beds, red post box, hand pump.
+
+decor.js paints tactile surfaces on tiny canvases (red oxide, terrazzo,
+block print, durrie, crochet) and hand-painted wall ads in the lane as
+colour and shape only, never readable words.
+
+Done when: each place in the place list looks like a lived-in room or
+corner, nothing floats, every object touches a surface.
+"""
+
+PHASE 4: WATER, WEATHER, LIFE
+"""
+Build water.js, weather.js and life.js.
+
+water.js: one ShaderMaterial plane for the river: gentle swell, small
+ripples, fresnel to the sky colour, stepped pixel glints from the sun,
+shore foam where depth is shallow, a moving light net in the shallows,
+rain rings when it rains. Stretch it far east and west so the river runs
+out of sight.
+
+weather.js presets (cloud, rain, fog, haze, wind, storm):
+clear   0.05 0    0    0 1.0 0
+haze    0.15 0    0.25 1 1.5 0   (hot dusty loo afternoon)
+cloudy  0.8  0    0.1  0 1.4 0
+drizzle 0.85 0.35 0.15 0 1.2 0
+monsoon 1    1    0.3  0 2.4 1   (lightning + thunder)
+fog     0.45 0    1    0 0.3 0   (winter morning)
+Blend towards the target preset over about 6 s. Keys F and 1..6.
+Each frame restore the time-of-day lighting first, then layer weather:
+darken and grey the fog, pull fog near/far in (to 3 / 38 m in heavy rain),
+dim the sun under cloud, overcast sky shell, post sat and grade shifts.
+Ground materials darken as the lane gets wet, puddle decals fade in.
+
+Rain: ONE LineSegments mesh of 2600 streaks in a 36 x 22 x 36 m box that
+wraps around the camera in the vertex shader (mod around camera position),
+falling at 11 m/s with wind slant. Splashes: 260 points within 18 m that
+pop and fade.
+
+ROOF MAP (so it never rains indoors): while it rains, about twice a second
+(or after moving 2 m) render the scene from straight above with an
+orthographic camera covering 40 x 40 m around the player (snapped to 1 m),
+256 x 256 HalfFloat target, using scene.overrideMaterial = a shader that
+writes world height into R and 1.0 into G (handle InstancedMesh via
+instanceMatrix). Hide rain, splashes, stars, moon and sky shell during the
+pass, null the background, clear to 0. Pass the ortho view-projection matrix
+to the rain and splash shaders. In the rain vertex shader, hide a streak if
+its y is below the stored height + 0.03. Splashes sit at the stored height,
+so they land on roofs, awnings or the ground, whichever is on top.
+
+life.js: wind sway in leaves and plants (vertex shader), cloth ripple on
+laundry, curtains, gamchas and the tapri tarp, flag flutter, two kites on
+strings, crow and pigeon flocks, chulha smoke and incense, lamp flicker,
+boat bob, slow cloud drift. Kites come down when it rains.
+
+Done when: monsoon looks heavy outside, Rhea's room, Aarav's room and the
+verandah stay dry, lightning flashes with a delayed thunder hook.
+"""
+
+PHASE 5: HORIZON AND SKY
+"""
+Build horizon.js: make the town feel endless.
+
+- One 1.5 km vertex-coloured terrain around the town. Height:
+  inside the river band return -3.2; otherwise
+  -0.4 + lift * (fbm * 7 + mountains), where lift rises with distance
+  outside the town rectangle (|x| > 120, z > 50 or z < -110), is zero near
+  the river banks, flat around the statue clearing (ellipse at (14, -126),
+  radii 42 x 34), and flat within 28 m of the railway (z = -19.8).
+  Colours: fields in patchwork greens and mustard, wet riverbank #6a7a6a.
+- 2200 instanced trees (trunk + canopy) in groves and 420 instanced huts
+  with roofs in small villages.
+- Three ridges as long low-poly strips at 980 m, 760 m and 560 m
+  (far ridge #55657a / #7c8aa0 with snow caps), blended into fog colour.
+- Widen the sky: scale the sky dome x4, stars x4.2, camera far >= 1600,
+  push the sun disc out x4.1. Fog near 70, far 460 so the plain fades away.
+- Carry the river water plane out of sight both ways (scale x 8).
+
+Done when: from the ghat or the clock tower you see fields, groves and
+villages fading into hazy blue mountains, with no hard edge anywhere.
+"""
+
+PHASE 6: THE STATUE AND THE SECRET GROVE
+"""
+Build shrine.js. ORIGINAL DESIGN: a dark bronze-steel bust of Shiva as the
+first yogi. Do not copy any real statue's proportions or face.
+
+- Position (14, 0, -128) across the river, facing the town (+z).
+- Stepped plinth: 3 tiers, BoxGeometry(38 - i*5, 0.9, 22 - i*3).
+- Bust group raised 3.6 m, scale 1.32: chest as a half ellipsoid, neck,
+  head (radius 5.6 at height 21) sculpted from a deformed sphere with brow,
+  nose, closed meditative eyes, lips. Material MeshStandard #57545e,
+  roughness 0.62, metalness 0.12, smooth shading.
+- Details on the surface: three horizontal ash lines (tripundra) on the
+  forehead and a vertical third eye, matted locks as a top knot plus 24
+  rope tubes falling to the shoulders, crescent moon in the locks, a
+  serpent coiled at the neck with a raised hood and head, a rudraksha mala
+  of 72 beads across the chest.
+- A warm wash light on the face at night.
+- Secret grove at its foot: a dhuni fire pit with animated flames and a
+  flickering point light, tridents with fluttering flags, a small lingam,
+  a bell frame, an old banyan with aerial roots.
+- Old stone causeway at x = 14 from z = -43.2 to -85.3, slightly awash,
+  with half steps at each end so the player can climb on (step <= 0.48).
+- Add the places "Old causeway" and "Adiyogi grove".
+
+Done when: the statue reads clearly as a serene face from the ghat by day
+and is lit warmly at night, and you can walk the causeway to the grove.
+"""
+
+PHASE 7: THE TRAIN
+"""
+Build train.js.
+
+- Line along z = -19.8 (rail top 0.45), from a buffer stop at x = -6 east
+  to x = 780 on an embankment. Instanced sleepers, two rails, overhead
+  wire masts on the north side every 45 m with catenary wires, a signal at
+  x = 150, platform 2 steps at x 6.5..8.3.
+- A 3-coach electric local (each coach 19.5 m, cabs at both ends, a
+  pantograph, transparent windscreen, head and tail lights, livery in
+  faded maroon and cream). It stops with its nose at x = 4.
+- Timetable (game hours): arrives 06:12, 08:30, 11:00, 13:24, 16:06,
+  18:24, 21:00. Approach 0.9 h from x = 720, dwell 0.4 h, depart 0.9 h.
+  Ease in and out. Horn when x < 420, again when x < 90, and when leaving.
+  A rumble sound that follows the train.
+- K = ride the next train in from the driver's cab (camera in the cab,
+  fast-forward the clock to the approach), then drop the player on
+  platform 2 when it stops.
+
+Done when: trains arrive on time, horns play, and K gives a cab POV ride
+into town.
+"""
+
+PHASE 8: THE CAST (VOXEL CHARACTERS)
+"""
+Build voxel.js and townsfolk.js.
+
+Characters are sprite-stack style voxel figures (about 1.7 m tall, voxels of
+about 1.3 cm drawn as instanced or face-culled merged meshes), split into
+rig parts on a joint hierarchy: hips, torso, head, upper arms, forearms,
+thighs, shins. Features:
+- Walk gait driven by distance, planted feet, two-bone leg IK, hip bob.
+- Poses: idle, sit, talk, explain, story, sip, wave, bow, phone_up.
+  Crossfade between poses over time tracks.
+- Blinks every 3 to 5 s. Mouth visemes flap (about 6 syllables a second,
+  0 to 2 voxel openings) during talk, explain and story poses.
+- A painted face layer: eye whites, irises that track the camera with small
+  saccades, brows, nose shade, lips, light blush.
+- Path following: path = [{t, pos:[x, z]}], face (radians or 'camera').
+
+Main cast:
+- Kabir Chacha, 58: salt and pepper hair, thick brows, trimmed grey beard,
+  faded maroon half-sleeve kurta, checked gamcha on the shoulder.
+- Rhea, 23: shoulder-length wavy black hair in a loose clip, round thin
+  metal glasses, small nose stud, oversized mustard shirt over a white tee,
+  jeans, wired earphones round her neck, hands in pockets.
+- Vikram, 35: neat short hair, light stubble, light blue half-sleeve formal
+  shirt with folded sleeves, dark trousers, steel watch.
+- Aarav, 30: medium wavy hair, short beard, sandalwood tilak, off-white
+  kurta, saffron stole, canvas sling bag, rudraksha bracelet.
+Townsfolk types: man, woman in sari, elder, kid, sadhu, each with seeded
+palette variations. C switches which cast member the player is in third
+person.
+
+Done when: all four stand at the tapri looking like distinct people, they
+blink and talk, and walk without foot sliding.
+"""
+
+PHASE 9: NAVIGATION AND DAILY ROUTINES
+"""
+Build nav.js and routine.js.
+
+nav.js: sample the box colliders into a 0.5 m walk grid over x -48..52,
+z -46..24 (mark a cell open if a capsule fits and the floor step is
+<= 0.48). A* with 8 neighbours, then string-pull the path. Build under
+50 ms, one path under 15 ms.
+
+routine.js: a timetable for everyone, re-planned when the clock jumps.
+- 10 townsfolk with jobs: shopkeepers open shutters at 8 and sit at their
+  counters, tapri regulars, women at the hand pump, people at the ghat and
+  mandir, commuters who walk to platform 2 and board the train, a sadhu,
+  elders on the chowk benches. Everyone walks home at night and vanishes
+  through their door (doors on the bazaar facades at z = +-4.2).
+- Kabir tells a story (story pose, visemes, a listening crowd) whenever two
+  or more people sit at his tapri. If the player stands near, he turns and
+  talks to the player.
+- Gully cricket: 5 kids in the lane 07:00 to 08:42 and 16:00 to 18:36, a
+  7 s cycle (bowl, bat "tok" sound, a chase), with a visible ball.
+- Rhea streams from her room at 06:24 and 19:00 and shoots in the lane late
+  morning. Vikram streams from the verandah at 17:36 and sits at the chowk
+  at noon. Aarav streams the aarti at the ghat at 04:54 and 17:24.
+  Streaming = phone held up in the hand (attach to the forearm), a small red
+  light, mouth moving.
+
+Done when: at 07:30 the lane has cricket, shopkeepers and a tapri crowd;
+at 22:00 the lane is empty and windows are lit.
+"""
+
+PHASE 10: MIDNIGHT RITUAL
+"""
+Build ritual.js. Between 23:00 and 04:00 at the statue grove:
+- 5 sadhus with black robes and ash-grey skin sit round the dhuni, arms
+  rising with the rhythm of a damru (a damru sound every 1.2 s when the
+  player is near). The fire light grows.
+- From about 00:00, 8 pale translucent visitors (additive blending,
+  opacity 0.4, tint #8fd8ff, a soft cyan glow light) rise from the water,
+  cross the river, circle the fire, bow to the statue and fade by 03:30.
+Done when: at 00:30, standing at the Adiyogi grove, the scene is eerie and
+quiet, never gory.
+"""
+
+PHASE 11: SOUND
+"""
+Build soundscape.js, all synthesised in WebAudio (no files):
+proximity sources with HRTF panners: kettle boil at the tapri, lane voices,
+river, ghat birds, mandir bell at dawn and dusk, station horn and bell,
+Vikram's radio, Rhea's fan, clock tower chime on the hour, footsteps by
+surface (dirt, wood, water), rain bed scaled by rain amount, thunder after
+lightning. API: oneShot(name, position, gain, refDistance) and
+follower(refDistance) returning { set(position, gain, speed) } for moving
+sources like the train. M mutes, N cycles a gentle score (two synthesised
+raga-style loops and off). Start audio on the first user click.
+"""
+
+PHASE 12: PERFORMANCE AND UI
+"""
+Build optimize.js and ui.js.
+
+optimize.js, run after the town is built and before the loop starts:
+1. Dedupe identical materials.
+2. Collect box colliders from static meshes (skip anything flagged
+   userData.keep or moving).
+3. Merge static meshes per 24 m grid cell by material
+   (about 4,000 meshes to about 360 draw calls).
+Target: 45+ fps on Intel UHD 630 integrated graphics.
+
+ui.js: a slim bottom bar with the clock slider, play/pause, weather buttons,
+place dropdown, view dropdown, sound toggle, settings gear and an fps
+counter. Settings panel: look preset (Crisp, HD, Pixel art, Light), pixel
+size, palette mix, field of view, look speed; saved to localStorage.
+H toggles a help overlay listing every key. O = photo mode (hide UI).
+Keys: WASD/arrows walk, Shift run, X slow, Space jump, mouse look, wheel
+zoom, right mouse hold zoom, G free camera, V view, C cast, P place,
+K ride the train, F or 1..6 weather, T clock, [ ] time, M sound, N score,
+Q look preset, comma settings, O photo, H help.
+"""
+
+
+4. ACCEPTANCE CHECKLIST (test every item)
+-----------------------------------------
+[ ] Loads with no console errors, 45+ fps on a mid laptop.
+[ ] Every place in the list teleports to a sensible spot.
+[ ] Clock tower hands match the game clock; chime on the hour.
+[ ] Sunrise, noon, sunset and night all look intentional (no black frames).
+[ ] Monsoon: heavy rain outside, dry inside rooms and under the verandah and
+    tapri tarp, splashes on roofs and ground, lightning and thunder.
+[ ] From the ghat: river, far bank, statue face readable, ridges in haze.
+[ ] No hard terrain edge or void anywhere you can see.
+[ ] Train arrives at 06:12 etc., horns, K cab ride drops you on platform 2.
+[ ] Cricket in the lane at 07:30 and 17:00; tapri story with 2+ listeners.
+[ ] Each presenter streams at their times with a phone in hand.
+[ ] Everyone goes home at night; the lane is empty at 23:00.
+[ ] Ritual and ghost visitors at the grove at 00:30.
+[ ] Nothing floats; every prop touches a surface; no clipping into walls.
+[ ] No readable text in the world except the tapri chalk menu.
+
+
+5. FIX PROMPT PATTERN (when something breaks)
+---------------------------------------------
+"In <file>, <what you see> at <place/time> (for example: rain falls inside
+Rhea's room at 11:00 in monsoon). Expected: <what should happen>. Change only
+<file>. Do not rewrite other modules. Show me the diff."
+
+Useful debug asks:
+- "Add window.roam.hours setter and goTo(i) so I can jump in the console."
+- "Draw the nav grid as a debug canvas overlay when I press F9."
+- "Log draw calls and triangle count every 5 s."
+
+
+6. WHAT IS INTENTIONALLY DIFFERENT FROM THE REPO BUILD
+------------------------------------------------------
+- The repo carves the four cast members from painted turnaround sheets
+  (tools/stack_character.py). In AI Studio, build them procedurally from
+  the descriptions in Phase 8 instead.
+- The repo optionally loads CC0 Poly Haven textures, CC BY 4.0 Polyfork
+  props and Mixkit audio from out/assets/. This rebuild uses only code-made
+  textures and synthesised sound, so there is nothing to license or credit.
+- The statue stays an original design. Keep it that way.
+
+
+7. CHANNELS THAT LIVE IN THIS TOWN (for context only)
+-----------------------------------------------------
+01 Rhea, Kesarganj Times: daily tech khabar, "kaam ka hai ya nahi?"
+02 Kabir Chacha, Tapri ki Kahani: serialized stories told at the tapri.
+03 Aarav, Yatra: grandmother's katha taken to the real places.
+04 Vikram, Chai aur Paisa: money talk from the balcony, education only,
+   "Seekhne ke liye. Advice nahi." sticky note always in frame.
+Full looks: docs/world/instagram_looks.md. World rules:
+docs/world/world_bible.md.
