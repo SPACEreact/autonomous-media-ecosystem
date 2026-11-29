@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kesarganj</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1a1410;font:12px/1.3 ui-rounded,system-ui,sans-serif;color:#f3e6cf}
+  #view{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;touch-action:none}
+  #hud{position:fixed;left:10px;bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 20px);
+       background:rgba(40,26,18,.55);border:1px solid rgba(243,230,207,.18);border-radius:10px;padding:6px 8px;backdrop-filter:blur(3px)}
+  #hud button,#hud select{font:inherit;color:inherit;background:rgba(243,230,207,.08);border:1px solid rgba(243,230,207,.2);border-radius:7px;padding:3px 7px;cursor:pointer}
+  #hud button.on{background:#c9702a;border-color:#e8a14a}
+  #hud select option{background:#2a1c14}
+  #clock{font-variant-numeric:tabular-nums;font-weight:600;min-width:40px;text-align:center}
+  #time{width:110px;accent-color:#e8a14a}
+  #fps{opacity:.5;min-width:44px}
+  #help{position:fixed;right:10px;top:10px;background:rgba(40,26,18,.7);border-radius:10px;padding:10px 12px;line-height:1.6;display:none}
+  #help.show{display:block}
+  #load{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;letter-spacing:.08em;color:#e8a14a;background:#1a1410}
+  .sep{width:1px;height:18px;background:rgba(243,230,207,.2)}
+  #settings{position:fixed;right:10px;bottom:56px;display:none;background:rgba(40,26,18,.82);border:1px solid rgba(243,230,207,.18);border-radius:10px;padding:10px 12px;line-height:2;backdrop-filter:blur(3px)}
+  #settings.show{display:block}
+  #settings label{display:flex;justify-content:space-between;gap:10px;align-items:center}
+  #settings input[type=range]{width:120px;accent-color:#e8a14a}
+  #settings select{font:inherit;color:inherit;background:rgba(243,230,207,.08);border:1px solid rgba(243,230,207,.2);border-radius:7px}
+  #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:rgba(40,26,18,.7);border-radius:8px;padding:5px 10px;opacity:0;transition:opacity .3s;pointer-events:none}
+  #toast.show{opacity:1}
+  #cross{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(243,230,207,.55);pointer-events:none}
+  body.photo #hud,body.photo #help,body.photo #settings,body.photo #cross,body.photo #toast{display:none}
+  #town-map[hidden]{display:none}
+  #town-map{position:fixed;inset:0;z-index:2;overflow:auto;background:#1a1410}
+  #town-map main{max-width:38rem;margin:auto;padding:24px 18px;font:16px/1.5 system-ui,sans-serif}
+  #town-map h1,#town-map h2{line-height:1.2}
+  #town-map a{color:#ffcf7a}
+  .map-places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;
+    background:#684b35;border:1px solid #a48665;border-radius:10px}
+  .map-places details{padding:9px;background:#2f251e;border-radius:6px}
+  .map-places details p{margin:6px 0 0;font-size:14px}
+  .map-places summary{cursor:pointer;font-weight:600}
+  .map-places .riverbank{background:#234a52}
+</style>
+<script type="importmap">
+{ "imports": { "three": "/autonomous-media-ecosystem/runtime/motion_kit/node_modules/three/build/three.module.js",
+  "three/addons/": "/autonomous-media-ecosystem/runtime/motion_kit/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <span id="clock">07:00</span>
+  <input id="time" type="range" min="0" max="23.99" step="0.01" title="Time of day">
+  <button id="run" class="on" title="Clock running (T)">⏵</button>
+  <span class="sep"></span>
+  <button data-w="clear" title="Clear (1)">☀</button>
+  <button data-w="haze" title="Hot haze (2)">◌</button>
+  <button data-w="cloudy" title="Cloudy (3)">☁</button>
+  <button data-w="drizzle" title="Drizzle (4)">⋰</button>
+  <button data-w="monsoon" title="Monsoon storm (5)">⚡</button>
+  <button data-w="fog" title="Winter fog (6)">≋</button>
+  <span class="sep"></span>
+  <select id="place" title="Go to (P)"></select>
+  <select id="who" title="Walk as (C, V)"></select>
+  <button id="snd" title="Sound (M)">♪</button>
+  <button id="gear" title="Look and controls (,)">⚙</button>
+  <span id="fps"></span>
+</div>
+<div id="help"><a href="/autonomous-media-ecosystem/credits.html" target="_blank" style="color:inherit">Asset credits</a> · 
+  Click to look around · WASD / arrows walk · Shift run · X or Alt slow · Space jump<br>
+  Wheel zoom (third person: distance) · right mouse hold to zoom · G free camera (Q/E down/up, wheel speed)<br>
+  Q look: crisp / HD / pixel art · , settings · O photo mode (hides all UI) · N score: two tracks or off<br>
+  P next place · C walk as the cast · V first person / third person · K ride the next train in<br>
+  1–6 weather · F next weather · [ ] time · T clock on/off · M sound · H help<br>
+  Phone: left thumb walks, right thumb looks<br>
+  <span style="opacity:.6">?q=low for older devices · ?q=pixel the shot look · ?t=19.5 start at night · ?w=monsoon</span>
+</div>
+<div id="settings">
+  <label>Look <select id="q"><option value="crisp">Crisp</option><option value="hd">HD</option><option value="pixel">Pixel art</option><option value="low">Light (old devices)</option></select></label>
+  <label>Pixel size <span><input id="pix" type="range" min="1" max="4" step="0.25"> <span id="pixv"></span></span></label>
+  <label>Palette <input id="pal" type="range" min="0" max="1" step="0.05"></label>
+  <label>Field of view <input id="fov" type="range" min="45" max="100" step="1"></label>
+  <label>Look speed <input id="sens" type="range" min="0.3" max="3" step="0.05"></label>
+</div>
+<div id="toast"></div>
+<div id="cross"></div>
+<div id="load" role="status">Loading Kesarganj…</div>
+<div id="town-map" hidden>
+  <main>
+    <h1 tabindex="-1">Kesarganj</h1>
+    <p id="startup-message"></p>
+    <h2>Town map</h2>
+    <div class="map-places">
+      <details class="riverbank"><summary>River ghat</summary><p>Stone steps lead down to the river, where Aarav films the evening aarti.</p></details>
+      <details><summary>Old Shiv mandir</summary><p>Aarav’s father is the pujari at the town temple.</p></details>
+      <details><summary>Platform 2</summary><p>The local train pulls in here on Station Road.</p></details>
+      <details><summary>Clock tower chowk</summary><p>The clock faces the market and can be seen from Rhea’s window.</p></details>
+      <details><summary>Kabir’s chai tapri</summary><p>Stop at the bazaar corner for chai and a story from Kabir.</p></details>
+      <details><summary>Post office</summary><p>Look for the letterbox off Bazaar Lane.</p></details>
+      <details><summary>Vikram’s balcony</summary><p>Vikram films his finance reels here, overlooking Kabir’s stall.</p></details>
+      <details><summary>Rhea’s terrace room</summary><p>Rhea files her stories from above her parents’ kirana shop.</p></details>
+    </div>
+    <p><a id="retry-3d" href="./roam.html?q=low">Try 3D in Light mode</a></p>
+  </main>
+</div>
+<script type="module">
+  const canvas = document.getElementById('view');
+  let contextFailed = false;
+  canvas.addEventListener('webglcontextcreationerror', () => { contextFailed = true; });
+
+  try {
+    await import('./roam.js');
+  } catch (error) {
+    console.error('Kesarganj startup failed', error);
+    const params = new URLSearchParams(location.search);
+    params.set('q', 'low');
+    document.getElementById('retry-3d').href = '?' + params.toString();
+    document.getElementById('startup-message').textContent = contextFailed
+      ? 'This browser couldn’t start WebGL for the 3D walk. Open any place below to explore the town.'
+      : 'The 3D walk couldn’t finish loading. You can still explore the town below.';
+    document.getElementById('load')?.remove();
+    const map = document.getElementById('town-map');
+    map.hidden = false;
+    map.querySelector('h1').focus();
+  }
+</script>
+</body>
+</html>
