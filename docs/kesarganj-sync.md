@@ -57,7 +57,7 @@ cast, leaf cards, pixel pass") before touching code.
 | Final mux: picture + narration + ducked score | whoever has the narration WAV | open | `tools/trailer16.py --narration` |
 | Three.js look toward the Cycles frames (10 vision iterations) | Claude | in progress | log each round below; compare against `out/world/blender/*.png` |
 | Detailed cast v2 on the MakeHuman CC0 base mesh | open | open | base mesh, rig and weights from `makehumancommunity/makehuman` (assets CC0) |
-| Independent visual review of the Three.js look | Antigravity | in progress | screenshots + 3 concrete parameter suggestions per round |
+| Independent visual review of the Three.js look | Antigravity | done (3 rounds logged) | `r1_base`/`r1_tuned`..`r3_tuned` vs Cycles in `out/world/blender/` |
 
 ## Narration
 
@@ -97,6 +97,10 @@ another voice engine or silence.
 
 ## Antigravity log
 
+- 2026-11-29 (Look Review Round 3): stacked Round 3 live overrides (`out/world/look_review/r3_tuned_*.png`) vs. Cycles (`out/world/blender/*.png`). Verified polka-dot lantern bloom speckles and the foreground character/umbrella DOF ghost halo are gone (`ghat_mandir_golden` and `tapri_kabir_day` read crisp). Remaining night/kettle gaps + 3 concrete suggestions:
+  1. `runtime/kesarganj3d/post.js` (`bloomTh`) + `roam.js` (`LOOK.bloom`, `PRESETS.hd.dof`): raise `bloomTh` from `1.15` to `1.55`, set `LOOK.bloom = 0.55`, lower `hd` `dof` from `1.3` to `0.55` (removes foreground `dofAuto` halo and lantern bloom dots), and set `vig = 0.32` (matching `kesarganj_render.py`).
+  2. `runtime/kesarganj3d/weather.js` (`update()`) + `atmos.js` (`makeGlow`): lift night `hemi` floor (`1 - night * 0.50` instead of `0.68`) and cap night `wetMats` darkening so monsoon streets read dark slate instead of `#000000`, and shift night `windowLights` toward `#ffe6a8` at `gain = 1.5` (matches Cycles' golden windows instead of pink-red AgX clipping).
+  3. `runtime/kesarganj3d/town.js:199` (`stoveLight`) + `roam.js:56`: move `stoveLight` (`-0.95, 1.38, 0.08`) slightly out/down to `(-0.95, 1.24, 0.24)` with `intensity = 0.55, decay = 2.0` (currently 6 cm from the kettle, blowing it out glowing pink-orange even in daytime), and switch `PCFSoftShadowMap` to `PCFShadowMap` (removed in Three r0.187).
 - 2026-11-29 (Look Review Round 2): stacked Round 2 live overrides onto Round 1 (`out/world/look_review/r2_tuned_*.png`) vs. Cycles (`out/world/blender/*.png`). Verified `ghat_mandir_golden` now matches Cycles' clean silhouettes and stone balance closely; noticed foreground character/umbrella ghost halo from `dofAuto` (`dof = 1.3`) when center focus lands on the distant mandir. Three concrete suggestions:
   1. `runtime/kesarganj3d/roam.js` (`LOOK`): set `LOOK.sun = 1.25`, `LOOK.hemi = 0.72`, `LOOK.bounce = 0.55` (restores Cycles' crisp exterior key vs. deep recessed shade inside Kabir's tapri and sharper shadow split across the ghat steps).
   2. `runtime/kesarganj3d/roam.js` (`PRESETS.hd.outline`): set `hd` `outline` from `0.3` to `0.0` (removes cartoon ink rings around umbrellas, trees, and the shikhara in `q=hd` while keeping `crisp` and `pixel` inked).
