@@ -38,7 +38,8 @@ function findChrome() {
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'kesarganj-'));
 const dbg = 9300 + Math.floor(Math.random() * 500);
 const chrome = spawn(findChrome(), ['--headless=new', `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`,
-  '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--no-first-run', '--window-size=1080,1920', 'about:blank'], { stdio: 'ignore' });
+  '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--no-first-run', '--window-size=1080,1920',
+  ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });   // root in containers needs no-sandbox
 
 let targets;
 for (let i = 0; i < 80 && !targets; i++) {
