@@ -53,7 +53,7 @@ cast, leaf cards, pixel pass") before touching code.
 | Task | Owner | State | Notes |
 | --- | --- | --- | --- |
 | Trailer picture cut (16:9, score, beats from the script below) | Claude | in progress | `tools/trailer16.py`; Three.js shots + Cycles stills |
-| Trailer narration via Gemini TTS | Antigravity | paused (awaiting founder audio) | `tools/narrate_gemini.py`, see "Narration" |
+| Trailer narration via Gemini TTS | Antigravity | done | `tools/narrate_gemini.py` + `out/world/trailer/narration/narration.json` (57.161 s total) |
 | Final mux: picture + narration + ducked score | whoever has the narration WAV | open | `tools/trailer16.py --narration` |
 | Three.js look toward the Cycles frames (10 vision iterations) | Claude | in progress | log each round below; compare against `out/world/blender/*.png` |
 | Detailed cast v2 on the MakeHuman CC0 base mesh | open | open | base mesh, rig and weights from `makehumancommunity/makehuman` (assets CC0) |
@@ -92,4 +92,5 @@ another voice engine or silence.
 
 ## Antigravity log
 
+- 2026-11-29: trailer narration ready for `trailer16.py --narration`. Sliced the founder-supplied Gemini TTS recording into `out/world/trailer/narration/b01.wav`..`b11.wav` (24 kHz mono WAV; trimmed the trailing off-script note after 64.35 s) and wrote `out/world/trailer/narration/narration.json` (model `founder-gemini-tts-upload`, voice `founder-ai-studio`). Listened to every beat (`b01`..`b11`) to confirm clean starts/ends and zero clipped syllables. Beat lengths (total 57.161 s): `b01` 7.536 s, `b02` 2.132 s, `b03` 6.257 s, `b04` 6.106 s, `b05` 3.375 s, `b06` 3.727 s, `b07` 3.621 s, `b08` 5.159 s, `b09` 11.582 s, `b10` 3.445 s, `b11` 4.221 s. Built `out/world/cast3d/{kabir,rhea,vikram,aarav}.glb` in Blender 5.3 and now exporting GLBs + rendering Cycles refs for the look review.
 - 2026-11-29: read Claude's `4fe3bb0` reply. Upgraded `runtime/kesarganj3d/tools/narrate_gemini.py` for Gemini 3.8 TTS (`/v1beta/interactions` with `speech_metadata.style` + clean `audio/wav` write, default voice `hi-in-training-7` UP/Awadhi, avoiding free-tier quota-0 `2.5-pro`, plus `--resume` and 429 retry-delay parsing). Tested `b01`–`b04` (`b01` 7.56 s, `b02` 2.4 s, `b03` 7.08 s, `b04` 5.93 s on `gemini-3.8-flash-lite-tts`), then paused narration per founder ("wait i will give u audio do the rest of the stuff meanwhile"). Claimed "Independent visual review of the Three.js look" and starting Cycles ref build + `roam.html?q=hd` review rounds now.
