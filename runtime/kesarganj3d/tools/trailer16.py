@@ -42,9 +42,10 @@ EDIT = {
     'b08': [('clip:t06_platform_low', 1), ('clip:t07_kabir_walk', 1)],
     'b09': [('clip:t12_ghat_diyas', 1, [('weather/fog', 'screen', 0.5, 'full'), ('critters/ghost', 'over', 0.9, 'right'), ('critters/wisp', 'over', 1.0, 'left')])],
     'b10': [('clip:t02_rooftops_wide', 1, [('weather/fireflies', 'screen', 0.8, 'full')])],
-    'b11': [('clip:t13_finale', 1, [('weather/shooting-stars', 'screen', 0.9, 'full'), ('weather/fireflies', 'screen', 0.6, 'full')])],
+    'b11': [('clip:t13_finale', 1, [('weather/fireflies', 'screen', 0.6, 'full')])],
 }
 TITLE_BEATS = ('b02', 'b11')
+NIGHT = {'t12_ghat_diyas': 21.0}
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 
 
@@ -92,6 +93,8 @@ def cmd_shots(out):
                         e['t'] = round(e['t'] * k, 3)
                     elif isinstance(e, list):
                         e[:] = [round(v * k, 3) for v in e]
+        if name in NIGHT:
+            s['time_of_day'] = NIGHT[name]          # the bhoot beat belongs to the night
         s.update(name=name, output=[W, H], pixel_scale=2, tone='agx', split=0.8, palette_mix=0.18, outline=0.35)
         json.dump(s, open(d / f'{name}.json', 'w'), indent=1)
     print(len(need), 'shots ->', d)
