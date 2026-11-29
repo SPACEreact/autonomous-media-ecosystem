@@ -5,8 +5,8 @@
 // three vloggers go live at their hours (phone up, a red light on), kids play
 // gully cricket in the lane, and commuters ride the local in and out.
 import * as THREE from 'three';
-import { voxelPuppetFromDoc } from './voxel.js';
-import { makeTownsfolk } from './townsfolk.js';
+import { voxelPuppetFromDoc } from './voxel.js?v=mx1vfpg9';
+import { makeTownsfolk } from './townsfolk.js?v=mx1vfpg9';
 
 const inH = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
 const dirTo = ([dx, dz]) => Math.atan2(dx, dz);

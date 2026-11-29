@@ -4,8 +4,8 @@
 // library, a procedural walk cycle and path following. Same interface as the 2D
 // Puppet in rig.js (root, track, tint, update(t, camera)).
 import * as THREE from 'three';
-import { voxelGeometry } from './voxmesh.js';
-import * as TX from './textures.js';
+import { voxelGeometry } from './voxmesh.js?v=mx1vfpg9';
+import * as TX from './textures.js?v=mx1vfpg9';
 
 // Joint rotations in radians. The character faces +z. Arms hang down; x < 0
 // swings a limb forward, z rotation lifts it sideways (negative for the right

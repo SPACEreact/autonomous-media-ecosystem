@@ -108,7 +108,7 @@
   canvas.addEventListener('webglcontextcreationerror', () => { contextFailed = true; });
 
   try {
-    await import('./roam.js');
+    await import('./roam.js?v=mx1vfpg9');
   } catch (error) {
     console.error('Kesarganj startup failed', error);
     const params = new URLSearchParams(location.search);

@@ -25,7 +25,10 @@ const copy = (rel, transform) => {
 };
 const ls = (rel) => (fs.existsSync(path.join(ROOT, rel)) ? fs.readdirSync(path.join(ROOT, rel)) : []);
 // '/out/...' and '/runtime/...' inside quotes or backticks become BASE + 'out/...'
-const rebase = (s) => s.replace(/(['"`])\/(out|runtime)\//g, `$1${BASE}$2/`);
+const VER = Date.now().toString(36);
+const rebase = (s) => s.replace(/(['"`])\/(out|runtime)\//g, `$1${BASE}$2/`)
+  // cache-bust our own modules per build, so phones never mix old and new code
+  .replace(/((?:from|import)\s*\(?\s*['"]\.\.?\/[^'"]+?\.js)(['"])/g, `$1?v=${VER}$2`).replace(/(src="[^"]+?\.js)"/g, `$1?v=${VER}"`);
 
 // roam code
 const K = 'runtime/kesarganj3d';
