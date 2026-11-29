@@ -2,16 +2,16 @@
 // camera, and renders deterministic frames through a pixel-art post pass.
 // window.stageReady resolves when loaded; window.renderFrame(i) draws frame i.
 import * as THREE from 'three';
-import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx1vfpg9';
-import { makeGlow } from './atmos.js?v=mx1vfpg9';
-import { loadCastPuppet } from './cast3d.js?v=mx1vfpg9';
-import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx1vfpg9';
-import { loadVoxelPuppet } from './voxel.js?v=mx1vfpg9';
-import { buildLife } from './life.js?v=mx1vfpg9';
-import { preloadPhotos, dressTown } from './assets.js?v=mx1vfpg9';
-import { makePost } from './post.js?v=mx1vfpg9';
-import { makeWater } from './water.js?v=mx1vfpg9';
-import { dressInteriors } from './decor.js?v=mx1vfpg9';
+import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx1vl188';
+import { makeGlow } from './atmos.js?v=mx1vl188';
+import { loadCastPuppet } from './cast3d.js?v=mx1vl188';
+import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx1vl188';
+import { loadVoxelPuppet } from './voxel.js?v=mx1vl188';
+import { buildLife } from './life.js?v=mx1vl188';
+import { preloadPhotos, dressTown } from './assets.js?v=mx1vl188';
+import { makePost } from './post.js?v=mx1vl188';
+import { makeWater } from './water.js?v=mx1vl188';
+import { dressInteriors } from './decor.js?v=mx1vl188';
 
 const smooth = (k) => k * k * (3 - 2 * k);
 const params = new URLSearchParams(location.search);

@@ -11,8 +11,8 @@
 // are kept on .clips for shots that want them instead of the procedural brain.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { VoxelPuppet } from './voxel.js?v=mx1vfpg9';
-import * as TX from './textures.js?v=mx1vfpg9';
+import { VoxelPuppet } from './voxel.js?v=mx1vl188';
+import * as TX from './textures.js?v=mx1vl188';
 
 const MAP = {                       // skeleton bone <- voxel joint (voxel-shell bodies)
   spine: 'torso', head: 'head', upper_arm_r: 'upper_arm_r', upper_arm_l: 'upper_arm_l',
@@ -30,10 +30,10 @@ const loader = new GLTFLoader();
 async function loadGLTF(base) {
   // GLB first; hosts that only serve JSON get the same file as base64 in NAME.cast.json
   try {
-    const r = await fetch(`${base}.glb?v=scan1`, { cache: "no-cache" });
+    const r = await fetch(`${base}.glb?v=scan2`, { cache: "no-cache" });
     if (r.ok && (r.headers.get('content-type') || '').indexOf('html') < 0) return await loader.parseAsync(await r.arrayBuffer(), '');
   } catch { /* fall through */ }
-  const j = await (await fetch(`${base}.cast.json?v=scan1`)).json();
+  const j = await (await fetch(`${base}.cast.json?v=scan2`)).json();
   const bin = Uint8Array.from(atob(j.glb_base64), (c) => c.charCodeAt(0));
   return loader.parseAsync(bin.buffer, '');
 }
@@ -58,7 +58,7 @@ export class Cast3DPuppet extends VoxelPuppet {
       o.frustumCulled = true;
       if (this.mh) {                                     // vertex-coloured skin and cloth, textured eyes
         const src = o.material;
-        if (src.map) { src.map.colorSpace = THREE.SRGBColorSpace; src.map.generateMipmaps = false; src.map.minFilter = THREE.LinearFilter; src.map.needsUpdate = true;   // scan atlases: mips bleed the white gaps between UV islands o.receiveShadow = false; o.material = new THREE.MeshLambertMaterial({ map: src.map });
+        if (src.map) { src.map.colorSpace = THREE.SRGBColorSpace; src.map.generateMipmaps = false; src.map.minFilter = THREE.LinearFilter; src.map.needsUpdate = true;   // atlas gaps are edge-padded in the GLB; mips still smear across islands o.receiveShadow = false; o.material = new THREE.MeshLambertMaterial({ map: src.map });
           o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, '  gl_FragColor.a = 0.0;\n}'); };   // marks cast pixels for post.js: no palette snap
         }   // scanned textures: smooth light, no self-shadow acne
         else o.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, color: '#ffffff' });

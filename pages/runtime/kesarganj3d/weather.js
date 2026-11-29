@@ -3,7 +3,7 @@
 // moon. Presets blend smoothly (about 6 s); time of day is layered on top of
 // town.js setTimeOfDay so the painted dusk palette stays the same.
 import * as THREE from 'three';
-import { detailUniforms } from './detail.js?v=mx1vfpg9';
+import { detailUniforms } from './detail.js?v=mx1vl188';
 
 export const PRESETS = {
   clear:   { cloud: 0.05, rain: 0, fog: 0, haze: 0, wind: 1.0, storm: 0 },

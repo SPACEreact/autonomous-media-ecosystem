@@ -4,8 +4,8 @@
 // slow circles round the fire and bow to the statue, then drift back before four.
 // Everything is placed from the game hour, so scrubbing the clock is safe.
 import * as THREE from 'three';
-import { voxelPuppetFromDoc } from './voxel.js?v=mx1vfpg9';
-import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx1vfpg9';
+import { voxelPuppetFromDoc } from './voxel.js?v=mx1vl188';
+import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx1vl188';
 
 const inH = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
