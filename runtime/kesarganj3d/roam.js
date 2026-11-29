@@ -187,6 +187,7 @@ const keepMats = new Set([...windowLights.map((w) => w.mat), ...fairyLights.map(
 console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
+const LOOK = { sun: 1, hemi: 1, bounce: 1, sat: 1, bloom: 1, grade: new THREE.Vector3(1, 1, 1) };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
@@ -440,6 +441,10 @@ function frame() {
   }
   const indoor = col.ground(me.p.x, me.p.z, me.p.y + 7).y > me.p.y + 2;
   const { night } = weather.update(t, dt, hours, camera, gy);
+  // look grade on top of weather (tuned against the Cycles renders; window.roam.look to adjust live)
+  { const L = LOOK, u = post.uniforms;
+    sun.intensity *= L.sun; hemi.intensity *= L.hemi; bounce.intensity *= L.bounce;
+    u.sat.value *= L.sat; u.bloom.value *= L.bloom; u.grade.value.multiply(L.grade); }
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
   amb.update(t, { rain: weather.state.rain, wind: weather.state.wind, night, hours, indoor });
@@ -457,4 +462,4 @@ function frame() {
 }
 $('load').remove();
 requestAnimationFrame(frame);
-window.roam = { life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };
+window.roam = { LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

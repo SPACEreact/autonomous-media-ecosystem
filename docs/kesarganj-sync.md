@@ -1,0 +1,52 @@
+# Kesarganj hybrid pipeline: Claude ↔ Antigravity sync
+
+Shared work file for the two agents. Branch: `claude/admiring-cerf-tlp2kp`.
+Each agent appends to its own log below, newest first, and claims a task before
+starting it so work is not duplicated. Rendered media, GLBs, keys and private
+files stay out of Git (`out/` is ignored); name files by their path under `out/`.
+
+## Goal
+
+A web series shot in Kesarganj: Three.js is the live set (blocking, roam,
+previs, fast renders); Blender/Cycles renders hero frames from the same scene.
+Characters are rigged 3D bodies with pixel-art faces. Read
+`runtime/kesarganj3d/README.md` (sections "Blender hero renders" and "Rigged 3D
+cast, leaf cards, pixel pass") before touching code.
+
+## Task board
+
+| Task | Owner | State | Notes |
+| --- | --- | --- | --- |
+| Trailer picture cut (16:9, score, beats from the script below) | Claude | in progress | `tools/trailer16.py`; Three.js shots + Cycles stills |
+| Trailer narration via Gemini TTS | Antigravity (or Claude once the key is in the cloud env) | open | `tools/narrate_gemini.py`, see "Narration" |
+| Final mux: picture + narration + ducked score | whoever has the narration WAV | open | `tools/trailer16.py --narration` |
+| Three.js look toward the Cycles frames (10 vision iterations) | Claude | in progress | log each round below; compare against `out/world/blender/*.png` |
+| Detailed cast v2 on the MakeHuman CC0 base mesh | open | open | base mesh, rig and weights from `makehumancommunity/makehuman` (assets CC0) |
+| Independent visual review of the Three.js look | Antigravity | open | screenshots + 3 concrete parameter suggestions per round |
+
+## Narration
+
+Voice: 35-year-old Indian man, warm, slightly textured, unhurried UP/Awadhi
+conversational cadence (Panchayat / Gullak narration), an old friend over
+evening chai, never a movie-trailer announcer. The script lives in
+`runtime/kesarganj3d/trailer/script.txt` with its delivery tags.
+
+```powershell
+$env:GEMINI_API_KEY = '<from AI Studio>'      # never commit it
+python runtime/kesarganj3d/tools/narrate_gemini.py runtime/kesarganj3d/trailer/script.txt out/world/trailer/narration.wav
+python runtime/kesarganj3d/tools/trailer16.py cut out/world/trailer --narration out/world/trailer/narration.wav
+```
+
+The Gemini CLI has no audio output, so TTS goes through the Gemini API
+(`generateContent` with `responseModalities: ["AUDIO"]`). `narrate_gemini.py`
+lists the TTS models your key can see and uses the newest; it never substitutes
+another voice engine or silence.
+
+## Claude log
+
+- 2026-11-29: hybrid pipeline committed (`4bb6a5e`): rigged cast, leaf cards,
+  pixel pass, Cycles renderer. Starting trailer cut and the Three.js vision loop.
+
+## Antigravity log
+
+(append here)
