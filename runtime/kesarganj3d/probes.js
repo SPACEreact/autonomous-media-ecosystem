@@ -1,0 +1,37 @@
+// Baked bounce light: irradiance probe grids (three r0.187 LightProbeGridWebGL, read natively by every
+// lit material, toon included). Each grid captures the lit town around it (sun, sky, lamps, coloured
+// walls) into L2 spherical harmonics, so sunlit lanes glow into the tapri, red brick tints the floor and
+// rooms take colour from their windows. Bakes progressively, a few probes per frame, and a grid only
+// switches on once it is complete; the hour moving on triggers a fresh pass.
+import { LightProbeGridWebGL } from 'three/addons/lighting/LightProbeGridWebGL.js';
+
+export const PROBE_AREAS = [
+  { name: 'lane', c: [0, 6, -1], size: [72, 12, 24], n: [24, 4, 8] },          // tapri lane, Vikram's verandah, Rhea's terrace room
+  { name: 'ghat', c: [-10, 4, -38], size: [40, 8, 16], n: [14, 3, 6] },        // ghat steps, mandir, chhatris
+  { name: 'aarav', c: [-25, 3, -26], size: [14, 6, 12], n: [7, 3, 6] },        // Aarav's house facing the mandir
+];
+
+export function makeProbes(renderer, scene, { areas = PROBE_AREAS, perFrame = 2, cubemapSize = 8, far = 60 } = {}) {
+  const grids = areas.map((a) => {
+    const g = new LightProbeGridWebGL(...a.size, ...a.n);
+    g.position.set(...a.c); g.name = `probes_${a.name}`; g.visible = false; g.intensity = 1;
+    scene.add(g);
+    return { g, total: a.n[0] * a.n[1] * a.n[2], next: 0, ready: false };
+  });
+  let gi = 0, stamp = null;
+  return {
+    grids,
+    get done() { return grids.every((x) => x.ready); },
+    get progress() { return grids.reduce((s, x) => s + (x.ready ? x.total : x.next), 0) / grids.reduce((s, x) => s + x.total, 0); },
+    // start a new pass (after the hour or weather changed enough)
+    rebake(key) { if (key === stamp) return; stamp = key; for (const x of grids) x.next = 0; gi = 0; },
+    step(intensity = 1) {
+      for (const x of grids) x.g.intensity = intensity;
+      const x = grids[gi]; if (!x || x.next >= x.total) return;
+      const count = Math.min(perFrame, x.total - x.next);
+      x.g.bake(renderer, scene, { cubemapSize, near: 0.1, far, start: x.next, count });
+      x.next += count;
+      if (x.next >= x.total) { x.ready = true; x.g.visible = true; gi = (gi + 1) % grids.length; if (grids.every((y) => y.next >= y.total)) gi = grids.length; }
+    },
+  };
+}

@@ -37,7 +37,8 @@ copy(`${K}/roam.html`, (s) => rebase(s).replace('<div id="help">',
 // three.js r0.187 (MIT): only the modules roam imports
 const T = 'runtime/motion_kit/node_modules/three';
 for (const f of ['LICENSE', 'build/three.module.js', 'build/three.core.js', 'examples/jsm/loaders/GLTFLoader.js',
-  'examples/jsm/utils/SkeletonUtils.js', 'examples/jsm/utils/BufferGeometryUtils.js']) copy(`${T}/${f}`);
+  'examples/jsm/utils/SkeletonUtils.js', 'examples/jsm/utils/BufferGeometryUtils.js',
+  'examples/jsm/lighting/LightProbeGridWebGL.js', 'examples/jsm/lighting/LightProbeGridUtils.js']) copy(`${T}/${f}`);
 
 // cast rigs and the tapri dog (our own art)
 for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) copy(`out/world/rig/${n}.vox.json`);

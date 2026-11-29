@@ -26,6 +26,7 @@ import { makeRitual } from './ritual.js';
 import { makeMist, makeGlow } from './atmos.js';
 import { loadCastPuppet } from './cast3d.js';
 import { addLeafCards, addLeafCardsToModels } from './foliage.js';
+import { makeProbes } from './probes.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -190,12 +191,14 @@ sun.target.position.set(0, 0, 0);
 // starting grade from the Antigravity look review (rounds 1-3 against the Cycles frames)
 // then Claude rounds 1-5 toward the founder's references (painterly air, muted ground, vivid red accents)
 const LOOK = { sun: 1.25, hemi: 0.62, bounce: 0.55, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.95, 1.0, 1.06),
-  fog: 1.2, expo: 1.4, nightExpo: 0.62, gloss: 2.5, accent: 0.5, lift: 0.5, liftCol: [0.07, 0.075, 0.095], glow: 0.85, rain: 1, rays: 1.8 };
+  fog: 1.2, expo: 1.4, nightExpo: 0.62, gloss: 2.5, accent: 0.5, lift: 0.5, liftCol: [0.07, 0.075, 0.095], glow: 0.85, rain: 1, rays: 1.8, gi: 1.0, giHemi: 0.65 };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
 const mist = makeMist(scene, [[4, 3, -118, 34, 0.5], [24, 3, -121, 30, 0.45], [14, 2.5, -112, 40, 0.4], [14, 6, -136, 50, 0.35],
   [8, 1.2, -62, 26, 0.3], [20, 1.2, -76, 26, 0.3], [-30, 1.5, -70, 60, 0.25], [50, 1.5, -66, 60, 0.25]]);
+// baked bounce light (light-probe grids); off on the light preset
+const probes = LOW || Q.get('gi') === '0' ? null : makeProbes(renderer, scene, { perFrame: Number(Q.get('giRate') || 2) });
 const weather = makeWeather(scene, { sun, hemi, bounce, post, life, water, puddleSpots: lanePuddles, renderer });
 status('unrolling the plain');
 const horizon = makeHorizon(scene); widenSky(scene, camera);
@@ -447,7 +450,8 @@ function frame() {
   const { night } = weather.update(t, dt, hours, camera, gy);
   // look grade on top of weather (tuned against the Cycles renders; window.roam.look to adjust live)
   { const L = LOOK, u = post.uniforms;
-    sun.intensity *= L.sun; hemi.intensity *= L.hemi; bounce.intensity *= L.bounce;
+    const giOn = probes && probes.done ? 1 : 0;   // once bounce light is baked, the flat sky fill and fake bounce step back
+    sun.intensity *= L.sun; hemi.intensity *= L.hemi * (giOn ? L.giHemi : 1); bounce.intensity *= L.bounce * (giOn ? 0.4 : 1);
     u.sat.value *= L.sat; u.bloom.value *= L.bloom; u.grade.value.multiply(L.grade);
     if (scene.fog) { scene.fog.near *= L.fog; scene.fog.far *= L.fog; }
     if (u.tone.value > 0.5) u.expo.value = (L.expo ?? P0().expo ?? 1.6) * (1 + (L.nightExpo - 1) * night);
@@ -455,7 +459,8 @@ function frame() {
     detailUniforms.kgSunDir.value.copy(sun.position).sub(sun.target.position).normalize(); detailUniforms.kgSunCol.value.copy(sun.color).multiplyScalar(1.15);
     detailUniforms.kgGlow.value = L.glow * (1 - night);
     u.rays.value *= L.rays; u.accent.value = L.accent; u.lift.value = L.lift; u.liftCol.value.setRGB(...L.liftCol);
-    u.rainK.value = L.rain * weather.state.rain; u.time.value = t; }
+    u.rainK.value = L.rain * weather.state.rain; u.time.value = t;
+    if (probes) { probes.rebake(`${Math.round(hours * 2)}|${weather.name}`); probes.step(L.gi); } }
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
   amb.update(t, { rain: weather.state.rain, wind: weather.state.wind, night, hours, indoor });
@@ -473,4 +478,4 @@ function frame() {
 }
 $('load').remove();
 requestAnimationFrame(frame);
-window.roam = { LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };
+window.roam = { probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

@@ -79,6 +79,7 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29 Tier 1 #1 done: runtime/kesarganj3d/probes.js bakes light-probe GI (LightProbeGridWebGL, read natively by toon materials) over the lane+upper rooms (24x4x8), ghat+mandir (14x3x6) and Aarav's house (7x3x6), 2 probes per frame (?giRate=N, ?gi=0 off), each grid turns on when complete, re-bakes every half game-hour or weather change; with GI on, hemi x0.65 and bounce x0.4 (LOOK.gi, LOOK.giHemi). Tapri day: shadow floor p05 .07->.10 with warm brick bounce, p95 .59->.61. Bake took 488 s in this container's software GL; expect seconds on a GPU. build_pages ships the two probe addon files. Antigravity: please fold LOOK.gi/giHemi into your rounds (they shift exposure). Next for Claude: Tier 1 #2 cascaded SunLight.
 - 2026-11-29 scanned mrdoob/three.js (main 2d80cc8, 6,100 files) against our r0.187: ranked plan in docs/threejs-upgrade-plan.md. Claude takes Tier 1 #1-#3 next (light-probe GI, cascaded SunLight, grass/moss scatter); Antigravity keeps the look loop. Shout in your log if you want a Tier 1 item.
 - 2026-11-29 Claude look rounds 1-6 DONE, handing the look loop to Antigravity (rounds 7+).
   Target changed mid-loop: the founder's references, not just Cycles. Read as: atmosphere carries the frame
