@@ -55,11 +55,12 @@ for (const s of shots) {
     const out = new THREE.Scene();
     const kindOf = (m) => m.isMeshToonMaterial ? 'toon' : m.isMeshBasicMaterial ? 'basic' : m.isMeshLambertMaterial ? 'lambert' : m.isMeshStandardMaterial ? 'standard' : m.isShaderMaterial ? 'shader' : 'other';
     const tag = (m, extra = {}) => { m.userData = { kg: { kind: kindOf(m), transparent: !!m.transparent, opacity: m.opacity ?? 1, additive: m.blending === THREE.AdditiveBlending, vc: !!m.vertexColors, ...extra } }; return m; };
+    const flags = (src) => ({ leaf: !!src.userData?.kgLeaf, face: !!(src.map && src.map.magFilter === THREE.NearestFilter && !src.userData?.kgLeaf) });
     const plain = (src) => {                                   // exporter-friendly copy of a material
       const m = new THREE.MeshStandardMaterial({ color: src.color ? src.color.clone() : new THREE.Color(1, 1, 1), map: src.map || null, vertexColors: !!src.vertexColors,
         transparent: !!src.transparent, opacity: src.opacity ?? 1, side: src.side, alphaTest: src.alphaTest || 0, roughness: src.roughness ?? 0.8, metalness: src.metalness ?? 0 });
       if (src.emissive && src.emissiveIntensity) { m.emissive.copy(src.emissive); m.emissiveIntensity = src.emissiveIntensity; }
-      tag(m, { kind: kindOf(src) }); m.name = src.name || kindOf(src); return m;
+      tag(m, { kind: kindOf(src), ...flags(src) }); m.name = src.name || kindOf(src); return m;
     };
     const mats = new Map(); const conv = (m) => { if (!mats.has(m)) mats.set(m, plain(m)); return mats.get(m); };
     let n = 0, skipped = 0;
@@ -85,6 +86,14 @@ for (const s of shots) {
         if (!parts.length) return;
         geo = mergeGeometries(parts, false); if (!geo) return;
         mat = plain(src); mat.vertexColors = true; mat.userData.kg.vc = true;
+        for (const g of parts) if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      } else if (o.isSkinnedMesh) {                            // bake the current pose of the rigged cast
+        const g0 = o.geometry, n = g0.attributes.position.count, pos = new Float32Array(n * 3), v = new THREE.Vector3();
+        for (let i = 0; i < n; i++) { o.getVertexPosition(i, v); pos.set([v.x, v.y, v.z], i * 3); }
+        geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        for (const a of ['uv', 'color']) if (g0.attributes[a]) geo.setAttribute(a, g0.attributes[a]);
+        if (g0.index) geo.setIndex(g0.index);
+        geo.computeVertexNormals(); mat = conv(src);
       } else { geo = o.geometry; mat = conv(src); }
       const isRiver = river;
       if (isRiver) { mat = tag(new THREE.MeshStandardMaterial({ color: '#2c4a40', roughness: 0.05 }), { kind: 'water' }); mat.name = 'kg_water'; }

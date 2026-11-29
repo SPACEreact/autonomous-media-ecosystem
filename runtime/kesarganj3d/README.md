@@ -215,6 +215,32 @@ python runtime/kesarganj3d/blender/kesarganj_render.py --glb out/world/blender/g
 - CPU only: 1920x1080 at 64 spp with OpenImageDenoise takes about 10 minutes on 4 cores.
   Renders and GLBs stay under `out/`.
 
+## Rigged 3D cast, leaf cards, pixel pass (hybrid pipeline)
+
+```powershell
+python runtime/kesarganj3d/blender/build_cast.py out/world/rig out/world/cast3d
+```
+
+- `blender/build_cast.py` turns each voxel carve into a rigged 3D character: closed and
+  voxel-remeshed parts smoothed into sculpted shells, vertex colours from the carve with similar
+  palette entries merged and a majority filter (no baked shading bands), a 16-bone deform skeleton
+  (body, spine, chest, neck, head, upper arm, forearm, hand, thigh, shin, foot) with weights
+  blended across joints, IK foot/hand controls in the `.blend` (influence 0 to start), and Blender
+  actions: stand, talk, explain, story, wave, sip, think, walk, sit. The face is a pixel-art atlas
+  cut from the front of the carved head (eyes open/shut x three mouth shapes), nearest filtered.
+  Writes `NAME.glb`, `NAME.blend`, `NAME.cast.json` (the GLB as base64 for JSON-only hosts).
+- `cast3d.js`: `loadCastPuppet(voxUrl)` returns a `Cast3DPuppet` when a 3D body exists (else the
+  voxel puppet). It keeps the voxel puppet as the brain (path, gait IK, poses, facing, breathing,
+  blinks, visemes) and copies its joints onto the skinned skeleton every frame, so routines, the
+  tapri story, streams and the player avatar work unchanged; blinks and visemes move the face
+  atlas. Roam and shots use it for the four cast (`"cast3d": false` on a shot keeps voxels).
+- `foliage.js`: leaf cards, pixel-art leaf clusters on flat alpha-tested planes, tinted per card,
+  over every canopy blob (`addLeafCards`) and the glTF shade trees and bougainvillea
+  (`addLeafCardsToModels`). They sway with the wind, cast dappled shadows and export to Blender.
+- The Blender renderer keeps leaf and face textures on closest filtering, gives leaves alpha and
+  translucency, and `--pixel N` (or `"pixel": N` on a shot) also writes `NAME_pixel.png`:
+  N-pixel blocks, the Kesarganj 48-colour palette with ordered dither, 1 px ink on hard steps.
+
 ## Shot format
 
 `time_of_day` in hours, `camera` keyframes `{t, pos, look, fov}` (smoothstep

@@ -1,6 +1,9 @@
 {
   "_doc": "Blender hero shots. Coordinates are roam/Three.js metres (Y up); kesarganj_render.py converts them. t = game hour, w = roam weather preset used for the export (lights, routines, wet), wet/rain/fog drive the Blender look.",
   "shots": [
+    { "name": "tapri_kabir_day", "t": 10.2, "w": "clear", "at": 0,
+      "cam": [1.05, 1.52, 1.35], "look": [0.1, 1.32, -2.35], "fov": 36, "focus": 3.75, "fstop": 2.2,
+      "wet": 0.0, "rain": 0.0, "fog": 0.3, "sky_haze": 1.2, "pixel": 3, "palette_mix": 0.4, "exposure": 0.45 },
     { "name": "causeway_adiyogi", "t": 17.55, "w": "clear", "at": 8,
       "cam": [14.6, 1.25, -44.5], "look": [14.0, 9.0, -128.0], "fov": 34, "focus": 60, "fstop": 5.6,
       "wet": 0.0, "rain": 0.0, "fog": 0.6, "sky_haze": 1.4, "sun_elev": 4.5, "sun": 6.0, "sky": 0.14 },

@@ -72,7 +72,7 @@ async function place(parent, url, [x, y, z], h, rotY = 0) {
   obj.scale.setScalar(s);
   obj.position.set(x - (box.min.x + size.x / 2) * s, y - box.min.y * s, z - (box.min.z + size.z / 2) * s);
   const pivot = new THREE.Group(); pivot.position.set(x, 0, z); obj.position.x -= x; obj.position.z -= z;
-  pivot.rotation.y = rotY; pivot.add(obj); parent.add(pivot);
+  pivot.rotation.y = rotY; pivot.add(obj); parent.add(pivot); pivot.userData.model = url;
   return pivot;
 }
 const pf = (id) => `${PF}/${id}.glb`;

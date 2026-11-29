@@ -39,6 +39,7 @@ ap.add_argument('--res', default='1920x1080')
 ap.add_argument('--samples', type=int, default=128)
 ap.add_argument('--threads', type=int, default=0)
 ap.add_argument('--blend', default=None, help='also save the built .blend here')
+ap.add_argument('--pixel', type=float, default=None, help='also write NAME_pixel.png: pixel size, palette snap, dither')
 A = ap.parse_args(argv)
 SHOT = next(s for s in json.load(open(A.shots))['shots'] if s['name'] == A.shot)
 T0 = time.time()
@@ -250,9 +251,33 @@ def rebuild_lit(mat, info, obj_names):
         return
     c = color_of(bsdf)
     tex = next((n for n in nt.nodes if n.type == 'TEX_IMAGE'), None)
+    if info.get('leaf') or info.get('face'):
+        # pixel-art surfaces: leaf cards and cast faces stay crisp, never smeared by filtering
+        for n in nt.nodes:
+            if n.type == 'TEX_IMAGE':
+                n.interpolation = 'Closest'
     if info.get('vc'):
         add_vertex_color(nt, bsdf, mat.name)
     bsdf.inputs['Metallic'].default_value = 0.0
+    if info.get('leaf'):
+        if tex is not None and not bsdf.inputs['Alpha'].is_linked:
+            link(nt, tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+        bsdf.inputs['Roughness'].default_value = 0.5
+        out = find(nt, 'OUTPUT_MATERIAL')
+        tr = N(nt, 'ShaderNodeBsdfTranslucent', (bsdf.location.x, bsdf.location.y - 700))
+        link(nt, bsdf.inputs['Base Color'].links[0].from_socket if bsdf.inputs['Base Color'].is_linked else tr.inputs['Color'], tr.inputs['Color']) if bsdf.inputs['Base Color'].is_linked else None
+        mix = N(nt, 'ShaderNodeMixShader', (bsdf.location.x + 300, bsdf.location.y - 200)); mix.inputs['Fac'].default_value = 0.35
+        tp = N(nt, 'ShaderNodeBsdfTransparent', (bsdf.location.x, bsdf.location.y - 900))
+        mx2 = N(nt, 'ShaderNodeMixShader', (bsdf.location.x + 500, bsdf.location.y - 200))
+        link(nt, bsdf.outputs[0], mix.inputs[1]); link(nt, tr.outputs[0], mix.inputs[2])
+        if tex is not None:
+            link(nt, tex.outputs['Alpha'], mx2.inputs['Fac'])
+        link(nt, tp.outputs[0], mx2.inputs[1]); link(nt, mix.outputs[0], mx2.inputs[2])
+        link(nt, mx2.outputs[0], out.inputs['Surface'])
+        return
+    if info.get('face'):
+        bsdf.inputs['Roughness'].default_value = 0.5
+        return
     rough = 0.78
     if info.get('kind') == 'standard':       # the steel Adiyogi
         bsdf.inputs['Base Color'].default_value = (0.045, 0.043, 0.05, 1)
@@ -593,3 +618,32 @@ outim.filepath_raw = A.out
 outim.file_format = 'PNG'
 outim.save()
 log('wrote', A.out)
+
+# ---------------------------------------------------------------- optional pixel-art pass
+PIX = A.pixel or SHOT.get('pixel')
+if PIX:
+    k = max(1, int(round(PIX)))
+    hh, ww = h // k, w // k
+    small = px[:hh * k, :ww * k].reshape(hh, k, ww, k, 3).mean((1, 3))
+    pim = bpy.data.images.load(os.path.join(HERE, '..', 'palette', 'kesarganj48.png'))
+    pim.colorspace_settings.name = 'Non-Color'
+    pal = np.array(pim.pixels[:], dtype=np.float32).reshape(pim.size[1], pim.size[0], 4)[0, :, :3]
+    bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=np.float32) / 16 - 0.5
+    yy, xx = np.mgrid[0:hh, 0:ww]
+    cd = small + bay[yy % 4, xx % 4][..., None] * 0.04
+    wv = np.array([0.9, 1.2, 0.8], dtype=np.float32)
+    best = np.argmin((((cd[:, :, None, :] - pal[None, None]) * wv) ** 2).sum(-1), axis=2)
+    snapped = pal[best]
+    mixk = SHOT.get('palette_mix', 0.45)
+    pix = small * (1 - mixk) + snapped * mixk
+    # 1 px ink where luminance steps hard (silhouettes, window frames, faces)
+    Lp = pix @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    dmax = np.maximum.reduce([np.abs(Lp - np.roll(Lp, s_, a_)) for a_ in (0, 1) for s_ in (1, -1)])
+    pix = pix * (1 - 0.35 * (dmax > 0.16))[..., None]
+    big = np.clip(pix.repeat(k, 0).repeat(k, 1), 0, 1)
+    full = np.zeros((h, w, 3), np.float32); full[:big.shape[0], :big.shape[1]] = big
+    pout = bpy.data.images.new('kg_pix', w, h, alpha=False)
+    pout.colorspace_settings.name = 'Non-Color'
+    pout.pixels[:] = np.concatenate([full, np.ones((h, w, 1), np.float32)], axis=2).ravel()
+    pout.filepath_raw = os.path.splitext(A.out)[0] + '_pixel.png'; pout.file_format = 'PNG'; pout.save()
+    log('wrote pixel pass', pout.filepath_raw, 'pixel', k)

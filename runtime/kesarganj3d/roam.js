@@ -24,6 +24,8 @@ import { makeNav } from './nav.js';
 import { makeRoutines } from './routine.js';
 import { makeRitual } from './ritual.js';
 import { makeMist, makeGlow } from './atmos.js';
+import { loadCastPuppet } from './cast3d.js';
+import { addLeafCards, addLeafCardsToModels } from './foliage.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -101,7 +103,7 @@ const HOMES = {
 const cast = {};
 for (const name of Object.keys(HOMES)) {
   try {
-    const p = await loadVoxelPuppet(`/out/world/rig/${name}.vox.json`);
+    const p = await loadCastPuppet(`/out/world/rig/${name}.vox.json`);
     p.root.position.set(...HOMES[name].pos); p.speech = []; p.root.userData.keep = true;
     p.track = [{ t: 0, pose: 'stand' }]; p.home = HOMES[name]; p.talking = false;
     scene.add(p.root); cast[name] = p;
@@ -110,6 +112,8 @@ for (const name of Object.keys(HOMES)) {
 
 // life layer (wind, cloth, kites, birds, smoke), with our own looping townsfolk
 const life = buildLife(scene, { duration: 6, townsfolk: false, camera: [{ pos: [0, 0, 0], look: [0, 0, 1] }] });
+// leaf cards over every canopy (pixel-art leaves on flat planes)
+console.info('leaf cards', addLeafCards(life, { density: LOW ? 8 : 18 }), addLeafCardsToModels(scene, { perM2: LOW ? 3 : 7 }));
 const folks = [];
 {
   let seed = 11; const R = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -199,6 +203,7 @@ for (const b of life.birds) keep.add(b.b);
 for (const p of life.puffs) if (p.o || p.s) keep.add(p.o || p.s);
 for (const f of shrine.flames) keep.add(f);
 if (life.water) keep.add(life.water); if (life.sky) keep.add(life.sky);
+scene.traverse((o) => { if (o.userData.keep) keep.add(o); });          // leaf-card trees, cast
 status('laying the paths');
 const col = collectColliders(scene, keep);
 const batch = mergeStatic(scene, keep);
@@ -206,7 +211,7 @@ console.info('colliders', col.count, 'batched', batch);
 // surface life: tint drift, grime and streaks so tiled textures stop repeating
 console.info('detail materials', patchDetail(scene, (m) => { for (let p = m; p; p = p.parent) if (p.userData.keep) return true; return false; }));
 // painted faces with eyes that follow you
-const faces = []; for (const n in cast) { const f = attachFace(cast[n]); if (f) faces.push(f); }
+const faces = []; for (const n in cast) { if (cast[n].is3d) continue; const f = attachFace(cast[n]); if (f) faces.push(f); }
 
 // ---------- player ----------
 const PLACES = [
@@ -229,7 +234,7 @@ function setAvatar(name) {
   for (const n in cast) cast[n].root.visible = n !== name;
   avatarName = name;
   if (!name) { me.mode = 'fp'; return; }
-  loadVoxelPuppet(`/out/world/rig/${name}.vox.json`).then((p) => { p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p; me.avatarFace = attachFace(p); me.mode = 'tp'; });
+  loadCastPuppet(`/out/world/rig/${name}.vox.json`).then((p) => { p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p; me.avatarFace = p.is3d ? null : attachFace(p); me.mode = 'tp'; });
 }
 
 // input

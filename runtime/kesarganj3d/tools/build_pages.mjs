@@ -42,6 +42,8 @@ for (const f of ['LICENSE', 'build/three.module.js', 'build/three.core.js', 'exa
 // cast rigs and the tapri dog (our own art)
 for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) copy(`out/world/rig/${n}.vox.json`);
 copy('out/world/rig/dog_sleep_key.png');
+// rigged 3D cast (blender/build_cast.py): GLB, plus the JSON copy for hosts that only serve JSON
+for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) { copy(`out/world/cast3d/${n}.glb`); copy(`out/world/cast3d/${n}.cast.json`); }
 
 // Models roam actually requests (from a live load's performance entries); assets.js knows more,
 // e.g. a 95 MB tree, that roam never loads. Update this list if roam starts using another model.
