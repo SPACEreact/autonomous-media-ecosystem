@@ -23,7 +23,7 @@ export function patchDetail(root, skip = () => false) {
   root.traverse((m) => {
     if (!m.isMesh || skip(m)) return;
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
-      if (!mat || seen.has(mat) || mat.vertexColors || mat.fog === false) continue;
+      if (!mat || seen.has(mat) || (mat.vertexColors && !mat.userData.kgBatch) || mat.fog === false) continue;
       if (!(mat.isMeshToonMaterial || mat.isMeshLambertMaterial || mat.isMeshStandardMaterial)) continue;
       seen.add(mat);
       mat.onBeforeCompile = (sh) => {
@@ -59,7 +59,8 @@ export function patchDetail(root, skip = () => false) {
                     .replace('#include <fog_fragment>', `
             #ifdef USE_FOG
               // haze lit by the sun: looking toward it the air glows warm (dust, smoke, golden hour)
-              vec3 kgFogC = mix(fogColor, kgSunCol, pow(max(dot(normalize(kgW - cameraPosition), kgSunDir), 0.0), 6.0) * kgGlow);
+              float kgSunDot = max(dot(normalize(kgW - cameraPosition), kgSunDir), 0.0);
+              vec3 kgFogC = mix(fogColor, kgSunCol, (kgSunDot > 0.001 ? pow(kgSunDot, 6.0) : 0.0) * kgGlow);
               #define KG_FOGCOL kgFogC
             #endif
             #include <fog_fragment>`)
@@ -70,21 +71,32 @@ export function patchDetail(root, skip = () => false) {
               float w = kgWet * (0.3 + 0.7 * pud);
               vec3 V = normalize(vViewPosition);
               vec3 Nv = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-              float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(Nv, V), 0.0, 1.0), 5.0);
-              outgoingLight = mix(outgoingLight, outgoingLight * 0.6 + kgSky * 0.55 * kgGloss, min(1.0, fr * w * kgGloss));
+              float nv = clamp(dot(Nv, V), 0.0, 1.0);
+              float om = 1.0 - nv;
+              float fr = 0.03 + 0.97 * (om * om * om * om * om);
+              float skyK = min(kgGloss, 2.2);
+              outgoingLight = mix(outgoingLight, outgoingLight * 0.65 + kgSky * 0.42 * skyK, min(0.85, fr * w * skyK));
               vec3 glint = vec3(0.0);
-              float sh = mix(60.0, 900.0, pud);                   // standing water mirrors, slick stone smears
+              float sh = mix(24.0, 140.0, pud);                   // standing water mirrors, slick stone smears
               #if NUM_POINT_LIGHTS > 0
               for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
-                vec3 l = pointLights[i].position + vViewPosition; float d = length(l); l /= d;
-                vec3 H = normalize(l + V);
-                glint += pointLights[i].color * pow(max(dot(Nv, H), 0.0), sh) * (sh * 0.012) / (1.0 + d * d * 0.015);
+                vec3 l = pointLights[i].position + vViewPosition; float d = max(length(l), 1e-4); l /= d;
+                vec3 hv = l + V; float hl = length(hv);
+                if (hl > 1e-4) {
+                  float nh = dot(Nv, hv / hl);
+                  if (nh > 0.001) glint += pointLights[i].color * pow(nh, sh) * (sh * 0.035) / (1.0 + d * d * 0.015);
+                }
               }
               #endif
               #if NUM_DIR_LIGHTS > 0
-              { vec3 H = normalize(directionalLights[0].direction + V); glint += directionalLights[0].color * pow(max(dot(Nv, H), 0.0), sh) * (sh * 0.004); }
+              { vec3 hv = directionalLights[0].direction + V; float hl = length(hv);
+                if (hl > 1e-4) {
+                  float dh = dot(Nv, hv / hl);
+                  if (dh > 0.001) glint += directionalLights[0].color * pow(dh, sh) * (sh * 0.004);
+                }
+              }
               #endif
-              outgoingLight += glint * w * kgGloss;
+              outgoingLight += glint * w * min(kgGloss, 3.0);
             }
             #include <opaque_fragment>`);
       };

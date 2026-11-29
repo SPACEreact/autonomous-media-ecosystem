@@ -30,7 +30,7 @@ export function terrainHeight(x, z) {
 export function makeHorizon(scene, { sky } = {}) {
   const g = new THREE.Group(); g.name = 'horizon'; g.userData.keep = true; scene.add(g);
   // ---- terrain: patchwork fields, darker tree clumps, paths ----
-  const N = 150, SIZE = 1500;
+  const N = 56, SIZE = 1500;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, N, N); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
   const FIELDS = ['#c9b24a', '#7f9a3a', '#9aa84a', '#b58a4a', '#6f8a36', '#d2b866', '#8a9c56'];
@@ -50,9 +50,9 @@ export function makeHorizon(scene, { sky } = {}) {
   // ---- groves, lone trees, village clusters on the plain ----
   {
     let seed = 5; const R = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-    const canG = new THREE.IcosahedronGeometry(1, 0), trunkG = new THREE.CylinderGeometry(0.12, 0.18, 1, 5);
+    const canG = new THREE.IcosahedronGeometry(1, 0), trunkG = new THREE.CylinderGeometry(0.12, 0.18, 1, 4, 1, true);
     const hutG = new THREE.BoxGeometry(1, 1, 1), roofG = new THREE.ConeGeometry(0.8, 0.6, 4); roofG.rotateY(Math.PI / 4);
-    const N_T = 2200, N_H = 420;
+    const N_T = 550, N_H = 220;
     const can = new THREE.InstancedMesh(canG, new THREE.MeshLambertMaterial({ color: '#ffffff' }), N_T);
     const trk = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: '#5b4330' }), N_T);
     const hut = new THREE.InstancedMesh(hutG, new THREE.MeshLambertMaterial({ color: '#ffffff' }), N_H);

@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { voxelPuppetFromDoc } from './voxel.js';
 import { makeTownsfolk, KINDS } from './townsfolk.js';
+import * as TX from './textures.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function rng(seed) { return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296); }
 const FOLIAGE = new Set(['3f6428', '557a30', '6a8a38', '2f5022', '4f7d3a', '5f8a3a', 'd44a8a']);
@@ -41,8 +43,8 @@ export function buildLife(scene, shot) {
       const prm = geo.parameters || {};
       if (geo.type === 'PlaneGeometry' && (prm.widthSegments ?? 1) < 4) { geo = new THREE.PlaneGeometry(prm.width, prm.height, 5, 8); o.geometry = geo; }
       geo.computeBoundingBox();
-      const bb = geo.boundingBox, pos = geo.attributes.position;
-      L.cloths.push({ o, base: Float32Array.from(pos.array), mode: u.cloth, bb, ph: o.position.x * 1.3 + o.position.z * 0.7 + o.position.y });
+      const bb = geo.boundingBox, pos = geo.attributes.position, wp = new THREE.Vector3(); o.getWorldPosition(wp);
+      L.cloths.push({ o, base: Float32Array.from(pos.array), mode: u.cloth, bb, wp, ph: o.position.x * 1.3 + o.position.z * 0.7 + o.position.y });
     }
   });
 
@@ -61,27 +63,47 @@ export function buildLife(scene, shot) {
     L.kites.push({ g, line, a: new THREE.Vector3(...a), up: 15 + R() * 10, out: 8 + R() * 6, ph: R() * 6.28 });
   });
 
-  // flocks: crows over the bazaar, pigeons round the clock tower, birds over the river
+  // flocks: batched into one InstancedMesh with vertex-shader wing flap (was 66 draw calls)
+  const birdData = [];
   const flock = (c, r, h, n, speed, color, size) => {
-    for (let i = 0; i < n; i++) {
-      const b = new THREE.Group(); scene.add(b);
-      const m = new THREE.MeshToonMaterial({ color, side: THREE.DoubleSide });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(size * 0.35, size * 0.25, size), m); b.add(body);
-      const wings = [-1, 1].map((s) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.1, size * 0.45).translate(s * size * 0.55, 0, 0), m); w.rotation.x = -Math.PI / 2; const p = new THREE.Group(); p.add(w); b.add(p); return { p, s }; });
-      L.birds.push({ b, wings, c: new THREE.Vector3(...c), r: r * (0.75 + R() * 0.5), h: h + (R() - 0.5) * 4, w: speed / r * (R() < 0.15 ? -1 : 1), ph: R() * 6.28, fl: 10 + R() * 5 });
-    }
+    for (let i = 0; i < n; i++) birdData.push({ c: new THREE.Vector3(...c), r: r * (0.75 + R() * 0.5), h: h + (R() - 0.5) * 4, w: speed / r * (R() < 0.15 ? -1 : 1), ph: R() * 6.28, fl: 10 + R() * 5, col: new THREE.Color(color), sc: size / 0.30 });
   };
   flock([0, 0, -2], 20, 17, 7, 6, '#2a2626', 0.32);
   flock([-15, 0, 12], 7, 15, 9, 5, '#8f9496', 0.26);
   flock([-10, 0, -62], 26, 9, 6, 7, '#efe8da', 0.34);
+  const bs = 0.30;
+  const bBody = new THREE.BoxGeometry(bs * 0.35, bs * 0.25, bs).toNonIndexed();
+  const wL = new THREE.PlaneGeometry(bs * 1.1, bs * 0.45).rotateX(-Math.PI / 2).translate(-bs * 0.55, 0, 0).toNonIndexed();
+  const wR = new THREE.PlaneGeometry(bs * 1.1, bs * 0.45).rotateX(-Math.PI / 2).translate(bs * 0.55, 0, 0).toNonIndexed();
+  const birdGeo = mergeGeometries([bBody, wL, wR], false);
+  birdGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(birdData.map((b) => b.ph)), 1));
+  birdGeo.setAttribute('aFlap', new THREE.InstancedBufferAttribute(new Float32Array(birdData.map((b) => b.fl)), 1));
+  const birdUni = { kgT: { value: 0 } };
+  const birdMat = new THREE.MeshToonMaterial({ color: '#ffffff', side: THREE.DoubleSide, gradientMap: TX.toonRamp() });
+  birdMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, birdUni);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aPhase, aFlap; uniform float kgT;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        if (abs(transformed.x) > 0.055) {
+          float ws = sign(transformed.x), fl = sin(kgT * aFlap + aPhase);
+          float ang = ws * (fl > -0.2 ? fl * 0.7 : -0.15);
+          float c = cos(ang), s = sin(ang);
+          transformed.xy = vec2(transformed.x * c - transformed.y * s, transformed.x * s + transformed.y * c);
+        }`);
+  };
+  birdMat.customProgramCacheKey = () => 'kgBirdFlap';
+  const birdInst = new THREE.InstancedMesh(birdGeo, birdMat, birdData.length);
+  birdData.forEach((b, i) => birdInst.setColorAt(i, b.col));
+  birdInst.instanceColor.needsUpdate = true; birdInst.frustumCulled = false; birdInst.userData.keep = true;
+  scene.add(birdInst); L.birds.push({ b: birdInst });
 
-  // smoke and incense: soft puffs, drifting with the wind
+  // smoke and incense: batched into one THREE.Points (was 92 sprites)
   const tex = puffTexture();
+  const smokeList = [];
   const emit = (p, n, size, rise, color, opacity) => {
-    for (let i = 0; i < n; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, transparent: true, depthWrite: false, opacity: 0 }));
-      scene.add(s); L.puffs.push({ s, e: new THREE.Vector3(...p), k0: i / n, size, rise, opacity });
-    }
+    const col = new THREE.Color(color);
+    for (let i = 0; i < n; i++) smokeList.push({ e: new THREE.Vector3(...p), k0: i / n, size, rise, col, opacity });
   };
   emit([-33.5, 3.7, -24.5], 16, 1.2, 6, '#d9d2c8', 0.45);       // chulha behind Aarav's lane
   emit([-18.5, 6.8, -26], 14, 1.0, 5, '#cfc8be', 0.4);
@@ -89,6 +111,25 @@ export function buildLife(scene, shot) {
   emit([-9, 0.5, -40.5], 12, 0.6, 2.5, '#e8ddd0', 0.45);         // aarti fire on the ghat
   emit([-40, 1.5, -91], 20, 3, 16, '#c9c2b8', 0.35);             // far bank fields
   emit([28, 1.5, -94], 20, 3, 16, '#c9c2b8', 0.3);
+  const sn = smokeList.length;
+  const sPos = new Float32Array(sn * 3), sSize = new Float32Array(sn), sAlpha = new Float32Array(sn), sCol = new Float32Array(sn * 3);
+  smokeList.forEach((p, i) => { sCol[i * 3] = p.col.r; sCol[i * 3 + 1] = p.col.g; sCol[i * 3 + 2] = p.col.b; });
+  const smokeGeo = new THREE.BufferGeometry();
+  smokeGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  smokeGeo.setAttribute('aSize', new THREE.BufferAttribute(sSize, 1));
+  smokeGeo.setAttribute('aAlpha', new THREE.BufferAttribute(sAlpha, 1));
+  smokeGeo.setAttribute('aCol', new THREE.BufferAttribute(sCol, 3));
+  const smokeUni = { uMap: { value: tex }, uHalfH: { value: 360 } };
+  const smokeMat = new THREE.ShaderMaterial({
+    uniforms: smokeUni, transparent: true, depthWrite: false,
+    vertexShader: `attribute float aSize, aAlpha; attribute vec3 aCol; uniform float uHalfH; varying float vA; varying vec3 vC;
+      void main(){ vA = aAlpha; vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv; gl_PointSize = clamp(aSize * projectionMatrix[1][1] * uHalfH / max(-mv.z, 0.2), 1.0, 256.0); }`,
+    fragmentShader: `uniform sampler2D uMap; varying float vA; varying vec3 vC;
+      void main(){ vec4 t = texture2D(uMap, gl_PointCoord); float a = t.a * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC * t.rgb, a); }`,
+  });
+  const smokePts = new THREE.Points(smokeGeo, smokeMat); smokePts.frustumCulled = false; smokePts.userData.keep = true;
+  scene.add(smokePts); L.puffs.push({ o: smokePts });
 
   // townsfolk: walkers on lanes, a few standing and chatting
   if (shot.townsfolk !== false) {
@@ -131,13 +172,18 @@ export function buildLife(scene, shot) {
     });
   }
 
+  const bm = new THREE.Matrix4(), bPos = new THREE.Vector3(), bQuat = new THREE.Quaternion(), bEul = new THREE.Euler(), bScl = new THREE.Vector3();
+  let clothTick = false;
+
   L.update = (t, camera) => {
     const W = (L.wind ?? wind) * (0.8 + 0.2 * Math.sin(t * 0.37) + 0.15 * Math.max(0, Math.sin(t * 0.9 + 1.3)) ** 6);   // gusts
     for (const l of L.leaves) {
       l.o.position.set(l.p.x + Math.sin(t * 1.7 + l.ph) * l.amp * W, l.p.y + Math.sin(t * 2.3 + l.ph * 1.3) * l.amp * 0.4 * W, l.p.z + Math.cos(t * 1.3 + l.ph) * l.amp * 0.6 * W);
     }
     for (const s of L.swayers) { s.o.rotation.x = s.x + Math.sin(t * 1.1 + s.ph) * s.amp * W; s.o.rotation.z = s.z + Math.sin(t * 1.4 + s.ph * 1.7) * s.amp * 0.7 * W; }
-    for (const c of L.cloths) {
+    clothTick = !clothTick;
+    if (clothTick) for (const c of L.cloths) {
+      if (camera && c.wp.distanceToSquared(camera.position) > 1024) continue;
       const pos = c.o.geometry.attributes.position, b = c.base, { min, max } = c.bb;
       const h = Math.max(1e-3, max.y - min.y), w = Math.max(1e-3, max.x - min.x);
       const amp = c.mode === 'indoor' ? 0.012 : c.mode === 'edges' ? 0.05 : 0.07;
@@ -161,18 +207,29 @@ export function buildLife(scene, shot) {
       k.g.position.copy(p); k.g.lookAt(k.a); k.g.rotateZ(Math.sin(t * 1.9 + k.ph) * 0.35);
       const lp = k.line.geometry.attributes.position; lp.setXYZ(0, k.a.x, k.a.y, k.a.z); lp.setXYZ(1, p.x, p.y - 0.4, p.z); lp.needsUpdate = true;
     }
-    for (const b of L.birds) {
-      const a = t * b.w + b.ph, x = b.c.x + Math.cos(a) * b.r, z = b.c.z + Math.sin(a) * b.r;
-      b.b.position.set(x, b.h + Math.sin(t * 0.7 + b.ph) * 1.2, z);
-      b.b.rotation.y = Math.atan2(-Math.sin(a) * Math.sign(b.w), Math.cos(a) * Math.sign(b.w));
-      const flap = Math.sin(t * b.fl + b.ph);
-      for (const w of b.wings) w.p.rotation.z = w.s * (flap > -0.2 ? flap * 0.7 : -0.15);
+    birdUni.kgT.value = t;
+    if (birdInst.visible) {
+      for (let i = 0; i < birdData.length; i++) {
+        const b = birdData[i], a = t * b.w + b.ph, x = b.c.x + Math.cos(a) * b.r, z = b.c.z + Math.sin(a) * b.r;
+        bPos.set(x, b.h + Math.sin(t * 0.7 + b.ph) * 1.2, z);
+        bEul.set(0, Math.atan2(-Math.sin(a) * Math.sign(b.w), Math.cos(a) * Math.sign(b.w)), 0);
+        bQuat.setFromEuler(bEul); bScl.setScalar(b.sc); bm.compose(bPos, bQuat, bScl);
+        birdInst.setMatrixAt(i, bm);
+      }
+      birdInst.instanceMatrix.needsUpdate = true;
     }
-    for (const p of L.puffs) {
-      const k = (t * 0.12 * (6 / p.rise) + p.k0) % 1;
-      p.s.position.set(p.e.x + k * p.rise * 0.45 * W + Math.sin(k * 7 + p.k0 * 20) * 0.15 * p.size, p.e.y + k * p.rise, p.e.z + Math.sin(k * 5 + p.k0 * 9) * 0.1 * p.size);
-      p.s.scale.setScalar(p.size * (0.4 + k * 1.8)); p.s.material.opacity = p.opacity * (1 - k) * Math.min(1, k * 8);
+    smokeUni.uHalfH.value = camera?.userData?.halfH || (typeof innerHeight === 'number' ? innerHeight * 0.5 : 360);
+    for (let i = 0; i < sn; i++) {
+      const p = smokeList[i], k = (t * 0.12 * (6 / p.rise) + p.k0) % 1;
+      sPos[i * 3] = p.e.x + k * p.rise * 0.45 * W + Math.sin(k * 7 + p.k0 * 20) * 0.15 * p.size;
+      sPos[i * 3 + 1] = p.e.y + k * p.rise;
+      sPos[i * 3 + 2] = p.e.z + Math.sin(k * 5 + p.k0 * 9) * 0.1 * p.size;
+      sSize[i] = p.size * (0.4 + k * 1.8);
+      sAlpha[i] = p.opacity * (1 - k) * Math.min(1, k * 8);
     }
+    smokeGeo.attributes.position.needsUpdate = true;
+    smokeGeo.attributes.aSize.needsUpdate = true;
+    smokeGeo.attributes.aAlpha.needsUpdate = true;
     for (const f of L.folks) f.update(t, camera);
   };
   return L;

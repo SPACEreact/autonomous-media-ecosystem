@@ -9,6 +9,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as TX from './textures.js';
 import { LANDMARKS } from './town.js';
 import { PROPS } from './corners.js';
+import { mergeLocal } from './optimize.js';
 
 const PH = '/out/assets/polyhaven';
 const PF = '/out/assets/polyfork/models';
@@ -77,22 +78,70 @@ async function place(parent, url, [x, y, z], h, rotY = 0) {
 }
 // pot plants: the scanned plants ran to ~500k triangles each, a few pixels tall here.
 // Swap in hand-built Indian pots (tulsi, money plant) in the toon style.
+let potMats;
 function potPlant(h, seed) {
+  potMats ??= {
+    terracotta: new THREE.MeshToonMaterial({ color: '#b5603c' }),
+    band: new THREE.MeshToonMaterial({ color: '#efe2c4' }),
+    leaves: ['#4f7d3a', '#5f8a3a', '#3f6428'].map((c) => new THREE.MeshToonMaterial({ color: c })),
+  };
   const g = new THREE.Group(), R = (k) => Math.abs(Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1;
-  const terracotta = new THREE.MeshToonMaterial({ color: '#b5603c' }), band = new THREE.MeshToonMaterial({ color: '#efe2c4' });
+  const { terracotta, band, leaves } = potMats;
   const ph = h * 0.32, pr = h * 0.2;
   const pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [pr * 0.7, 0], [pr, ph * 0.55], [pr * 0.95, ph * 0.9], [pr * 1.08, ph * 0.95], [pr * 1.05, ph], [0, ph]].map(([x, y]) => new THREE.Vector2(x, y)), 10), terracotta);
   const b = new THREE.Mesh(new THREE.CylinderGeometry(pr * 0.99, pr * 0.93, ph * 0.08, 10), band); b.position.y = ph * 0.6;
   g.add(pot, b);
-  const leafC = ['#4f7d3a', '#5f8a3a', '#3f6428'];
   if (R(1) < 0.5) {                                               // tulsi: dense bushy clusters
-    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(h * (0.1 + R(i + 2) * 0.06), 0), new THREE.MeshToonMaterial({ color: leafC[i % 3] }));
+    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(h * (0.1 + R(i + 2) * 0.06), 0), leaves[i % 3]);
       l.position.set((R(i + 9) - 0.5) * pr * 1.6, ph + h * (0.12 + R(i + 20) * 0.5), (R(i + 30) - 0.5) * pr * 1.6); l.scale.y = 1.3; g.add(l); }
   } else {                                                        // money plant / snake plant: strap leaves
-    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(h * 0.045, h * (0.45 + R(i + 3) * 0.35), 4), new THREE.MeshToonMaterial({ color: leafC[i % 3] }));
+    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(h * 0.045, h * (0.45 + R(i + 3) * 0.35), 4), leaves[i % 3]);
       const a = i / 9 * Math.PI * 2; l.position.set(Math.cos(a) * pr * 0.4, ph + h * 0.22, Math.sin(a) * pr * 0.4); l.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(l); }
   }
   g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  mergeLocal(g);
+  return g;
+}
+// Replace ultra-dense Poly Haven scans (20k-30k tris each) with light toon geometry
+let propMats;
+function getPropMats() {
+  return propMats ??= {
+    iron: new THREE.MeshToonMaterial({ color: '#2b2d30' }),
+    lantern: new THREE.MeshBasicMaterial({ color: '#ffd59a' }),
+    wicker: new THREE.MeshToonMaterial({ color: '#b8844c' }),
+    wickerRim: new THREE.MeshToonMaterial({ color: '#8f5e32' }),
+    can: new THREE.MeshToonMaterial({ color: '#5b6658' }),
+    canCap: new THREE.MeshToonMaterial({ color: '#8f8878' }),
+  };
+}
+function streetLamp(h) {
+  const g = new THREE.Group(), m = getPropMats(), s = h / 4.0;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * s, 0.16 * s, 0.7 * s, 6), m.iron); base.position.y = 0.35 * s;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.09 * s, 3.0 * s, 6), m.iron); post.position.y = 2.0 * s;
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 0.18 * s, 6), m.iron); cap.position.y = 3.92 * s;
+  const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.12 * s, 0), m.lantern); bulb.position.y = 3.74 * s;
+  g.add(base, post, cap);
+  base.castShadow = post.castShadow = true; cap.castShadow = false;
+  mergeLocal(g);
+  bulb.castShadow = false; g.add(bulb);
+  return g;
+}
+function wickerBasket(h) {
+  const g = new THREE.Group(), m = getPropMats(), r = h * 0.65;
+  const pts = [[0, 0], [r * 0.65, 0], [r * 0.95, h * 0.6], [r, h * 0.92], [r * 0.85, h * 0.92], [r * 0.8, h * 0.55], [0, h * 0.12]].map(([x, y]) => new THREE.Vector2(x, y));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 10), m.wicker);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.94, h * 0.08, 5, 10), m.wickerRim); rim.rotation.x = Math.PI / 2; rim.position.y = h * 0.94;
+  body.castShadow = body.receiveShadow = true; rim.castShadow = true;
+  g.add(body, rim); mergeLocal(g);
+  return g;
+}
+function metalJerrycan(h) {
+  const g = new THREE.Group(), m = getPropMats();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(h * 0.72, h * 0.88, h * 0.38), m.can); body.position.y = h * 0.44;
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(h * 0.42, h * 0.1, h * 0.12), m.can); handle.position.set(0, h * 0.93, 0);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.07, h * 0.08, h * 0.12, 6), m.canCap); cap.position.set(h * 0.22, h * 0.94, 0);
+  body.castShadow = body.receiveShadow = true;
+  g.add(body, handle, cap); mergeLocal(g);
   return g;
 }
 const pf = (id) => `${PF}/${id}.glb`;
@@ -141,12 +190,22 @@ export async function dressTown(scene) {
   for (const [id, p, h, r] of PROPS) jobs.push([id.startsWith('pf:') ? pf(id.slice(3)) : ph(id.slice(3)), p, h, r]);
   let pots = 0;
   await Promise.all(jobs.map(async ([u, p, h, r]) => {
-    if (/potted_plant/.test(u)) {                 // built here, never downloaded (the scans were ~7 MB for a few pixels)
-      const pv = new THREE.Group(); pv.position.set(p[0], 0, p[2]); pv.rotation.y = r; pv.userData.sway = 0.035;
-      const pl = potPlant(h, pots++); pl.position.y = p[1]; pv.add(pl); g.add(pv); return;
+    if (/potted_plant|street_lamp_01|wicker_basket_01|metal_jerrycan/.test(u)) {
+      const pv = new THREE.Group(); pv.position.set(p[0], 0, p[2]); pv.rotation.y = r;
+      const obj = /potted_plant/.test(u) ? (pv.userData.sway = 0.035, potPlant(h, pots++))
+        : /street_lamp_01/.test(u) ? streetLamp(h)
+        : /wicker_basket_01/.test(u) ? wickerBasket(h) : metalJerrycan(h);
+      obj.position.y = p[1]; pv.add(obj); g.add(pv); return;
     }
     const o = await place(g, u, p, h, r);
     if (!o) return;
+    if (/tree|banana|bougainvillea|plant|palm|boat|cow|goat/.test(u)) {
+      const leafyMats = new Set();
+      o.traverse((m) => { if (m.isMesh && /crown|sway|foliage|canopy|leaves|bougainvillea-body|plant/.test(m.name)) leafyMats.add(m.material.uuid); });
+      mergeLocal(o);
+      if (leafyMats.size) o.traverse((m) => { if (m.isMesh && !m.name && leafyMats.has(m.material.uuid)) m.name = 'foliage'; });
+    }
+    if (/crow|pigeon|cat/.test(u)) o.traverse((m) => { if (m.isMesh) m.castShadow = false; });
     if (/tree|banana|bougainvillea|plant|palm/.test(u)) o.userData.sway = h > 3 ? 0.012 : 0.035;   // whole-plant lean in the wind
     if (/boat/.test(u)) o.userData.bob = true;
     if (/cow|goat/.test(u)) o.userData.graze = true;

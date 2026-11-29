@@ -34,8 +34,8 @@ const PRESETS = {
   // tone 1: AgX over the HDR target with emissive-only bloom; split: teal shadows / amber highlights;
   // dof: max blur px of the centre-focused depth of field (the HD-2D diorama look)
   pixel: { pix: 3, palette: 0.65, outline: 0.55, dither: 0.05, shoulder: 0, sharp: 0, shadow: 1024, tone: 0, split: 0, dof: 0 },
-  crisp: { pix: 2, palette: 0.28, outline: 0.42, dither: 0.025, shoulder: 0.22, sharp: 0.3, shadow: 2048, tone: 1, split: 0.35, dof: 0.4, expo: 1.25, punch: 1.18, bloomTh: 1.55, vig: 0.32, ao: 1.1, rays: 0.9 },
-  hd:    { pix: 1, palette: 0.0, outline: 0.0, dither: 0.012, shoulder: 0.25, sharp: 0.18, shadow: 2048, tone: 1, split: 0.35, dof: 0.55, expo: 1.25, punch: 1.18, bloomTh: 1.55, vig: 0.32, ao: 1.1, rays: 0.9 },
+  crisp: { pix: 2, palette: 0.28, outline: 0.42, dither: 0.025, shoulder: 0.22, sharp: 0.3, shadow: 1024, tone: 1, split: 0.28, dof: 0.4, expo: 1.25, punch: 1.18, bloomTh: 1.55, vig: 0.32, ao: 1.1, rays: 0.9 },
+  hd:    { pix: 1, palette: 0.0, outline: 0.0, dither: 0.012, shoulder: 0.25, sharp: 0.18, shadow: 1024, tone: 1, split: 0.28, dof: 0.55, expo: 1.25, punch: 1.18, bloomTh: 1.55, vig: 0.32, ao: 1.1, rays: 0.9 },
   low:   { pix: 4, palette: 0.65, outline: 0.55, dither: 0.05, shoulder: 0, sharp: 0, shadow: 0, tone: 0, split: 0, dof: 0 },
 };
 const saved = (() => { try { return JSON.parse(localStorage.getItem('kesarganj.roam') || '{}'); } catch { return {}; } })();
@@ -54,7 +54,8 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-let shadowTick = false, drsAvg = 16, drsN = 0; const DRS = Q.get('drs') !== '0';   // r0.187 dropped PCFSoft; softness comes from shadow.radius
+let shadowTick = 0, giTick = 0, drsAvg = 16, drsN = 0; const DRS = Q.get('drs') !== '0';   // r0.187 dropped PCFSoft; softness comes from shadow.radius
+const lastShadowPos = new THREE.Vector3(1e9, 0, 0);
 let IN_W = 2, IN_H = 2;
 const camera = new THREE.PerspectiveCamera(S.fov, 1, 0.08, 400);
 let post;
@@ -64,6 +65,7 @@ function resize() {
   canvas.style.imageRendering = PIX >= 2 ? 'pixelated' : 'auto';
   if (post) post.uniforms.rs.value = 3 / PIX;
   camera.aspect = IN_W / IN_H; camera.updateProjectionMatrix();
+  camera.userData.halfH = IN_H * 0.5;
   post?.resize(IN_W, IN_H);
 }
 resize(); addEventListener('resize', resize);
@@ -73,7 +75,7 @@ const scene = new THREE.Scene();
 const hemi = new THREE.HemisphereLight('#bcd4ff', '#8a5a3a', 0.8); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1d8', 2); sun.castShadow = !LOW;
 const SH = P0().shadow || 512; sun.shadow.mapSize.set(SH, SH); sun.shadow.radius = 2.5;
-Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 220 });
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 140 });
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target);
 const bounce = new THREE.DirectionalLight('#ffb27a', 0.9); bounce.position.set(2, 1.2, 10); scene.add(bounce);
 
@@ -114,13 +116,13 @@ for (const name of Object.keys(HOMES)) {
 // life layer (wind, cloth, kites, birds, smoke), with our own looping townsfolk
 const life = buildLife(scene, { duration: 6, townsfolk: false, camera: [{ pos: [0, 0, 0], look: [0, 0, 1] }] });
 // leaf cards over every canopy (pixel-art leaves on flat planes)
-console.info('leaf cards', addLeafCards(life, { density: LOW ? 8 : 18 }), addLeafCardsToModels(scene, { perM2: LOW ? 3 : 7 }));
+console.info('leaf cards', addLeafCards(life, { density: LOW ? 6 : 12, max: 140 }), addLeafCardsToModels(scene, { perM2: LOW ? 2 : 4, max: 900 }));
 // canopies + cards batched per 24 m cell, wind sway on the GPU (was ~1,700 draws)
 console.info('foliage batches', batchFoliage(scene, life));
 const folks = [];
 {
   let seed = 11; const R = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  const routes = [[0, [-34, 2.4], [34, 2.4], 6], [0, [34, 0.9], [-34, 0.9], 5], [0, [-26, 6], [-4, 6], 2], [0, [-18, -39.6], [2, -39.6], 3], [1, [12, -23.2], [36, -23.2], 3], [0.3, [-21, 7.4], [-9, 7.4], 2]];
+  const routes = [[0, [-34, 2.4], [34, 2.4], 3], [0, [34, 0.9], [-34, 0.9], 3], [0, [-26, 6], [-4, 6], 1], [0, [-18, -39.6], [2, -39.6], 2], [1, [12, -23.2], [36, -23.2], 2], [0.3, [-21, 7.4], [-9, 7.4], 1]];
   for (const [y, a, b, n] of routes) for (let i = 0; i < n; i++) {
     const kind = KINDS[Math.floor(R() * KINDS.length)];
     const f = voxelPuppetFromDoc(makeTownsfolk(40 + folks.length, kind));
@@ -135,14 +137,27 @@ const folks = [];
   }
 }
 
-// kettle steam at the tapri
+// kettle steam at the tapri (batched into one THREE.Points)
 const steamTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
   r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
-const puffs = [];
-for (const e of steamEmitters) for (let i = 0; i < 12; i++) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false }));
-  s.userData = { e, phase: i / 12 }; scene.add(s); puffs.push(s);
-}
+const steamMeta = [];
+for (const e of steamEmitters) for (let i = 0; i < 12; i++) steamMeta.push({ e, phase: i / 12 });
+const stN = steamMeta.length, stPos = new Float32Array(stN * 3), stSize = new Float32Array(stN), stAlpha = new Float32Array(stN);
+const steamGeo = new THREE.BufferGeometry();
+steamGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3));
+steamGeo.setAttribute('aSize', new THREE.BufferAttribute(stSize, 1));
+steamGeo.setAttribute('aAlpha', new THREE.BufferAttribute(stAlpha, 1));
+const steamUni = { uMap: { value: steamTex }, uHalfH: { value: 360 } };
+const steamPts = new THREE.Points(steamGeo, new THREE.ShaderMaterial({
+  uniforms: steamUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute float aSize, aAlpha; uniform float uHalfH; varying float vA;
+    void main(){ vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv; gl_PointSize = clamp(aSize * projectionMatrix[1][1] * uHalfH / max(-mv.z, 0.2), 1.0, 256.0); }`,
+  fragmentShader: `uniform sampler2D uMap; varying float vA;
+    void main(){ vec4 t = texture2D(uMap, gl_PointCoord); float a = t.a * vA; if (a < 0.01) discard; gl_FragColor = vec4(t.rgb, a); }`,
+}));
+steamPts.frustumCulled = false; steamPts.userData.keep = true; scene.add(steamPts);
+const puffs = [{ o: steamPts }];
 
 const water = life.water ? makeWater(life.water) : null;
 if (life.water) life.water.scale.x = 8;                        // the river runs on out of sight both ways
@@ -158,10 +173,9 @@ const keepMats = new Set([...windowLights.map((w) => w.mat), ...fairyLights.map(
 console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
-// starting grade from the Antigravity look review (rounds 1-3)
-// then Claude rounds 1-5 toward the founder's references (painterly air, muted ground, vivid red accents)
-const LOOK = { sun: 1.25, hemi: 0.62, bounce: 0.55, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.95, 1.0, 1.06),
-  fog: 1.2, expo: 1.4, nightExpo: 0.62, gloss: 2.5, accent: 0.25, lift: 0.5, liftCol: [0.07, 0.075, 0.095], glow: 0.85, rain: 1, rays: 1.8, gi: 1.0, giHemi: 0.65 };
+// starting grade from Antigravity + Claude look rounds 1-10 (with GI + wet glint + rain polish)
+const LOOK = { sun: 1.48, hemi: 0.62, bounce: 0.55, sat: 0.70, bloom: 0.55, grade: new THREE.Vector3(0.91, 0.99, 1.12),
+  fog: 1.2, expo: 1.56, nightExpo: 0.66, gloss: 2.4, accent: 0.16, lift: 0.54, liftCol: [0.075, 0.095, 0.135], glow: 1.05, rain: 2.6, rays: 2.1, gi: 1.0, giHemi: 0.42 };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
@@ -183,7 +197,7 @@ if (life.water) keep.add(life.water); if (life.sky) keep.add(life.sky);
 scene.traverse((o) => { if (o.userData.keep) keep.add(o); });          // leaf-card trees, cast
 status('laying the paths');
 const col = collectColliders(scene, keep);
-const batch = mergeStatic(scene, keep);
+const batch = mergeStatic(scene, keep, 64, keepMats);
 console.info('colliders', col.count, 'batched', batch);
 // surface life: tint drift, grime and streaks so tiled textures stop repeating
 console.info('detail materials', patchDetail(scene, (m) => { for (let p = m; p; p = p.parent) if (p.userData.keep) return true; return false; }));
@@ -322,7 +336,7 @@ goTo(Number(Q.get('at') || 0));
 
 // ---------- loop ----------
 const tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3();
-let last = performance.now() / 1000, t = 0, fpsT = 0, frames = 0, nightV = 0;
+let last = performance.now() / 1000, t = 0, fpsT = 0, frames = 0, nightV = 0, lastClock = '';
 const EYE = 1.58, STEP = 0.48;
 function step(dt) {
   // movement in the look direction on the ground plane, with a little acceleration
@@ -361,9 +375,9 @@ function step(dt) {
 function frame() {
   const now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now; t += dt;
   if (clock.run) hours = (hours + dt * clock.speed) % 24;
-  $('time').value = hours.toFixed(2);
   const hh = Math.floor(hours), mm = Math.floor((hours % 1) * 60);
-  $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  const clockStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  if (clockStr !== lastClock) { lastClock = clockStr; $('time').value = hours.toFixed(2); $('clock').textContent = clockStr; }
   train.update(dt, hours, nightV);
   if (me.ride) { me.prev.copy(me.p); train.cab(me.p); me.vy = 0; if (train.state?.phase === 'dwell') endRide(); }
   const gy = me.ride ? 1.0 : step(dt);
@@ -407,13 +421,20 @@ function frame() {
 
   // cast and townsfolk: the day's timetable, stories at the tapri, cricket, streams
   routines.update(t, dt, hours, camera);
-  for (const f of folks) { const d = f.root.position.distanceTo(camera.position); f.root.visible = d < 70; if (d < 60) f.update(t, camera); }   // far walkers are lost in the haze anyway
+  for (const f of folks) { const d = f.root.position.distanceTo(camera.position); f.root.visible = d < 36; f.setShadow?.(d < 16); if (d < 34) f.update(t, camera); }   // far walkers are lost in the haze anyway
   life.update(t, camera);
-  for (const s of puffs) {
-    const k = (t * 0.35 + s.userData.phase) % 1, e = s.userData.e;
-    s.position.set(e.x + Math.sin(k * 6 + s.userData.phase * 9) * 0.08 * k, e.y + k * 1.1, e.z);
-    s.scale.setScalar(0.08 + k * 0.35); s.material.opacity = 0.55 * (1 - k) * Math.min(1, k * 6);
+  steamUni.uHalfH.value = camera.userData.halfH || IN_H * 0.5;
+  for (let i = 0; i < stN; i++) {
+    const s = steamMeta[i], k = (t * 0.35 + s.phase) % 1, e = s.e;
+    stPos[i * 3] = e.x + Math.sin(k * 6 + s.phase * 9) * 0.08 * k;
+    stPos[i * 3 + 1] = e.y + k * 1.1;
+    stPos[i * 3 + 2] = e.z;
+    stSize[i] = 0.08 + k * 0.35;
+    stAlpha[i] = 0.55 * (1 - k) * Math.min(1, k * 6);
   }
+  steamGeo.attributes.position.needsUpdate = true;
+  steamGeo.attributes.aSize.needsUpdate = true;
+  steamGeo.attributes.aAlpha.needsUpdate = true;
   const indoor = col.ground(me.p.x, me.p.z, me.p.y + 7).y > me.p.y + 2;
   const { night } = weather.update(t, dt, hours, camera, gy);
   // look grade on top of weather (window.roam.LOOK adjusts it live)
@@ -428,7 +449,8 @@ function frame() {
     detailUniforms.kgGlow.value = L.glow * (1 - night);
     u.rays.value *= L.rays; u.accent.value = L.accent; u.lift.value = L.lift; u.liftCol.value.setRGB(...L.liftCol);
     u.rainK.value = L.rain * weather.state.rain; u.time.value = t;
-    if (probes) { probes.rebake(`${Math.round(hours)}|${weather.name}`); probes.step(L.gi); }
+    if (probes) { const gp = hours < 5.5 ? 'night' : hours < 9.5 ? 'morn' : hours < 16 ? 'day' : hours < 19 ? 'gold' : 'night';
+      probes.rebake(`${gp}|${weather.name}`); if (++giTick % 6 === 0) probes.step(L.gi); probes.activate(camera.position); }
     swayUniforms.kgT.value = t; swayUniforms.kgWind.value = life.wind ?? 1; }
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
@@ -439,22 +461,31 @@ function frame() {
   if (flashT && performance.now() > flashT) { $('toast').classList.remove('show'); flashT = 0; }
   post.aimSun(sun, camera);
   if (night > 0.5) post.uniforms.sunVis.value = 0;
-  // shadows at 30 Hz: receivers keep the matching shadow matrix, so the only change is a one-frame lag on movers
-  renderer.shadowMap.needsUpdate = (shadowTick = !shadowTick) || me.ride;
+  // shadows every 4th frame (or on large movement / train ride)
+  { shadowTick = (shadowTick + 1) % 4;
+    const drawShadow = shadowTick === 0 || me.p.distanceToSquared(lastShadowPos) > 0.1225 || me.ride;
+    renderer.shadowMap.needsUpdate = drawShadow;
+    if (drawShadow) lastShadowPos.copy(me.p); }
   post.render(scene, camera);
-  // dynamic resolution (safety net for slower GPUs): ease the HD render scale up to 1.4 when frames run long
+  // dynamic resolution (safety net for slower GPUs): ease the HD render scale up to 1.4 only below ~42 fps (allows 48 Hz panels to stay 1.0x crisp)
   if (DRS && P0().pix <= 2 && !S.pix) {
     drsAvg = drsAvg * 0.95 + dt * 1000 * 0.05;
     if (++drsN > 45) { drsN = 0; const base = P0().pix, cur = PIX;
-      const nxt = drsAvg > 17.5 ? Math.min(base * 1.4, cur + 0.1) : drsAvg < 13.5 ? Math.max(base, cur - 0.05) : cur;
+      const nxt = drsAvg > 24.0 ? Math.min(base * 1.4, cur + 0.1) : drsAvg < 19.5 ? Math.max(base, cur - 0.05) : cur;
       if (Math.abs(nxt - cur) > 0.01) { PIX = nxt; resize(); } }
   }
 
   frames++; fpsT += dt;
-  if (fpsT > 1) { $('fps').textContent = `${Math.round(frames / fpsT)} fps${Math.abs(PIX - P0().pix) > 0.01 ? ` ·${PIX.toFixed(2)}x` : ''}`; frames = 0; fpsT = 0; }
+  if (fpsT > 1) {
+    const extra = Q.get('stats') ? ` ·${post.stats.calls}c ·${Math.round(post.stats.tris / 1000)}k` : '';
+    $('fps').textContent = `${Math.round(frames / fpsT)} fps${Math.abs(PIX - P0().pix) > 0.01 ? ` ·${PIX.toFixed(2)}x` : ''}${extra}`;
+    frames = 0; fpsT = 0;
+  }
   requestAnimationFrame(frame);
 }
-if (probes) { status('baking light'); await new Promise((r) => setTimeout(r, 30)); probes.bakeAll(`${Math.round(hours)}|${weather.name}`); }
+if (probes) { status('baking light'); await new Promise((r) => setTimeout(r, 30));
+  const gp = hours < 5.5 ? 'night' : hours < 9.5 ? 'morn' : hours < 16 ? 'day' : hours < 19 ? 'gold' : 'night';
+  probes.bakeAll(`${gp}|${weather.name}`); probes.activate(camera.position); }
 $('load').remove();
 requestAnimationFrame(frame);
 window.roam = { probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

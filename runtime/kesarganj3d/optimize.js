@@ -120,21 +120,35 @@ export function dedupeMaterials(root, keep = new Set(), keepMats = new Set()) {
 }
 
 // ---------- static batching ----------
-export function mergeStatic(root, keep = new Set(), cell = 24) {
+export function mergeStatic(root, keep = new Set(), cell = 64, keepMats = new Set()) {
   root.updateMatrixWorld(true);
-  const groups = new Map(), victims = [];
-  const c = new THREE.Vector3(), box = new THREE.Box3();
+  const groups = new Map(), vcolMats = new Map(), victims = [];
+  const c = new THREE.Vector3(), sz = new THREE.Vector3(), box = new THREE.Box3();
   root.traverse((m) => {
     if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || Array.isArray(m.material) || !m.visible) return;
-    if (m.material.fog === false || isDynamic(m, keep) || m.morphTargetInfluences) return;
+    const mt = m.material;
+    if (mt.fog === false || isDynamic(m, keep) || m.morphTargetInfluences) return;
     const g = m.geometry;
     if (!g.attributes.position) return;
     const attrs = Object.keys(g.attributes).filter((a) => ['position', 'normal', 'uv', 'color'].includes(a)).sort();
     if (!attrs.includes('normal')) return;
     if (!g.boundingBox) g.computeBoundingBox();
-    box.copy(g.boundingBox).applyMatrix4(m.matrixWorld).getCenter(c);
-    const k = [m.material.uuid, attrs.join(','), m.castShadow, m.receiveShadow, Math.floor(c.x / cell), Math.floor(c.z / cell)].join('|');
-    if (!groups.has(k)) groups.set(k, { mat: m.material, attrs, cast: m.castShadow, recv: m.receiveShadow, list: [] });
+    box.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
+    box.getCenter(c); box.getSize(sz);
+    const useVcol = mt.isMeshToonMaterial && !mt.map && !mt.alphaMap && !mt.transparent && !mt.vertexColors && (!mt.emissive || mt.emissive.getHex() === 0) && !keepMats.has(mt) && sz.x * sz.z <= 20;
+    let k, grpAttrs = attrs, batchMat = mt;
+    if (useVcol) {
+      const mk = (mt.gradientMap?.uuid || '') + '|' + mt.side;
+      if (!vcolMats.has(mk)) {
+        const bm = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: mt.gradientMap, side: mt.side });
+        bm.userData.kgBatch = true; vcolMats.set(mk, bm);
+      }
+      batchMat = vcolMats.get(mk); grpAttrs = ['position', 'normal', 'color'];
+      k = ['vcol', mk, m.castShadow, m.receiveShadow, Math.floor(c.x / cell), Math.floor(c.z / cell)].join('|');
+    } else {
+      k = [mt.uuid, attrs.join(','), m.castShadow, m.receiveShadow, Math.floor(c.x / cell), Math.floor(c.z / cell)].join('|');
+    }
+    if (!groups.has(k)) groups.set(k, { mat: batchMat, attrs: grpAttrs, vcol: useVcol, cast: m.castShadow, recv: m.receiveShadow, list: [] });
     groups.get(k).list.push(m); victims.push(m);
   });
   let before = victims.length, after = 0;
@@ -142,9 +156,14 @@ export function mergeStatic(root, keep = new Set(), cell = 24) {
     if (grp.list.length < 2) { before--; continue; }      // nothing to gain
     const geos = grp.list.map((m) => {
       let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      for (const a of Object.keys(g.attributes)) if (!grp.attrs.includes(a)) g.deleteAttribute(a);
+      for (const a of Object.keys(g.attributes)) if (!grp.attrs.includes(a) || (grp.vcol && a === 'color')) g.deleteAttribute(a);
       g.morphAttributes = {}; g.clearGroups();
       g.applyMatrix4(m.matrixWorld);
+      if (grp.vcol) {
+        const col = new Float32Array(g.attributes.position.count * 3), mc = m.material.color;
+        for (let i = 0; i < col.length; i += 3) { col[i] = mc.r; col[i + 1] = mc.g; col[i + 2] = mc.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      }
       if (m.matrixWorld.determinant() < 0) {                    // mirrored: restore winding
         for (const a of grp.attrs) {
           const at = g.attributes[a], n = at.itemSize, arr = at.array;

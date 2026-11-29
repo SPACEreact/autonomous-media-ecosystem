@@ -54,7 +54,7 @@ export function addLeafCards(life, { density = 18, max = 220 } = {}) {
     }
     const im = new THREE.InstancedMesh(card, mats.get(key), N);
     im.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5 });
-    im.castShadow = true; im.receiveShadow = true;
+    im.castShadow = false; im.receiveShadow = true;
     let s = (Math.floor(o.position.x * 73 + o.position.z * 37 + o.position.y * 11) >>> 0) || 1;
     const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
     const size = Math.min(0.9, Math.max(0.35, R * 0.5)) / Math.max(o.scale.x, o.scale.y, o.scale.z);
@@ -114,7 +114,7 @@ export function addLeafCardsToModels(scene, { perM2 = 7, max = 2600 } = {}) {
     const im = new THREE.InstancedMesh(card, new THREE.MeshToonMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, gradientMap: TX.toonRamp(), color: '#ffffff' }), N);
     im.material.userData.kgLeaf = true;
     im.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5 });
-    im.castShadow = im.receiveShadow = true;
+    im.castShadow = false; im.receiveShadow = true;
     let s = 977 + meshes * 131; const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
     for (let i = 0; i < N; i++) {
       const r = rnd() * tot; let lo = 0, hi = tri - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (area[md] < r) lo = md + 1; else hi = md; }
@@ -165,7 +165,7 @@ function swayMaterial(mat, instanced) {
   return mat;
 }
 
-export function batchFoliage(scene, life, { cell = 24 } = {}) {
+export function batchFoliage(scene, life, { cell = 64 } = {}) {
   scene.updateMatrixWorld(true);
   const blobs = new Map(), cards = new Map();
   const key = (v) => `${Math.floor(v.x / cell)},${Math.floor(v.z / cell)}`;
@@ -203,7 +203,7 @@ export function batchFoliage(scene, life, { cell = 24 } = {}) {
       const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), cardMat, cl.length);
       cl.forEach(([mm, cc], i) => { im.setMatrixAt(i, mm); im.setColorAt(i, cc); });
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere();
-      im.customDepthMaterial = depth; im.castShadow = im.receiveShadow = true; im.name = 'leaf_cards'; im.userData.keep = true; im.userData.noBake = true;
+      im.customDepthMaterial = depth; im.castShadow = false; im.receiveShadow = true; im.name = 'leaf_cards'; im.userData.keep = true; im.userData.noBake = true;
       scene.add(im); draws++;
     }
   }

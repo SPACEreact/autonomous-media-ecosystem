@@ -15,7 +15,7 @@ function toon(color, extra = {}) { return new THREE.MeshToonMaterial({ color, ..
 
 // a head sculpted from one sphere: jaw, cheeks, brow, nose, closed eyes, lips, chin
 function sculptHead(r) {
-  const geo = new THREE.SphereGeometry(1, 96, 72), p = geo.attributes.position, v = new THREE.Vector3();
+  const geo = new THREE.SphereGeometry(1, 48, 36), p = geo.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     let { x, y, z } = v;
@@ -54,9 +54,9 @@ export function buildShrine(parent) {
 
   // the bust: ~40 m from plinth to the top of the locks (B is scaled 1.32)
   const B = new THREE.Group(); B.position.set(0, 3.6, -6); B.scale.setScalar(1.32); root.add(B);
-  const chest = add(new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), bronze, 0, 0, 0, B); chest.scale.set(13, 9.5, 6.5);
+  const chest = add(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), bronze, 0, 0, 0, B); chest.scale.set(13, 9.5, 6.5);
   const chestZ = (x, y) => 6.5 * Math.sqrt(Math.max(0, 1 - (x / 13) ** 2 - (y / 9.5) ** 2));
-  add(new THREE.CylinderGeometry(3.0, 3.6, 7, 32), bronze, 0, 12, -0.4, B);                         // neck
+  add(new THREE.CylinderGeometry(3.0, 3.6, 7, 18), bronze, 0, 12, -0.4, B);                         // neck
   const HY = 21, HR = 5.6, headGeo = sculptHead(HR);
   add(headGeo, bronze, 0, HY, 0.2, B);
   // the front of the sculpted face at (x, y) in head space, for things laid on the skin
@@ -68,15 +68,15 @@ export function buildShrine(parent) {
   }
   // matted locks: a high bun of coils, ropes falling to the shoulders
   const J = new THREE.Group(); J.position.set(0, HY + 5.2, -0.8); B.add(J);
-  for (let i = 0; i < 7; i++) { const t = add(new THREE.TorusGeometry(3.6 - i * 0.42, 1.0 - i * 0.06, 12, 32), bronze, 0, i * 1.05, -0.2 * i, J); t.rotation.x = Math.PI / 2 + (i % 2 ? 0.12 : -0.1); }
-  add(new THREE.SphereGeometry(1.6, 16, 12), bronze, 0, 7.6, -1.2, J);
+  for (let i = 0; i < 7; i++) { const t = add(new THREE.TorusGeometry(3.6 - i * 0.42, 1.0 - i * 0.06, 8, 18), bronze, 0, i * 1.05, -0.2 * i, J); t.rotation.x = Math.PI / 2 + (i % 2 ? 0.12 : -0.1); }
+  add(new THREE.SphereGeometry(1.6, 12, 8), bronze, 0, 7.6, -1.2, J);
   for (let k = 0; k < 24; k++) {
     const a = Math.PI * (0.12 + 0.76 * (k / 23)), side = k % 2 ? 1 : -1, sx = Math.cos(a) * side;
     const pts = [new THREE.Vector3(sx * 4.4, HY + 4, -2.6 - Math.sin(a) * 1.5), new THREE.Vector3(sx * 5.9, HY - 2, -3.4), new THREE.Vector3(sx * (7 + (k % 3)), HY - 9, -3.0 + (k % 4) * 0.4), new THREE.Vector3(sx * (8.4 + (k % 4) * 0.8), 2.5, -1.6 + (k % 5) * 0.5)];
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.5 + (k % 3) * 0.08, 7), bronze, 0, 0, 0, B);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.5 + (k % 3) * 0.08, 5), bronze, 0, 0, 0, B);
   }
   // crescent moon tucked into the locks
-  const moon = add(new THREE.TorusGeometry(1.7, 0.42, 10, 24, Math.PI * 1.15), toon('#efe8d8', { emissive: '#6a6458', emissiveIntensity: 0.6 }), -3.4, HY + 7.6, 1.4, B); moon.rotation.set(0.3, 0.4, 2.2);
+  const moon = add(new THREE.TorusGeometry(1.7, 0.42, 8, 16, Math.PI * 1.15), toon('#efe8d8', { emissive: '#6a6458', emissiveIntensity: 0.6 }), -3.4, HY + 7.6, 1.4, B); moon.rotation.set(0.3, 0.4, 2.2);
   // tripundra: three lines of ash across the forehead, laid on the skin, with the third eye at the centre
   for (let k = 0; k < 3; k++) {
     const y = 1.95 + k * 0.5, pts = [];
@@ -85,15 +85,15 @@ export function buildShrine(parent) {
   }
   const eye3 = add(new THREE.SphereGeometry(0.42, 12, 10), kum, 0, HY + 2.45, 0.2 + faceZ(0, 2.45) + 0.05, B); eye3.scale.set(0.55, 1.35, 0.35);
   // the serpent round the neck, hood raised beside the head over the right shoulder
-  const coil = add(new THREE.TorusGeometry(3.9, 0.6, 10, 48), bronze, 0, 11.4, -0.2, B); coil.rotation.x = Math.PI / 2 - 0.12;
+  const coil = add(new THREE.TorusGeometry(3.9, 0.6, 8, 24), bronze, 0, 11.4, -0.2, B); coil.rotation.x = Math.PI / 2 - 0.12;
   const neckS = new THREE.CatmullRomCurve3([new THREE.Vector3(3.8, 11.6, 1.4), new THREE.Vector3(6.0, 14.5, 1.8), new THREE.Vector3(7.4, 18.5, 1.3), new THREE.Vector3(7.6, 21.0, 1.6)]);
-  add(new THREE.TubeGeometry(neckS, 24, 0.75, 10), bronze, 0, 0, 0, B);
+  add(new THREE.TubeGeometry(neckS, 14, 0.75, 7), bronze, 0, 0, 0, B);
   const hood = add(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), bronze, 7.5, 21.4, 1.4, B); hood.scale.set(2.5, 2.9, 1.0); hood.rotation.x = Math.PI / 2 - 0.25;
   const shead = add(new THREE.SphereGeometry(1, 14, 10), bronze, 7.5, 21.9, 2.9, B); shead.scale.set(0.75, 0.55, 1.05);
   // rudraksha mala across the chest, resting on it
   const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.34, 8, 6), toon('#4a2a1a'), 72), m4 = new THREE.Matrix4();
   for (let i = 0; i < 72; i++) { const a = (i / 71 - 0.5) * 2.5, x = Math.sin(a) * 5.6, y = 8.6 - Math.cos(a) * 3.6; m4.makeTranslation(x, y, chestZ(x, y) + 0.22); beads.setMatrixAt(i, m4); }
-  beads.castShadow = true; B.add(beads);
+  beads.castShadow = false; B.add(beads);
   // night: warm wash up the face from lamps at the plinth
   const wash = new THREE.PointLight('#ffb070', 0, 90, 1.4); wash.position.set(0, 8, 22); root.add(wash);
 

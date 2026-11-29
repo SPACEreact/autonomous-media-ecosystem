@@ -188,11 +188,14 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       scene.background = fog.color;
       shell.material.color.copy(overcast).lerp(C('#1a2033'), night);
       shell.material.opacity = Math.min(0.92, cur.cloud * 0.85 + cur.fog * 0.3 + cur.haze * 0.25 + night * 0.85);
+      shell.visible = shell.material.opacity > 0.01;
       if (cur.haze > 0.01) shell.material.color.lerp(C('#e2c08a'), cur.haze * (1 - night));
       stars.material.opacity = night * (1 - cur.cloud * 0.95) * (1 - cur.fog * 0.8);
+      stars.visible = stars.material.opacity > 0.01;
       stars.position.copy(camera.position);
       // moon: high in the east-south sky at night
       moon.material.opacity = night * (1 - cur.cloud * 0.9);
+      moon.visible = moon.material.opacity > 0.01;
       moon.position.set(camera.position.x - 120, camera.position.y + 150, camera.position.z - 140); moon.lookAt(camera.position);
 
       // light
@@ -228,7 +231,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       if (roof && cur.rain > 0.01) roof.update(t, camera);
       for (const [m, c] of wetMats) m.color.copy(c).multiplyScalar(1 - 0.32 * wet);
       detailUniforms.kgWet.value = wet; detailUniforms.kgSky.value.copy(fog.color).lerp(C('#ffffff'), 0.2 * (1 - night));
-      for (const p of puddles) { p.material.opacity = ss(0.3, 0.9, wet) * 0.75; p.material.color.copy(fog.color).lerp(C('#ffffff'), 0.25); }
+      for (const p of puddles) { const op = ss(0.3, 0.9, wet) * 0.75; p.visible = wet > 0.3 && op > 0.01; p.material.opacity = op; p.material.color.copy(fog.color).lerp(C('#ffffff'), 0.25); }
 
       // the life layer: wind strength, kites stay in when it rains
       if (life) {

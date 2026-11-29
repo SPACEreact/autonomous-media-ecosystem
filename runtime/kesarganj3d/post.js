@@ -38,17 +38,17 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     vec3 h0=hdr(px);
     // clarity: unsharp mask so detail survives at finer pixel sizes
     if(sharp>0.){ vec3 nb=(hdr(px+vec2(1,0))+hdr(px-vec2(1,0))+hdr(px+vec2(0,1))+hdr(px-vec2(0,1)))*.25; h0=max(h0+(h0-nb)*sharp,0.); }
-    float d0=lin(px); bool sky=raw(px)>0.99999;
+    float d0=lin(px); bool sky=raw(px)>0.99999; float j=bayer(px)*6.2832;
     // tilt-shift / depth of field (dof = focus distance, range, max radius px)
     vec3 dv3=dof;
     if(dofAuto>0.&&dof.z>0.){ vec2 cc=floor(res*.5); float fd=min(min(lin(cc),lin(cc+vec2(6,4)*rs)),min(lin(cc-vec2(6,4)*rs),lin(cc+vec2(-6,4)*rs)));
       fd=min(fd,60.); dv3=vec3(fd, max(dof.y, fd*1.4), dof.z); }
-    if(dv3.z>0.){ float r=clamp(abs(d0-dv3.x)/dv3.y,0.,1.); r=(dofAuto>0.?r*r:r)*dv3.z; if(r>0.4){ vec3 a=h0; for(int i=0;i<8;i++){ float an=float(i)*0.785; a+=hdr(px+floor(vec2(cos(an),sin(an))*r*rs+.5)); } h0=a/9.; } }
+    if(dv3.z>0.){ float r=clamp(abs(d0-dv3.x)/dv3.y,0.,1.); r=(dofAuto>0.?r*r:r)*dv3.z; if(r>0.4){ vec3 a=h0; for(int i=0;i<6;i++){ float an=float(i)*1.0472+j; a+=hdr(px+floor(vec2(cos(an),sin(an))*r*rs+.5)); } h0=a/7.; } }
     vec3 c=toneMap(h0);
     // depth AO: darken creases where nearby pixels sit a little closer than this one
-    if(!sky && aoK>0.){ float occ=0.; for(int i=0;i<8;i++){ float an=float(i)*0.785+0.39; vec2 o=floor(vec2(cos(an),sin(an))*(2.+float(i/4)*2.)*rs+.5);
+    if(!sky && aoK>0.){ float occ=0.; for(int i=0;i<6;i++){ float an=float(i)*1.0472+j; vec2 o=floor(vec2(cos(an),sin(an))*(2.+float(i/3)*2.)*rs+.5);
       float df=d0-lin(px+o); float s=0.12+0.04*d0; occ+=clamp(df/s,0.,1.)*(1.-smoothstep(s*3.,s*7.,df)); }
-      c*=1.-aoK*0.45*occ/8.; }
+      c*=1.-aoK*0.45*occ/6.; }
     float L=dot(c,vec3(.299,.587,.114)); c=mix(vec3(L),c,sat); c*=grade;
     // split toning: complementary cool shadows and warm highlights
     // painterly grade: muted ground, saturated red/saffron accents, shadows tinted by the air, not crushed
@@ -71,20 +71,20 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
       c+=gl/12.*bloom*2.2*vec3(1.,.86,.66); }
     // HDR selective bloom: only light past the threshold (emissives), three rings, soft-clipped
     // (taps rotate per pixel with the Bayer cell so the rings never print as streaks)
-    if(bloom>0.&&tone>0.5){ vec3 gl=vec3(0.); float jr=bayer(px)*6.2832;
-      for(int i=0;i<16;i++){ float fi=float(i); float an=fi*2.39996+jr; float rr=(1.+fi*0.55)*rs*(0.75+0.5*fract(fi*0.618+bayer(px+3.)));
-        gl+=max(hdr(px+floor(vec2(cos(an),sin(an))*rr+.5))-bloomTh,0.)*exp(-fi*0.12); }
-      gl=gl/8.; c+=srgb(gl/(1.+gl))*bloom*0.9*vec3(1.,.9,.78); }
+    if(bloom>0.&&tone>0.5){ vec3 gl=vec3(0.);
+      for(int i=0;i<10;i++){ float fi=float(i); float an=fi*2.39996+j; float rr=(1.+fi*0.85)*rs*(0.75+0.5*fract(fi*0.618+bayer(px+3.)));
+        gl+=max(hdr(px+floor(vec2(cos(an),sin(an))*rr+.5))-bloomTh,0.)*exp(-fi*0.18); }
+      gl=gl/5.5; c+=srgb(gl/(1.+gl))*bloom*0.9*vec3(1.,.9,.78); }
     // god rays: march toward the sun through open sky
-    if(sunVis>0.){ vec2 dv=(sunUV*res-px)/24.; float acc=0.; vec2 p=px; for(int i=0;i<24;i++){ p+=dv; if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break; acc+=step(0.99999,raw(p))*(1.-float(i)/24.); }
+    if(sunVis>0.){ vec2 dv=(sunUV*res-px)/12.; float acc=0.; vec2 p=px+dv*(bayer(px)+0.5); for(int i=0;i<12;i++){ p+=dv; if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break; acc+=step(0.99999,raw(p))*(1.-float(i)/12.); }
       float fall=1.-smoothstep(0.,0.9,length((sunUV-vUv)*vec2(res.x/res.y,1.)));
-      c+=sunCol*acc/24.*rays*sunVis*(0.35+0.65*fall)*0.9; }
-    // rain streaks in screen space: slanted, thin, brighter where the scene behind is bright (lamps)
+      c+=sunCol*acc/12.*rays*sunVis*(0.35+0.65*fall)*0.9; }
+    // rain streaks in screen space: slanted, wider at 960px, brighter where the scene behind is bright (lamps)
     if(rainK>0.){ vec2 q=vUv*vec2(res.x/res.y,1.)*vec2(70.,5.); q.x+=q.y*0.18; float col=floor(q.x);
       float hsh=fract(sin(col*91.7)*43758.5); float y=fract(q.y*0.7+time*(2.6+hsh*1.4)+hsh*7.);
-      float streak=step(0.62,hsh)*smoothstep(0.0,0.08,y)*(1.-smoothstep(0.08,0.32,y))*(1.-smoothstep(0.03,0.12,abs(fract(q.x)-0.5)));
+      float streak=step(0.62,hsh)*smoothstep(0.0,0.08,y)*(1.-smoothstep(0.08,0.32,y))*(1.-smoothstep(0.05,0.19,abs(fract(q.x)-0.5)));
       float behind=min(1.,dot(hdr(px+vec2(0.,6.)*rs),vec3(.299,.587,.114)));
-      c+=streak*rainK*(0.05+0.5*behind)*vec3(.85,.92,1.); }
+      c+=streak*rainK*(0.12+0.65*behind)*vec3(.85,.92,1.); }
     c+=flash*vec3(.75,.8,1.);
     // vignette
     vec2 vq=vUv-.5; c*=1.-vig*pow(length(vq*vec2(1.,.8))*1.45,2.6);
@@ -115,9 +115,9 @@ export async function makePost(renderer, w, h, opts = {}) {
   }));
   const scene = new THREE.Scene(); scene.add(mesh);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const tmp = new THREE.Vector3(), fwd = new THREE.Vector3();
+  const tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), stats = { calls: 0, tris: 0 };
   return {
-    rt, uniforms: u,
+    rt, uniforms: u, stats,
     resize(nw, nh) { rt.setSize(nw, nh); rt.depthTexture.image.width = nw; rt.depthTexture.image.height = nh; u.res.value.set(nw, nh); },
     // sun position on screen for god rays
     aimSun(sun, camera) {
@@ -134,6 +134,7 @@ export async function makePost(renderer, w, h, opts = {}) {
     render(world, camera) {
       u.near.value = camera.near; u.far.value = camera.far;   // depth effects must linearise with the real clip range
       renderer.setRenderTarget(rt); renderer.render(world, camera);
+      stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
       renderer.setRenderTarget(null); renderer.render(scene, cam);
     },
   };

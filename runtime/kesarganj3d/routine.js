@@ -180,6 +180,7 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
       let listeners = 0;
       for (const a of agents) {
         const p = a.pup, r = p.root;
+        if (a.culled) { r.visible = true; a.culled = false; }
         // timetable
         const e = planAt(a, hours), s = resolve(a, e);
         if (!a.target || a.target.name !== s.name || a.target.x !== s.x || a.target.z !== s.z || a.target.live !== s.live || a.target.poses !== s.poses) {
@@ -253,8 +254,14 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
         else if (u < 6.1) { const k = (u - 5.2) / 0.9, L = plan.land, K = PITCH.keep; ball.position.set(L[0] + (K[0] - L[0]) * k, 1 + Math.sin(k * Math.PI) * 1.4, L[1] + (K[1] - L[1]) * k); }
         else { ball.position.set(PITCH.keep[0], 1.0, PITCH.keep[1]); if (plan.hit && u - dt <= 6.1) { const i = 3 + Math.min(1, plan.f), fd = kids[i].pup, home = PITCH.field[i - 3]; fd.path = [{ t, pos: [fd.root.position.x, fd.root.position.z] }, { t: t + 1.8, pos: home }]; fd.path._d = false; } }
       }
-      // updates (skip far away ones; their paths are timed, so they catch up when seen)
-      for (const a of agents) { const r = a.pup.root; if (r.visible && r.position.distanceTo(camera.position) < 70) a.pup.update(t, camera); }
+      // updates + distance culling (skip far non-cast agents and distant shadows)
+      for (const a of agents) {
+        const r = a.pup.root; if (!r.visible) continue;
+        const d = r.position.distanceTo(camera.position);
+        if (!a.cast && d > 48) { r.visible = false; a.culled = true; continue; }
+        a.pup.setShadow?.(d < 16);
+        if (a.cast || d < 45) a.pup.update(t, camera);
+      }
     },
     // for the soundscape and HUD: who is live right now
     liveNow() { return agents.filter((a) => a.live && a.target?.live).map((a) => a.cast); },

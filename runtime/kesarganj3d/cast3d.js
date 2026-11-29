@@ -42,8 +42,9 @@ export class Cast3DPuppet extends VoxelPuppet {
   constructor(doc, gltf) {
     super(doc);
     this.is3d = true;
-    // hide the voxel body and face overlays; keep the joints (and anything routines hang on them)
-    this.mat.visible = false; this.bodyMat.visible = false;
+    // hide only this puppet's voxel body and face overlays (without mutating shared materials);
+    // keep the joints (and anything routines hang on them)
+    this.body.traverse((o) => { if (o.isMesh || o.isInstancedMesh) o.visible = false; });
     const model = gltf.scene;
     this.model = model; this.clips = gltf.animations;
     this.skinned = []; this.faceMat = null; this.morph = null;
@@ -51,8 +52,11 @@ export class Cast3DPuppet extends VoxelPuppet {
     this.mh = !!model.getObjectByName('upperarm01.L');
     model.traverse((o) => {
       if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere) o.geometry.boundingSphere.radius = Math.max(o.geometry.boundingSphere.radius, 2.5);
+      o.frustumCulled = true;
       if (this.mh) {                                     // vertex-coloured skin and cloth, textured eyes
-        o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
         const src = o.material;
         if (src.map) { src.map.colorSpace = THREE.SRGBColorSpace; o.material = new THREE.MeshToonMaterial({ map: src.map, gradientMap: ramp }); }
         else o.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, color: '#ffffff' });
@@ -60,7 +64,6 @@ export class Cast3DPuppet extends VoxelPuppet {
         if (o.isSkinnedMesh) this.skinned.push(o);
         return;
       }
-      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       const src = o.material;
       if (src.map) {                                       // the pixel face atlas
         src.map.magFilter = src.map.minFilter = THREE.NearestFilter; src.map.generateMipmaps = false;
@@ -102,6 +105,7 @@ export class Cast3DPuppet extends VoxelPuppet {
 
   update(t, camera) {
     super.update(t, camera);
+    if (camera && this.root.position.distanceToSquared(camera.position) > 2025) return;
     this.root.updateMatrixWorld(true);
     // copy joints onto bones, parents first (bind list is ordered root to tips)
     for (const { b, src, off } of this.bind) {
@@ -109,7 +113,8 @@ export class Cast3DPuppet extends VoxelPuppet {
       this._p.copy(b.parent.matrixWorld).invert();
       this._m.premultiply(this._p);
       this._m.decompose(b.position, b.quaternion, b.scale);
-      b.updateMatrixWorld(true);
+      b.updateMatrix();
+      b.updateWorldMatrix(false, false);
     }
     if (this.morph) {                                    // expressions on the face rig
       const { shut, open } = this.faceState, d = this.morph.morphTargetDictionary, m = this.morph.morphTargetInfluences;

@@ -68,7 +68,7 @@ export function makeWater(old) {
   });
   if (old) {
     const prm = old.geometry.parameters || { width: 240, height: 60 };
-    old.geometry = new THREE.PlaneGeometry(prm.width, prm.height, 120, 30);
+    old.geometry = new THREE.PlaneGeometry(prm.width, prm.height, 60, 16);
     old.material = mat;
   }
   return {

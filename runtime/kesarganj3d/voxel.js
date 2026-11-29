@@ -20,7 +20,7 @@ export const POSES3D = {
   think:   { upper_arm_r: [-0.3, 0, -0.1], forearm_r: [-2.0, 0.6, 0], upper_arm_l: [-0.2, 0, 0.25], forearm_l: [-1.3, -0.6, 0], head: [0.08, 0, -0.08] },
 };
 const JOINTS = ['torso', 'head', 'upper_arm_r', 'upper_arm_l', 'forearm_r', 'forearm_l', 'leg_r', 'leg_l'];
-let ramp;
+let ramp, sharedFaceMat, sharedBodyMat, sharedContactMat, sharedContactGeo;
 function voxelRamp() {
   if (!ramp) { ramp = new THREE.DataTexture(new Uint8Array([168, 204, 236, 255]), 4, 1, THREE.RedFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true; }
   return ramp;
@@ -46,10 +46,13 @@ export class VoxelPuppet {
     this.body = new THREE.Group(); this.root.add(this.body);
     const cx = doc.size[0] / 2, cz = J.torso.at[2];
     const P = (p) => new THREE.Vector3((p[0] - cx) * s, p[1] * s, (p[2] - cz) * s);
-    // softer ramp than the town: voxel stair-steps would otherwise speckle with the darkest band
-    this.mat = new THREE.MeshToonMaterial({ gradientMap: voxelRamp(), color: '#ffffff' });
-    // body parts are face-culled meshes with vertex colours; the face overlays stay instanced
-    this.bodyMat = new THREE.MeshToonMaterial({ gradientMap: this.mat.gradientMap, color: '#ffffff', vertexColors: true });
+    // share voxel puppet materials & contact disc across townsfolk so Three.js batches shaders/uniforms
+    sharedFaceMat ??= new THREE.MeshToonMaterial({ gradientMap: voxelRamp(), color: '#ffffff' });
+    sharedBodyMat ??= new THREE.MeshToonMaterial({ gradientMap: voxelRamp(), color: '#ffffff', vertexColors: true });
+    this.mat = sharedFaceMat;
+    this.bodyMat = sharedBodyMat;
+    this.tinted = false;
+    this._sh = true;
     const pal = doc.palette.map(([r, g, b]) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace));
     this.parts = {}; this.legs = {};
     for (const name of JOINTS) {
@@ -94,6 +97,7 @@ export class VoxelPuppet {
       const quad = (x, y, z, w, c) => {
         const im = new THREE.InstancedMesh(new THREE.BoxGeometry(s * w, s, s * 0.5), this.mat, 1);
         im.setMatrixAt(0, new THREE.Matrix4()); im.setColorAt(0, pal[c]);
+        im.castShadow = false; im.receiveShadow = false;
         im.position.copy(P([x + w / 2, y + 0.5, z - 0.1]).sub(ho)); im.visible = false; head.add(im);
         return im;
       };
@@ -106,8 +110,10 @@ export class VoxelPuppet {
       this.facial = { lids: F.eyes.map(([x, y, z]) => quad(x, y, z, F.eye_w, F.skin)), mouth, w: F.mouth_w };
     }
     this.speech = null;                   // [[t0, t1], ...] seconds of speech; null = talk poses
-    // soft contact shadow under the feet
-    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), TX.contactMaterial(0.62));
+    // soft contact shadow under the feet (shared geometry + material)
+    sharedContactGeo ??= new THREE.CircleGeometry(0.36, 20);
+    sharedContactMat ??= TX.contactMaterial(0.62);
+    const blob = new THREE.Mesh(sharedContactGeo, sharedContactMat);
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; blob.scale.set(1, 0.72, 1); blob.renderOrder = 1; this.root.add(blob);
     this.track = [{ t: 0, pose: 'stand' }];
     this.path = null;                     // [{t, pos:[x,z]}] in world metres
@@ -220,7 +226,20 @@ export class VoxelPuppet {
       T.scale.set(1 + breath * 0.004, 1 + breath * 0.006, 1 + breath * 0.008);
     }
     if (this.facial) this.updateFace(t);
-    this.mat.color.copy(this.tint); this.bodyMat.color.copy(this.tint);
+    if (this.tint.r !== 1 || this.tint.g !== 1 || this.tint.b !== 1 || this.tinted) {
+      if (!this.tinted) {
+        this.mat = sharedFaceMat.clone(); this.bodyMat = sharedBodyMat.clone();
+        this.body.traverse((o) => { if (o.isMesh) o.material = o.isInstancedMesh ? this.mat : this.bodyMat; });
+        this.tinted = true;
+      }
+      this.mat.color.copy(this.tint); this.bodyMat.color.copy(this.tint);
+    }
+  }
+
+  setShadow(on) {
+    if (this._sh === on) return;
+    this._sh = on;
+    this.body.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.castShadow = on; });
   }
 
   // is this moment speech? explicit [[t0, t1]] intervals, else any talking pose
