@@ -3,7 +3,10 @@
 //   - large soft tint drift (sun-faded patches, damp patches) that never repeats,
 //   - grime that gathers near the ground and at wall bases,
 //   - rain streaks running down vertical walls,
-//   - a faint fine grain so flat colour reads as plaster, stone or cloth.
+//   - a faint fine grain so flat colour reads as plaster, stone or cloth,
+//   - when wet (kgWet): standing water on floors near the ground, a fresnel sky
+//     reflection plus sharp reflections of the sun, moon and every lamp, so the
+//     tapri bulb and street lamps streak across the wet lane.
 // One shared shader variant, a few ALU per pixel, zero texture fetches.
 import * as THREE from 'three';
 
@@ -13,7 +16,7 @@ const NOISE = `
     return mix(mix(mix(kgH(i),kgH(i+vec3(1,0,0)),f.x),mix(kgH(i+vec3(0,1,0)),kgH(i+vec3(1,1,0)),f.x),f.y),
                mix(mix(kgH(i+vec3(0,0,1)),kgH(i+vec3(1,0,1)),f.x),mix(kgH(i+vec3(0,1,1)),kgH(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
-export const detailUniforms = { kgAmt: { value: 1 }, kgWet: { value: 0 } };
+export const detailUniforms = { kgAmt: { value: 1 }, kgWet: { value: 0 }, kgSky: { value: new THREE.Color('#9aa6b4') } };
 
 export function patchDetail(root, skip = () => false) {
   const seen = new Set();
@@ -34,7 +37,7 @@ export function patchDetail(root, skip = () => false) {
             #endif
             kgW = (modelMatrix * kgP).xyz; kgNrm = normalize(mat3(modelMatrix) * objectNormal);`);
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', `#include <common>\nvarying vec3 kgW; varying vec3 kgNrm; uniform float kgAmt, kgWet;${NOISE}`)
+          .replace('#include <common>', `#include <common>\nvarying vec3 kgW; varying vec3 kgNrm; uniform float kgAmt, kgWet; uniform vec3 kgSky;${NOISE}`)
           .replace('#include <map_fragment>', `#include <map_fragment>
             {
               float big = kgN(kgW * 0.18) * 0.65 + kgN(kgW * 0.55 + 7.3) * 0.35;      // metre-scale drift
@@ -52,7 +55,31 @@ export function patchDetail(root, skip = () => false) {
               tint *= 1.0 + fine * 0.07;
               tint *= 1.0 - kgWet * 0.18 * up;                                              // puddled floors read darker
               diffuseColor.rgb *= mix(vec3(1.0), tint, kgAmt);
-            }`);
+            }`)
+          .replace('#include <opaque_fragment>', `
+            if (kgWet > 0.01 && kgNrm.y > 0.75 && kgW.y < 1.4) {
+              // puddles collect in the low spots; between them the stone is just slick
+              float pud = smoothstep(0.48, 0.6, kgN(kgW * vec3(0.45, 1.0, 0.45) + 3.1) * 0.75 + kgN(kgW * 2.1) * 0.25);
+              float w = kgWet * (0.3 + 0.7 * pud);
+              vec3 V = normalize(vViewPosition);
+              vec3 Nv = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+              float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(Nv, V), 0.0, 1.0), 5.0);
+              outgoingLight = mix(outgoingLight, outgoingLight * 0.6 + kgSky * 0.55, fr * w);
+              vec3 glint = vec3(0.0);
+              float sh = mix(60.0, 900.0, pud);                   // standing water mirrors, slick stone smears
+              #if NUM_POINT_LIGHTS > 0
+              for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+                vec3 l = pointLights[i].position + vViewPosition; float d = length(l); l /= d;
+                vec3 H = normalize(l + V);
+                glint += pointLights[i].color * pow(max(dot(Nv, H), 0.0), sh) * (sh * 0.012) / (1.0 + d * d * 0.015);
+              }
+              #endif
+              #if NUM_DIR_LIGHTS > 0
+              { vec3 H = normalize(directionalLights[0].direction + V); glint += directionalLights[0].color * pow(max(dot(Nv, H), 0.0), sh) * (sh * 0.004); }
+              #endif
+              outgoingLight += glint * w;
+            }
+            #include <opaque_fragment>`);
       };
       mat.customProgramCacheKey = () => 'kgDetail';
       mat.needsUpdate = true;

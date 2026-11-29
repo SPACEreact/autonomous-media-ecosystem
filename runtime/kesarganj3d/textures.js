@@ -192,6 +192,21 @@ export function texMat(kind, key, maker, w = 2, h = 3.1, opts = {}) {
   return new THREE.MeshToonMaterial({ map: t, gradientMap: toonRamp(), ...opts });
 }
 
+// Contact shadow: soft radial falloff, dark at the feet and gone by the rim, so
+// puppets and sprites sit on the ground instead of on a flat disc.
+let contact;
+export function contactShadow() {
+  if (!contact) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.35, 'rgba(0,0,0,0.75)'); r.addColorStop(0.7, 'rgba(0,0,0,0.25)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    contact = new THREE.CanvasTexture(c);
+  }
+  return contact;
+}
+export const contactMaterial = (opacity) => new THREE.MeshBasicMaterial({ map: contactShadow(), color: '#1c0e06', transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+
 let ramp;
 export function toonRamp() {
   if (!ramp) {

@@ -2,7 +2,8 @@
 // camera, and renders deterministic frames through a pixel-art post pass.
 // window.stageReady resolves when loaded; window.renderFrame(i) draws frame i.
 import * as THREE from 'three';
-import { buildTown, setTimeOfDay, steamEmitters, LANDMARKS } from './town.js';
+import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js';
+import { makeGlow } from './atmos.js';
 import { loadPuppet } from './rig.js';
 import { loadVoxelPuppet } from './voxel.js';
 import { buildLife } from './life.js';
@@ -20,7 +21,7 @@ const IN_W = Math.round(OUT_W / PIX), IN_H = Math.round(OUT_H / PIX);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 renderer.setSize(OUT_W, OUT_H, false); renderer.setPixelRatio(1);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
@@ -80,7 +81,11 @@ const water = life.water && shot.water !== false ? makeWater(life.water) : null;
 const H = shot.time_of_day ?? 17, night = Math.max(smooth(Math.min(1, Math.max(0, (H - 18.7) / 1.2))), 1 - smooth(Math.min(1, Math.max(0, (H - 4.6) / 1.1))));
 
 // pixel post (post.js, shared with roam): low-res target, AO, DOF, outline, palette, bloom, rays
-const post = await makePost(renderer, IN_W, IN_H, { palette_mix: shot.palette_mix, outline: shot.outline, bloom: shot.bloom, rays: shot.rays, ao: shot.ao, dof: shot.dof });
+// shot.tone: "agx" renders HDR through AgX with emissive-only bloom; shot.split: teal/amber split tone
+const AGX = shot.tone === 'agx';
+const post = await makePost(renderer, IN_W, IN_H, { palette_mix: shot.palette_mix, outline: shot.outline, bloom: shot.bloom, rays: shot.rays, ao: shot.ao, dof: shot.dof,
+  hdr: AGX, tone: AGX ? 1 : 0, exposure: shot.exposure, bloom_threshold: shot.bloom_threshold, split: shot.split });
+if (AGX) { const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)] }); glow.capture(); glow.update(night); }
 
 function cameraAt(t) {
   const ks = shot.camera; let i = 0;

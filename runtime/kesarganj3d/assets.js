@@ -134,7 +134,7 @@ export async function dressTown(scene) {
     const dog = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshToonMaterial({ map: t, alphaTest: 0.5, gradientMap: TX.toonRamp(), side: THREE.DoubleSide }));
     dog.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
     dog.position.set(...at(2.35, h / 2 - 0.01, 1.42)); dog.castShadow = true; g.add(dog);
-    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: '#2a160a', transparent: true, opacity: 0.35, depthWrite: false }));
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), TX.contactMaterial(0.65));
     blob.rotation.x = -Math.PI / 2; blob.scale.set(1, 0.35, 1); blob.position.set(...at(2.35, 0.012, 1.44)); g.add(blob);
   } catch { console.warn('missing dog sprite'); }
   return g;

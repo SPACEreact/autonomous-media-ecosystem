@@ -4,7 +4,7 @@
 // The puppet is a billboard: it turns around Y to face the camera and stands
 // on the ground with a contact shadow, so it obeys the town's physics.
 import * as THREE from 'three';
-import { toonRamp } from './textures.js';
+import { toonRamp, contactMaterial } from './textures.js';
 
 const D = Math.PI / 180;
 
@@ -74,8 +74,7 @@ export class Puppet {
     }
     if (this.joints.head) this.joints.head.scale.setScalar(0.88);
     // contact shadow under the feet
-    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20),
-      new THREE.MeshBasicMaterial({ color: '#2a160a', transparent: true, opacity: 0.45, depthWrite: false }));
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.4, 20), contactMaterial(0.7));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; blob.scale.set(1, 0.45, 1);
     this.root.add(blob);
     this.track = [{ t: 0, pose: 'stand' }];

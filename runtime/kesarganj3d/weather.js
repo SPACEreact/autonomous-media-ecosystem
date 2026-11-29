@@ -3,6 +3,7 @@
 // moon. Presets blend smoothly (about 6 s); time of day is layered on top of
 // town.js setTimeOfDay so the painted dusk palette stays the same.
 import * as THREE from 'three';
+import { detailUniforms } from './detail.js';
 
 export const PRESETS = {
   clear:   { cloud: 0.05, rain: 0, fog: 0, haze: 0, wind: 1.0, storm: 0 },
@@ -225,6 +226,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       splash.visible = cur.rain > 0.01;
       if (roof && cur.rain > 0.01) roof.update(t, camera);
       for (const [m, c] of wetMats) m.color.copy(c).multiplyScalar(1 - 0.32 * wet);
+      detailUniforms.kgWet.value = wet; detailUniforms.kgSky.value.copy(fog.color).lerp(C('#ffffff'), 0.2 * (1 - night));
       for (const p of puddles) { p.material.opacity = ss(0.3, 0.9, wet) * 0.75; p.material.color.copy(fog.color).lerp(C('#ffffff'), 0.25); }
 
       // the life layer: wind strength, kites stay in when it rains

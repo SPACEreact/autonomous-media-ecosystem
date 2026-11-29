@@ -106,8 +106,8 @@ export class VoxelPuppet {
     }
     this.speech = null;                   // [[t0, t1], ...] seconds of speech; null = talk poses
     // soft contact shadow under the feet
-    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.26, 16), new THREE.MeshBasicMaterial({ color: '#2a160a', transparent: true, opacity: 0.3, depthWrite: false }));
-    blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; blob.scale.set(1, 0.7, 1); this.root.add(blob);
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), TX.contactMaterial(0.62));
+    blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; blob.scale.set(1, 0.72, 1); blob.renderOrder = 1; this.root.add(blob);
     this.track = [{ t: 0, pose: 'stand' }];
     this.path = null;                     // [{t, pos:[x,z]}] in world metres
     this.face = 'camera';                 // radians, or 'camera'

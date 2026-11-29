@@ -140,6 +140,14 @@ weather presets (clear, haze, cloudy, drizzle, monsoon with lightning, fog).
   `out/assets/audio/manifest.json` are used; anything missing is synthesised.
   Current files are Mixkit (free licence; IDs in the manifest), re-encoded to about 6 MB.
   N switches the score between two tracks and off.
+- `atmos.js`: height fog (patches Three's fog chunks: haze pools low and thins with altitude, plus
+  a distance ground mist), mist banks at the statue base and along the causeway, and HDR glow that
+  pushes bulbs, lit windows, fairy lights and the dhuni past 1.0 at night.
+- Cinema look (roam Crisp and HD): half-float target through AgX with a punch curve, bloom only past
+  the HDR threshold (emissives), teal/violet shadows and amber highlights, centre-focused depth of
+  field, PCF soft shadows, gradient contact shadows, and wet lanes that mirror the sky, sun and every
+  lamp when it rains (`detail.js`, driven by `weather.js`). Shots opt in with `"tone": "agx"`,
+  `"split"`, `"exposure"`, `"bloom_threshold"`; Pixel art and Light keep the old look.
 - `water.js`: one shader for the river: swell, ripples, fresnel, stepped glint,
   shore foam, a light net in the shallows, rain rings.
 - `horizon.js`: the plain past the town edge (one 1.5 km vertex-coloured terrain of
