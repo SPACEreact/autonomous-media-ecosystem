@@ -74,7 +74,7 @@ def cmd_shots(out):
     plan = timeline(LOGGED)
     need = {}
     for b, _, span in plan:
-        tot = sum(w for _, w in EDIT[b])
+        tot = sum(e[1] for e in EDIT[b])
         for src, w, *_ in EDIT[b]:
             if src.startswith('clip:'):
                 need[src[5:]] = span * w / tot + X + 0.3
