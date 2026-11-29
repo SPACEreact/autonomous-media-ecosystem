@@ -42,7 +42,7 @@ const KIDS = 5, KID_HOMES = [5, 6, 8, 11, 13];
 const CRICKET = [[7.0, 8.7], [16.0, 18.6]];
 const PITCH = { bowl: [11.8, 1.3], bat: [19.6, 1.3], stumps: [20.6, 1.3], keep: [21.6, 1.4], field: [[14.5, 3.4], [16.5, -2.6], [9.5, -0.8]] };
 
-export function makeRoutines({ scene, nav, cast, train, sounds }) {
+export function makeRoutines({ scene, nav, cast, train, sounds, col }) {
   const agents = [];
   const spot = (name, poses) => { const p = P[name]; return { name, x: p[0], z: p[1], face: dirTo(p[2]), poses: poses || ['stand'] }; };
   const doorSpot = (d) => (d < 0 ? { name: 'away', x: -40, z: 4.2, inside: true } : { name: 'home', x: DOORS[d][0], z: DOORS[d][1], inside: true });
@@ -87,7 +87,7 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
   // ---- the cast ----
   const CAST = {
     kabir: { up: null, plan: [[5.4, { name: 'tapri', x: P.kabir[0], z: P.kabir[1], face: dirTo(P.kabir[2]), poses: ['stand', 'sip', 'stand', 'think'], fixed: true, y: 0 }], [21.6, { name: 'home', inside: true, x: 0.15, z: -2.35, fixed: true }]] },
-    rhea: { door: [-15, -4.3], plan: [
+    rhea: { door: [-12.89, -2.47], plan: [
       [6.4, { name: 'room', fixed: true, x: -16.4, z: -7.6, y: 9.8, face: dirTo([0, -1]), poses: ['explain', 'talk', 'explain', 'think'], live: true }],
       [8.4, { name: 'room', fixed: true, x: -16.4, z: -7.6, y: 9.8, face: dirTo([0, -1]), poses: ['stand', 'think'] }],
       [9.6, { name: 'shoot', x: -13.2, z: 6.6, face: dirTo([0.3, -1]), poses: ['talk', 'explain', 'wave', 'talk'], phone: true }],
@@ -96,7 +96,7 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
       [13.6, { name: 'room', fixed: true, x: -16.4, z: -7.6, y: 9.8, face: dirTo([0, -1]), poses: ['think', 'stand'] }],
       [19.0, { name: 'room', fixed: true, x: -16.4, z: -7.6, y: 9.8, face: dirTo([0, -1]), poses: ['explain', 'talk', 'explain'], live: true }],
       [20.6, { name: 'room', fixed: true, x: -16.4, z: -7.6, y: 9.8, face: dirTo([0, -1]), poses: ['stand', 'think'] }]] },
-    vikram: { door: [6.2, -4.3], plan: [
+    vikram: { door: [6.11, -4.47], plan: [
       [6.0, { name: 'verandah', fixed: true, x: 5.2, z: -6.4, y: 6.3, face: dirTo([0, 1]), poses: ['think', 'stand', 'sip'] }],
       [11.2, { name: 'chowk', x: -12.8, z: 11.2, face: dirTo([-1, 0.2]), poses: ['talk', 'explain', 'think'] }],
       [13.4, { name: 'verandah', fixed: true, x: 5.2, z: -6.4, y: 6.3, face: dirTo([0, 1]), poses: ['think', 'stand'] }],
@@ -130,14 +130,72 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
     const glow = new THREE.PointLight('#bcd8ff', 0, 2.2, 2); glow.position.copy(hand); (pup.parts.forearm_r || pup.root).add(glow); a.glow = glow;
   }
 
+  const houseRoutes=new Map();
+  scene.traverse(group=>{
+    const {house,stairRoute}=group.userData;
+    if(!stairRoute||!['rhea','vikram'].includes(house)) return;
+    const route=stairRoute.map(pt=>group.localToWorld(new THREE.Vector3(...pt)).toArray());
+    if(house==='rhea') route.push([-12.72,9.7,-4.14],[-12.97,9.7,-10.67],[-14.79,9.7,-10.67],[-14.79,9.8,-9.97],[-16.35,9.8,-9.91]);
+    else route.push([5.09,6.3,-5.82],[5.2,6.3,-6.4]);
+    houseRoutes.set(house,route);
+  });
+  function stairWalk(a,stops,t,done) {
+    const p=a.pup,r=p.root;
+    const points=[r.position.toArray(),...stops];
+    let end=t;
+    a.stairs=points.map((pt,i)=>{
+      if(i) end+=Math.max(.015,Math.hypot(...pt.map((n,j)=>n-points[i-1][j]))/.96);
+      return {t:end,y:pt[1],pos:[pt[0],pt[2]]};
+    });
+    p.path=a.stairs;
+    p.path._d=false;
+    a.arriveT=end;
+    a.yFixed=points[0][1];
+    a.onArrive=done||null;
+    r.visible=true;
+  }
+  function updateStairs(a,t) {
+    if(!a.stairs) return;
+    const path=a.stairs;
+    let i=0;
+    while(i+1<path.length&&path[i+1].t<=t) i++;
+    const a0=path[i], a1=path[i+1]??a0;
+    const u=a1.t===a0.t?0:THREE.MathUtils.clamp((t-a0.t)/(a1.t-a0.t),0,1);
+    a.pup.root.position.y=THREE.MathUtils.lerp(a0.y,a1.y,u);
+    for(const name of [a.cast+'-entrance',...(a.cast==='rhea'?['rhea-studio-door']:[])]) {
+      const hinge=scene.getObjectByName(name);
+      if(hinge && hinge.getWorldPosition(tmpV).distanceToSquared(a.pup.root.position)<3.4)
+        hinge.userData.door.target=hinge.userData.door.swing;
+    }
+    if(t>=a.arriveT) a.stairs=null;
+  }
+
   // ---- movement ----
   function goTo(a, s, t, jump) {
     const p = a.pup, r = p.root;
-    a.target = s; a.arrived = false; a.after = null; a.popOut = null; p.track = [{ t, pose: 'stand' }];
+    a.target = s; a.arrived = false; a.after = null; a.popOut = null; a.stairs = null; a.skipSettle=false; p.track = [{ t, pose: 'stand' }];
     if (s.away) { r.visible = false; a.arriveT = t; a.at = s; return; }
     if (jump) { place(a, s, t); return; }
     const fromUp = !!(a.at?.fixed && a.at.y > 2), toUp = !!(s.fixed && s.y > 2);
     if (fromUp && toUp) { place(a, s, t); return; }
+    const stairs=houseRoutes.get(a.cast);
+    if(stairs && toUp && r.visible) {
+      const first=stairs[0];
+      walk(a,[first[0],first[2]],t,()=>{
+        const start=a.arriveT;
+        a.arrived=false;
+        stairWalk(a,[...stairs,[s.x,s.y,s.z]],start);
+      });
+      return;
+    }
+    if(stairs && fromUp) {
+      stairWalk(a,[...stairs].reverse(),t,()=>{
+        const start=a.arriveT;
+        a.arrived=false;
+        walk(a,[s.x,s.z],start);
+      });
+      return;
+    }
     if (toUp) {                                                         // walk to the front door, go in, come out upstairs
       if (a.door && r.visible) { walk(a, a.door, t, () => { r.visible = false; a.after = { s, at: t + 6 + Math.hypot(r.position.x - a.door[0], r.position.z - a.door[1]) / a.speed }; }); return; }
       place(a, s, t); return;
@@ -159,11 +217,43 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
   }
   function walk(a, to, t, done) {
     const p = a.pup, r = p.root;
-    const pts = nav.find(r.position.x, r.position.z, to[0], to[1]) || [[r.position.x, r.position.z]];
-    const full = [[r.position.x, r.position.z], ...pts, to];
+    const pts=nav.find(r.position.x,r.position.z,to[0],to[1]);
+    if(!pts) {
+      p.path=[{t,pos:[r.position.x,r.position.z]}];
+      a.arriveT=t;
+      a.onArrive=null;
+      a.arrived=true;
+      return;
+    }
+    const clear=(a0,b0)=>{
+      const n=Math.max(1,Math.ceil(Math.hypot(b0[0]-a0[0],b0[1]-a0[1])/.135));
+      let y=nav.height(a0[0],a0[1])??r.position.y;
+      for(let i=1;i<=n;i++){
+        const x=THREE.MathUtils.lerp(a0[0],b0[0],i/n);
+        const z=THREE.MathUtils.lerp(a0[1],b0[1],i/n);
+        const g=col.ground(x,z,y+.40);
+        if(g.water||!Number.isFinite(g.y)||Math.abs(g.y-y)>.40||col.blocked(x,z,g.y,.165)) return false;
+        y=g.y;
+      }
+      return true;
+    };
+    const full=[[r.position.x,r.position.z]];
+    for(const pt of pts) {
+      if(!clear(full.at(-1),pt)) break;
+      full.push(pt);
+    }
+    const reached=clear(full.at(-1),to);
+    if(reached) full.push(to);
+    if(!reached && full.length===1) {
+      p.path=[{t,pos:full[0]}];
+      a.arriveT=t;
+      a.onArrive=null;
+      a.arrived=true;
+      return;
+    }
     const path = []; let tt = t;
     for (let i = 0; i < full.length; i++) { if (i) tt += Math.hypot(full[i][0] - full[i - 1][0], full[i][1] - full[i - 1][1]) / a.speed; path.push({ t: tt, pos: full[i] }); }
-    p.path = path; p.path._d = false; a.arriveT = tt; a.yFixed = undefined; a.onArrive = done || null;
+    p.path = path; p.path._d = false; a.arriveT = tt; a.yFixed = undefined; a.onArrive = reached ? done || null : () => { a.at = null; a.skipSettle=true; };
   }
 
   let storyOn = false, kabirA = agents.find((x) => x.cast === 'kabir');
@@ -190,10 +280,11 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
         // pop back out of a building
         if (a.popOut && t > a.popOut.at) { const d = a.door, to = a.popOut.s; a.popOut = null; r.position.set(d[0], 0, d[1]); r.visible = true; a.at = null; a.yFixed = undefined; walk(a, [to.x, to.z], t); }
         if (a.after && t > a.after.at) { const to = a.after.s; a.after = null; place(a, to, t); }
+        updateStairs(a,t);
         // arrival: go in, or settle into the place's poses
         if (!a.arrived && t >= a.arriveT && !a.after && !a.popOut) {
-          a.arrived = true; a.onArrive?.(); a.onArrive = null;
-          if (!a.after) {
+          a.arrived = true; const onArrive=a.onArrive; a.onArrive=null; onArrive?.();
+          if (!a.after && a.arrived && !a.skipSettle) {
             a.at = a.target; if (a.target.fixed) a.pup.root.position.y = a.target.y ?? a.pup.root.position.y;
             if (a.target.inside || a.target.away) r.visible = false;
             else { p.face = a.target.face ?? p.face; p.track = [{ t, pose: a.target.poses?.[0] || 'stand' }]; a.nextIdle = t + 5 + Math.random() * 5; }

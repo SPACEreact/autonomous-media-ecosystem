@@ -31,6 +31,43 @@ async function loadGLTF(base) {                     // the founder's rigged mode
   return loader.loadAsync(`${base}.glb?v=scan3`);
 }
 
+// The scan joins the shirt to both underarms. Bias the shirt's inside seam
+// toward the chest, and the sleeve past the seam toward the upper arm.
+function correctVikramSleeves(mesh) {
+  const bones = mesh.skeleton.bones;
+  const index = n => bones.findIndex(b=>b.name===n);
+  const chest = index('spine02'), left = index('upperarm02L'), right = index('upperarm02R');
+  if (Math.min(chest,left,right)<0) return;
+  mesh.geometry=mesh.geometry.clone();
+  const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
+  const smooth=THREE.MathUtils.smoothstep;
+  const entries=new Map();
+  for(let i=0;i<position.count;i++) {
+    const x=position.getX(i), y=position.getY(i), side=Math.abs(x);
+    if(side<.095 || side>.234 || y<1.17 || y>1.47) continue;
+    const zone=smooth(y,1.17,1.235)*(1-smooth(y,1.385,1.47))*
+      smooth(side,.095,.125)*(1-smooth(side,.208,.234))*.86;
+    if(zone<.015) continue;
+    const arm=x>0?left:right;
+    const ownership=smooth(side,.130,.200);
+    entries.clear();
+    for(let j=0;j<4;j++) {
+      const n=skinIndex.getComponent(i,j);
+      entries.set(n,(entries.get(n)||0)+skinWeight.getComponent(i,j)*(1-zone));
+    }
+    entries.set(arm,(entries.get(arm)||0)+zone*ownership);
+    entries.set(chest,(entries.get(chest)||0)+zone*(1-ownership));
+    const strongest=[...entries].sort((a,b)=>b[1]-a[1]).slice(0,4);
+    const total=strongest.reduce((s,[,w])=>s+w,0);
+    for(let j=0;j<4;j++) {
+      skinIndex.setComponent(i,j,strongest[j]?.[0]??0);
+      skinWeight.setComponent(i,j,(strongest[j]?.[1]??0)/total);
+    }
+  }
+  skinIndex.needsUpdate=true;
+  skinWeight.needsUpdate=true;
+}
+
 export class Cast3DPuppet extends VoxelPuppet {
   constructor(doc, gltf) {
     super(doc);
@@ -77,6 +114,7 @@ export class Cast3DPuppet extends VoxelPuppet {
       }
       if (o.isSkinnedMesh) this.skinned.push(o);
     });
+    if (doc.name==='vikram' && this.mh) for(const mesh of this.skinned) correctVikramSleeves(mesh);
     this.root.add(model);
     model.updateMatrixWorld(true);
     // bind: rest offsets between each voxel joint and its bone
@@ -98,8 +136,9 @@ export class Cast3DPuppet extends VoxelPuppet {
       else if (bn === 'shin_r' || bn === 'shin_l') src = this.legs['leg_' + bn.slice(-1)]?.shin;
       const bw = new THREE.Matrix4().multiplyMatrices(rootInv, b.matrixWorld);
       if (src) {
+        const gait = /^(upperleg|lowerleg|upperarm|lowerarm)01\.[LR]$/.test(bn);
         const jw = new THREE.Matrix4().multiplyMatrices(rootInv, src.matrixWorld);
-        this.bind.push({ b, src, off: jw.clone().invert().multiply(bw) });
+        this.bind.push({ b, src, gait, rest:b.quaternion.clone(), off: jw.clone().invert().multiply(bw) });
       }
     }
     this._m = new THREE.Matrix4(); this._p = new THREE.Matrix4();
@@ -121,7 +160,23 @@ export class Cast3DPuppet extends VoxelPuppet {
       const d = camera ? this.root.position.distanceTo(camera.position) : 0;
       this.lod.mesh.material = this.skinMat = d < 7 ? this.lod.near : this.lod.far;
     }
-    if (this.mh) this.idle(t);
+    if (this.mh) {
+      this.idle(t);
+      if (this.roamGait) {
+        const moving = Math.min(1,(this.where(t)?.v ?? 0)/.85);
+        this.root.updateMatrixWorld(true);
+        for (const {b,src,off,gait,rest} of this.bind) {
+          if (!gait) continue;
+          if(!/arm/.test(b.name)) b.quaternion.copy(rest);
+          this._m.multiplyMatrices(src.matrixWorld,off);
+          this._p.copy(b.parent.matrixWorld).invert();
+          this._m.premultiply(this._p);
+          this._q.setFromRotationMatrix(this._m);
+          b.quaternion.slerp(this._q,moving);
+          b.updateWorldMatrix(false,false);
+        }
+      }
+    }
     // copy joints onto bones, parents first (bind list is ordered root to tips)
     else for (const { b, src, off } of this.bind) {
       this._m.multiplyMatrices(src.matrixWorld, off);
