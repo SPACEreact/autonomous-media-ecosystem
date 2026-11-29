@@ -27,15 +27,8 @@ const MH = {
 };
 const loader = new GLTFLoader();
 
-async function loadGLTF(base) {
-  // GLB first; hosts that only serve JSON get the same file as base64 in NAME.cast.json
-  try {
-    const r = await fetch(`${base}.glb?v=scan2`, { cache: "no-cache" });
-    if (r.ok && (r.headers.get('content-type') || '').indexOf('html') < 0) return await loader.parseAsync(await r.arrayBuffer(), '');
-  } catch { /* fall through */ }
-  const j = await (await fetch(`${base}.cast.json?v=scan2`)).json();
-  const bin = Uint8Array.from(atob(j.glb_base64), (c) => c.charCodeAt(0));
-  return loader.parseAsync(bin.buffer, '');
+async function loadGLTF(base) {                     // the founder's rigged model, versioned so phones refetch it
+  return loader.loadAsync(`${base}.glb?v=scan3`);
 }
 
 export class Cast3DPuppet extends VoxelPuppet {
@@ -49,18 +42,26 @@ export class Cast3DPuppet extends VoxelPuppet {
     this.model = model; this.clips = gltf.animations;
     this.skinned = []; this.faceMat = null; this.morph = null;
     const ramp = TX.toonRamp();
-    this.mh = !!model.getObjectByName('upperarm01.L');
+    // GLTFLoader sanitises node names ('upperarm01.L' -> 'upperarm01L'), so look up both spellings
+    const byName = (n) => model.getObjectByName(n) || model.getObjectByName(n.replace(/[.\[\]:\/]/g, ''));
+    this.mh = !!byName('upperarm01.L');
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
       o.geometry.computeBoundingSphere();
       if (o.geometry.boundingSphere) o.geometry.boundingSphere.radius = Math.max(o.geometry.boundingSphere.radius, 2.5);
-      o.frustumCulled = true;
+      o.frustumCulled = false;   // skinned bounds lag the pose; culling made the cast blink in and out
       if (this.mh) {                                     // vertex-coloured skin and cloth, textured eyes
         const src = o.material;
-        if (src.map) { src.map.colorSpace = THREE.SRGBColorSpace; src.map.generateMipmaps = false; src.map.minFilter = THREE.LinearFilter; src.map.needsUpdate = true;   // atlas gaps are edge-padded in the GLB; mips still smear across islands o.receiveShadow = false; o.material = new THREE.MeshLambertMaterial({ map: src.map });
-          o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, '  gl_FragColor.a = 0.0;\n}'); };   // marks cast pixels for post.js: no palette snap
-        }   // scanned textures: smooth light, no self-shadow acne
+        if (src.map) {                                   // scanned founder model (texture + baked vertex colours)
+          // up close: the texture, mipmapped (atlas gaps are edge-padded); far: the baked vertex colours,
+          // which never shimmer at phone resolution. Both keep the cast off the palette snap (alpha 0).
+          src.map.colorSpace = THREE.SRGBColorSpace; src.map.anisotropy = 4;
+          const mark = (m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, '  gl_FragColor.a = 0.0;\n}'); }; m.customProgramCacheKey = () => 'cast-mark'; return m; };
+          const near = mark(new THREE.MeshLambertMaterial({ map: src.map }));
+          const far = o.geometry.attributes.color ? mark(new THREE.MeshLambertMaterial({ vertexColors: true })) : near;
+          o.receiveShadow = false; o.material = far; this.lod = { mesh: o, near, far };
+        }
         else o.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, color: '#ffffff' });
         if (o.morphTargetDictionary && 'mouth-open' in o.morphTargetDictionary) { this.morph = o; this.skinMat = o.material; }
         if (o.isSkinnedMesh) this.skinned.push(o);
@@ -80,13 +81,13 @@ export class Cast3DPuppet extends VoxelPuppet {
     model.updateMatrixWorld(true);
     // bind: rest offsets between each voxel joint and its bone
     this.root.updateMatrixWorld(true);
-    const bone = (n) => model.getObjectByName(n);
+    const bone = byName;
     const depth = (o) => { let d = 0; for (let p = o.parent; p; p = p.parent) d++; return d; };
     this.bind = [];
     const order = ['body', 'spine', 'chest', 'neck', 'head', 'upper_arm_r', 'forearm_r', 'hand_r', 'upper_arm_l', 'forearm_l', 'hand_l', 'leg_r', 'shin_r', 'foot_r', 'leg_l', 'shin_l', 'foot_l'];
     const rootInv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
     const joint = (j) => j === 'body' ? this.body : j.startsWith('hip_') ? this.legs['leg_' + j.slice(-1)]?.hip : j.startsWith('shin_') ? this.legs['leg_' + j.slice(-1)]?.shin : this.parts[j];
-    const list = this.mh ? Object.keys(MH).map((n) => bone(n)).filter(Boolean).sort((a, b) => depth(a) - depth(b)).map((b) => b.name) : order;
+    const list = this.mh ? Object.keys(MH).filter((n) => bone(n)).sort((a, b) => depth(bone(a)) - depth(bone(b))) : order;
     for (const bn of list) {
       const b = bone(bn); if (!b) continue;
       let src = null;
@@ -102,6 +103,13 @@ export class Cast3DPuppet extends VoxelPuppet {
       }
     }
     this._m = new THREE.Matrix4(); this._p = new THREE.Matrix4();
+    // founder models: own idle on the skeleton; the voxel brain only places and turns the body
+    this.idleBones = {};
+    if (this.mh) for (const n of ['spine01', 'spine03', 'spine05', 'neck01', 'head', 'clavicle.L', 'clavicle.R', 'upperarm01.L', 'upperarm01.R', 'lowerarm01.L', 'lowerarm01.R', 'pelvis.L', 'pelvis.R']) {
+      const bn = bone(n); if (bn) this.idleBones[n] = { b: bn, q: bn.quaternion.clone() };
+    }
+    let hh = 0; for (const ch of String(doc.name || '')) hh = (hh * 31 + ch.charCodeAt(0)) % 997;
+    this.phase = hh / 997 * 6.283; this._e = new THREE.Euler(); this._q = new THREE.Quaternion();
     this.faceState = { shut: false, open: 0 };
   }
 
@@ -109,8 +117,13 @@ export class Cast3DPuppet extends VoxelPuppet {
     super.update(t, camera);
     if (camera && this.root.position.distanceToSquared(camera.position) > 2025) return;
     this.root.updateMatrixWorld(true);
+    if (this.lod) {                                      // texture only when the face is big on screen
+      const d = camera ? this.root.position.distanceTo(camera.position) : 0;
+      this.lod.mesh.material = this.skinMat = d < 7 ? this.lod.near : this.lod.far;
+    }
+    if (this.mh) this.idle(t);
     // copy joints onto bones, parents first (bind list is ordered root to tips)
-    for (const { b, src, off } of this.bind) {
+    else for (const { b, src, off } of this.bind) {
       this._m.multiplyMatrices(src.matrixWorld, off);
       this._p.copy(b.parent.matrixWorld).invert();
       this._m.premultiply(this._p);
@@ -133,6 +146,23 @@ export class Cast3DPuppet extends VoxelPuppet {
       this.faceMat.color.copy(this.tint);
     }
     if (this.skinMat) this.skinMat.color.copy(this.tint);
+  }
+
+  // idle: breathing, a slow weight shift, the head looking around, arms hanging loose; louder while talking
+  idle(t) {
+    const B = this.idleBones, ph = this.phase, talk = this.speaking(t) ? 1 : 0;
+    const set = (n, x, y, z) => { const o = B[n]; if (!o) return; this._q.setFromEuler(this._e.set(x, y, z)); o.b.quaternion.copy(o.q).multiply(this._q); };
+    const br = Math.sin(t * 1.6 + ph), sw = Math.sin(t * 0.37 + ph), look = Math.sin(t * 0.23 + ph * 2) + 0.4 * Math.sin(t * 0.61 + ph);
+    set('spine01', 0, 0, 0.025 * sw);
+    set('spine03', 0.012 * br, 0.03 * sw, 0);
+    set('spine05', 0.018 * br + 0.02 * talk * Math.sin(t * 2.3), 0.02 * sw, -0.015 * sw);
+    set('neck01', 0, 0.12 * look, 0);
+    set('head', 0.04 * Math.sin(t * 0.5 + ph) + talk * 0.05 * Math.sin(t * 3.1), 0.2 * look + talk * 0.08 * Math.sin(t * 1.3), 0.03 * sw);
+    set('clavicle.L', 0, 0, 0.02 * br); set('clavicle.R', 0, 0, -0.02 * br);
+    set('upperarm01.L', 0.03 * sw, 0, 0.02 * br); set('upperarm01.R', -0.03 * sw, 0, -0.02 * br);
+    set('lowerarm01.L', -0.04 - 0.12 * talk * (0.5 + 0.5 * Math.sin(t * 1.7)), 0, 0);
+    set('lowerarm01.R', -0.04 - 0.18 * talk * (0.5 + 0.5 * Math.sin(t * 2.1 + 1)), 0, 0);
+    set('pelvis.L', 0, 0, 0.015 * sw); set('pelvis.R', 0, 0, 0.015 * sw);
   }
 
   // same blink / viseme timing as VoxelPuppet, written to the atlas instead of voxel quads

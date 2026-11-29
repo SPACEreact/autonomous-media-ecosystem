@@ -5,9 +5,9 @@
 // townsfolk walking the lanes. All motion is a pure function of t, so frames
 // render deterministically.
 import * as THREE from 'three';
-import { voxelPuppetFromDoc } from './voxel.js?v=mx1vl188';
-import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx1vl188';
-import * as TX from './textures.js?v=mx1vl188';
+import { voxelPuppetFromDoc } from './voxel.js?v=mx1whenc';
+import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx1whenc';
+import * as TX from './textures.js?v=mx1whenc';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function rng(seed) { return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296); }
