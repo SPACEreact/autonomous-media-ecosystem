@@ -191,6 +191,30 @@ node runtime/kesarganj3d/tools/serve.mjs 8799 out/pages
 Test at `http://127.0.0.1:8799/autonomous-media-ecosystem/index.html`, then publish the folder as a
 fresh one-commit `gh-pages` branch. If roam starts loading another model, add it to `PH_MODELS` or `PF_MODELS`.
 
+## Blender hero renders
+
+The browser look is a fast stand-in; for hero stills the same town goes through Cycles.
+
+```powershell
+node runtime/kesarganj3d/tools/export_blend.mjs out/world/blender
+python runtime/kesarganj3d/blender/kesarganj_render.py --glb out/world/blender/ghat_mandir_golden.glb --shot ghat_mandir_golden --out out/world/blender/ghat_mandir_golden.png
+```
+
+- `tools/export_blend.mjs`: loads roam headless at each shot's hour and weather in `blender/shots.json`
+  and writes a GLB of what is on screen then (town, cast and townsfolk where routines put them, statue,
+  plain, practical lights at their current strength). Instanced groves, sleepers and masts are baked to
+  vertex-coloured meshes; the painted sky, decals, sprites and rain are left for Blender to make. Needs
+  `GLTFExporter.js` under `runtime/motion_kit/node_modules/three/examples/jsm/exporters/` (ships with three).
+- `blender/kesarganj_render.py`: runs under Blender 4.2+/5.x (`blender -b -P ... -- args`, or the `bpy`
+  wheel from PyPI). It rebuilds materials as PBR (texture bump and roughness, backlit leaf clumps,
+  dark steel Adiyogi, bulbs, windows, screens and fire as emitters), adds wet-street puddles from the
+  shot's `wet`, a river with real IOR, waves and silty depth, a physical sky and sun from the hour
+  (`sun_elev` overrides the elevation), moon and stars at night, a height-falloff fog volume with forward
+  scattering, instanced rain from `rain`, camera DOF (`focus`, `fstop`) and AgX Punchy, then bloom,
+  split toning, vignette and grain. `--samples`, `--res`, `--blend FILE` saves the built scene.
+- CPU only: 1920x1080 at 64 spp with OpenImageDenoise takes about 10 minutes on 4 cores.
+  Renders and GLBs stay under `out/`.
+
 ## Shot format
 
 `time_of_day` in hours, `camera` keyframes `{t, pos, look, fov}` (smoothstep
