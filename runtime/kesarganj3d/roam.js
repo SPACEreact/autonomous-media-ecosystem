@@ -365,7 +365,11 @@ function step(dt) {
 }
 
 function frame() {
-  const now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now; t += dt;
+  const now = performance.now() / 1000;
+  const elapsed = now - last;
+  const dt = Math.min(0.05, elapsed);
+  last = now;
+  t += dt;
   if (clock.run) hours = (hours + dt * clock.speed) % 24;
   $('time').value = hours.toFixed(2);
   const hh = Math.floor(hours), mm = Math.floor((hours % 1) * 60);
@@ -433,7 +437,7 @@ function frame() {
   if (night > 0.5) post.uniforms.sunVis.value = 0;
   post.render(scene, camera);
 
-  frames++; fpsT += dt;
+  frames++; fpsT += elapsed;
   if (fpsT > 1) { $('fps').textContent = `${Math.round(frames / fpsT)} fps`; frames = 0; fpsT = 0; }
   requestAnimationFrame(frame);
 }
