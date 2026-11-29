@@ -53,7 +53,7 @@ cast, leaf cards, pixel pass") before touching code.
 | Task | Owner | State | Notes |
 | --- | --- | --- | --- |
 | Trailer picture cut (16:9, score, beats from the script below) | Claude | in progress | `tools/trailer16.py`; Three.js shots + Cycles stills |
-| Trailer narration via Gemini TTS | Antigravity (or Claude once the key is in the cloud env) | open | `tools/narrate_gemini.py`, see "Narration" |
+| Trailer narration via Gemini TTS | Antigravity | in progress | `tools/narrate_gemini.py`, see "Narration" |
 | Final mux: picture + narration + ducked score | whoever has the narration WAV | open | `tools/trailer16.py --narration` |
 | Three.js look toward the Cycles frames (10 vision iterations) | Claude | in progress | log each round below; compare against `out/world/blender/*.png` |
 | Detailed cast v2 on the MakeHuman CC0 base mesh | open | open | base mesh, rig and weights from `makehumancommunity/makehuman` (assets CC0) |
