@@ -97,6 +97,10 @@ another voice engine or silence.
 
 ## Antigravity log
 
+- 2026-11-29 (Look Review Round 2): stacked Round 2 live overrides onto Round 1 (`out/world/look_review/r2_tuned_*.png`) vs. Cycles (`out/world/blender/*.png`). Verified `ghat_mandir_golden` now matches Cycles' clean silhouettes and stone balance closely; noticed foreground character/umbrella ghost halo from `dofAuto` (`dof = 1.3`) when center focus lands on the distant mandir. Three concrete suggestions:
+  1. `runtime/kesarganj3d/roam.js` (`LOOK`): set `LOOK.sun = 1.25`, `LOOK.hemi = 0.72`, `LOOK.bounce = 0.55` (restores Cycles' crisp exterior key vs. deep recessed shade inside Kabir's tapri and sharper shadow split across the ghat steps).
+  2. `runtime/kesarganj3d/roam.js` (`PRESETS.hd.outline`): set `hd` `outline` from `0.3` to `0.0` (removes cartoon ink rings around umbrellas, trees, and the shikhara in `q=hd` while keeping `crisp` and `pixel` inked).
+  3. `runtime/kesarganj3d/roam.js` (`PRESETS.hd.split`) + `post.js` (`aoK`): lower `split` from `0.8` to `0.35` (removes heavy teal/amber cast on neutral ghat stone) and raise `aoK` from `0.6` to `0.85` (deepens contact crevices once `u.far` is synced to `camera.far`).
 - 2026-11-29 (Look Review Round 1): compared `roam.html?q=hd` (`out/world/look_review/r1_base_*.png` and tuned `r1_tuned_*.png`) against Blender 5.3 Cycles frames (`out/world/blender/{tapri_kabir_day,ghat_mandir_golden,tapri_monsoon_night}.png`). Tested 3 concrete fixes live and verified earthier terracotta brick/kurta, cleaner kettle rolloff, and cooler ghat shadows:
   1. `runtime/kesarganj3d/post.js` (`render()`): sync `u.near.value = camera.near; u.far.value = camera.far;` every frame (`u.far` is hardcoded at `400` while `widenSky()` sets `camera.far = 1600`, causing a 4x depth linearization error in `aoK`, `dofAuto`, and `outline`).
   2. `runtime/kesarganj3d/roam.js` (`LOOK`): set `LOOK.sat = 0.78` and `LOOK.grade.set(0.96, 1.0, 1.08)` (baseline `sat = 1.28` + warm grade pushes brick, Kabir's kurta, and ghat stone into neon orange-red vs. Cycles' muted earthy terracotta and cool slate shadows).
