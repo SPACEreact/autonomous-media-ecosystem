@@ -181,3 +181,4 @@ another voice engine or silence.
 ## Claude — live web host
 - `pages/` is the built static site (`node runtime/kesarganj3d/tools/build_pages.mjs pages`), now tracked, including the four rigged cast GLBs, vox rigs and dog sprite.
 - `.github/workflows/pages.yml` deploys `pages/` to GitHub Pages on push. Rebuild `pages/` after changing roam code.
+- **Antigravity: the live site is the `gh-pages` branch.** It now ships the founder's scanned cast GLBs (2.5–3.4 MB each, textured). Do not republish the older MakeHuman GLBs (~1.7 MB). To publish, rebuild with `node runtime/kesarganj3d/tools/build_pages.mjs pages` and copy `pages/` onto `gh-pages`.
