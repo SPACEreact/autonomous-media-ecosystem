@@ -135,6 +135,12 @@ def cmd_cut(out, narration=None, beats_json=None):
             inp = ['-i', str(clip)]
             vf.append(f'scale={W}:{H}:flags=lanczos,trim=0:{secs:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2')
             vf.append(f'trim=0:{secs:.3f},setpts=PTS-STARTPTS,fps={FPS},format=yuv420p')
+            tplate = d / 'title.mp4'                     # title.html: the founder's plate forming out of thin air
+            if title and tplate.exists():
+                ts = 0.2 if b == 'b02' else max(0.3, secs - 6.2)
+                fxl = (fxl[0] if fxl else []) + [('__title__', 'screen', 1.0, f'{ts:.2f}')]
+                fxl = [fxl]
+                title = False
             if title:
                 ts = 0.6 if b == 'b02' else max(0.5, secs - 5.0)
                 fade = f"alpha='if(lt(t,{ts}),0,if(lt(t,{ts + 1.0}),(t-{ts})/1.0,1))'"
@@ -143,6 +149,10 @@ def cmd_cut(out, narration=None, beats_json=None):
             fxl = fxl[0] if fxl else []
             fc, last = f'[0:v]{",".join(vf)}[b0]', '[b0]'
             for fi, (fid, mode, op, pos) in enumerate(fxl):
+                if fid == '__title__':
+                    inp += ['-i', str(d / 'title.mp4')]
+                    fc += f';[{fi + 1}:v]scale={W}:{H},format=gbrp,tpad=start_duration={pos}:color=black[f{fi}];{last}format=gbrp[g{fi}];[g{fi}][f{fi}]blend=all_mode=screen:shortest=0,format=yuv420p[b{fi + 1}]'
+                    last = f'[b{fi + 1}]'; continue
                 fxp = d / 'fx' / f"{fid.replace('/', '_')}.mov"
                 if not fxp.exists():
                     fxp.parent.mkdir(parents=True, exist_ok=True)
