@@ -198,7 +198,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       const cloudDim = 1 - 0.78 * cur.cloud - 0.35 * cur.fog;
       sun.intensity *= Math.max(0.12, cloudDim) * (1 - night) + night * 0.35;
       if (night > 0) { sun.color.lerp(C('#8fa4e0'), night); sun.position.lerp(sun.target.position.clone().add(new THREE.Vector3(-40, 70, -30)), night); }
-      hemi.intensity *= (1 + 0.3 * cur.cloud) * (1 - night * 0.68);
+      hemi.intensity *= (1 + 0.3 * cur.cloud) * (1 - night * 0.5);           // night keeps a dark-slate floor
       hemi.color.lerp(C('#a9b0b8'), cur.cloud * 0.7).lerp(C('#2e3d6e'), night);
       hemi.groundColor.lerp(C('#1c1410'), night * 0.8);
       bounce.intensity = base.bounceI * (1 - 0.7 * cur.cloud) * (1 - night * 0.85);

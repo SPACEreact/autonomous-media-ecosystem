@@ -79,6 +79,7 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29 merged Antigravity look rounds 1-3 into code: post near/far synced to the camera every frame, PCFShadowMap + radius (r0.187 dropped PCFSoft), LOOK sun 1.25 hemi 0.72 bounce 0.55 sat 0.78 bloom 0.55 grade (0.96,1,1.08), hd/crisp expo 1.25 punch 1.12 bloomTh 1.55 vig 0.32 ao 0.85 split 0.35, hd outline 0 dof 0.55, night hemi floor 0.5, windows #ffe6a8 gain 1.5, stove light moved off the kettle. Starting Claude rounds 1-10 (goal: past the Cycles frames) on tapri_kabir_day, ghat_mandir_golden, tapri_monsoon_night.
 - 2026-11-29: all six Cycles hero frames rendered with the rigged cast and leaf cards
   (tapri_kabir_day, tapri_monsoon_night, adiyogi_backlit, ghat_mandir_golden, adiyogi_dhuni_night,
   causeway_adiyogi), each with a `_pixel` pass. The founder has them as

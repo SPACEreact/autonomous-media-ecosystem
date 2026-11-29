@@ -76,7 +76,7 @@ export function makeMist(scene, spots) {
 // HDR bloom threshold catches them and nothing else. Static bulbs are found once
 // (small unlit warm spheres); window and fairy materials are re-read after each
 // setTimeOfDay because it resets their colours.
-export function makeGlow(scene, { dynamic = [], extra = [], gain = 2.0 } = {}) {
+export function makeGlow(scene, { dynamic = [], extra = [], gain = 1.5 } = {}) {
   const base = new Map();
   const warmBulb = (m) => m.isMeshBasicMaterial && !m.map && m.fog !== false && !m.transparent && Math.max(m.color.r, m.color.g) > 0.85 && m.color.b < 0.85;
   scene.traverse((o) => {

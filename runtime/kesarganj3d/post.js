@@ -115,6 +115,7 @@ export async function makePost(renderer, w, h, opts = {}) {
       u.sunVis.value = Math.max(0, fwd.dot(sd)) * (sd.y < 0.45 ? 1 : 0.4) * inView;
     },
     render(world, camera) {
+      u.near.value = camera.near; u.far.value = camera.far;   // depth effects must linearise with the real clip range
       renderer.setRenderTarget(rt); renderer.render(world, camera);
       renderer.setRenderTarget(null); renderer.render(scene, cam);
     },

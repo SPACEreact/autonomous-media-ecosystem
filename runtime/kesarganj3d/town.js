@@ -196,7 +196,7 @@ function tapri(parent) {
   grate.rotation.x = Math.PI / 2; grate.position.set(-0.95, 1.305, 0.0); g.add(grate);
   const flame = lathe([[0, 0], [0.06, 0.02], [0.04, 0.07], [0, 0.11]], '#ff9a3a', -0.95, 1.3, 0.0, g, 8, { emissive: '#ff7a1a', emissiveIntensity: 1.8 });
   flame.castShadow = false;
-  const stoveLight = new THREE.PointLight('#ff7b24', 0.9, 2.4, 1.7); stoveLight.position.set(-0.95, 1.38, 0.08); g.add(stoveLight);
+  const stoveLight = new THREE.PointLight('#ff7b24', 0.55, 2.4, 2.0); stoveLight.position.set(-0.95, 1.24, 0.24);   // off the kettle so it doesn't glow by day g.add(stoveLight);
   const kettle = lathe([[0, 0], [0.14, 0.01], [0.17, 0.08], [0.15, 0.17], [0.07, 0.22], [0.03, 0.25], [0, 0.25]], '#d0d4d8', -0.95, 1.32, 0.0, g, 16);
   const spout = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.12, 0.08, 0), new THREE.Vector3(0.24, 0.1, 0), new THREE.Vector3(0.27, 0.22, 0)), 8, 0.018, 6), mat('#c0c4c8'));
   kettle.add(spout);
@@ -380,7 +380,7 @@ export function setTimeOfDay(scene, sun, hemi, hours) {
   scene.background = sky; scene.fog = new THREE.Fog(dusk0 ? '#e7b9a4' : '#dfe6e6', 60, 260);
   hemi.color.set(dusk0 ? '#c7a6c8' : '#c9dcf2'); hemi.groundColor.set('#9a6040'); hemi.intensity = 0.75 + elev * 0.5;
   const dusk = hours >= 17.3 || hours < 6.3;
-  for (const w of windowLights) w.mat.color.set(dusk && w.on ? '#ffcf7a' : '#2b2230');
+  for (const w of windowLights) w.mat.color.set(dusk && w.on ? '#ffe6a8' : '#2b2230');
   for (const l of practicalLights) l.intensity = dusk ? 4 : (hours >= 16.5 ? 1.5 : 0);
   for (const f of fairyLights) f.material.color.set(dusk || hours < 10 ? '#ffd27a' : '#8a7a5a');
   placeSunDisc(scene, sun, hours);

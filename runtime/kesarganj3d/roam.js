@@ -34,8 +34,8 @@ const PRESETS = {
   // tone 1: AgX over the HDR target with emissive-only bloom; split: teal shadows / amber highlights;
   // dof: max blur px of the centre-focused depth of field (the HD-2D diorama look)
   pixel: { pix: 3, palette: 0.65, outline: 0.55, dither: 0.05, shoulder: 0, sharp: 0, shadow: 1024, tone: 0, split: 0, dof: 0 },
-  crisp: { pix: 2, palette: 0.28, outline: 0.42, dither: 0.025, shoulder: 0.22, sharp: 0.3, shadow: 2048, tone: 1, split: 0.8, dof: 0.9 },
-  hd:    { pix: 1, palette: 0.0, outline: 0.3, dither: 0.012, shoulder: 0.25, sharp: 0.18, shadow: 2048, tone: 1, split: 0.8, dof: 1.3 },
+  crisp: { pix: 2, palette: 0.28, outline: 0.42, dither: 0.025, shoulder: 0.22, sharp: 0.3, shadow: 2048, tone: 1, split: 0.35, dof: 0.4, expo: 1.25, punch: 1.12, bloomTh: 1.55, vig: 0.32, ao: 0.85 },
+  hd:    { pix: 1, palette: 0.0, outline: 0.0, dither: 0.012, shoulder: 0.25, sharp: 0.18, shadow: 2048, tone: 1, split: 0.35, dof: 0.55, expo: 1.25, punch: 1.12, bloomTh: 1.55, vig: 0.32, ao: 0.85 },
   low:   { pix: 4, palette: 0.65, outline: 0.55, dither: 0.05, shoulder: 0, sharp: 0, shadow: 0, tone: 0, split: 0, dof: 0 },
 };
 const saved = (() => { try { return JSON.parse(localStorage.getItem('kesarganj.roam') || '{}'); } catch { return {}; } })();
@@ -53,7 +53,7 @@ const status = (s) => { $('load').textContent = s; };
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFShadowMap;   // r0.187 dropped PCFSoft; softness comes from shadow.radius
 let IN_W = 2, IN_H = 2;
 const camera = new THREE.PerspectiveCamera(S.fov, 1, 0.08, 400);
 let post;
@@ -187,7 +187,8 @@ const keepMats = new Set([...windowLights.map((w) => w.mat), ...fairyLights.map(
 console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
-const LOOK = { sun: 1, hemi: 1, bounce: 1, sat: 1, bloom: 1, grade: new THREE.Vector3(1, 1, 1) };
+// starting grade from the Antigravity look review (rounds 1-3 against the Cycles frames)
+const LOOK = { sun: 1.25, hemi: 0.72, bounce: 0.55, sat: 0.78, bloom: 0.55, grade: new THREE.Vector3(0.96, 1.0, 1.08) };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
@@ -320,6 +321,7 @@ function applyQuality() {
   const pr = P0(); PIX = S.pix || pr.pix; resize();
   const u = post.uniforms; u.palMix.value = S.palette ?? pr.palette; u.outline.value = pr.outline; u.dith.value = pr.dither; u.shoulder.value = pr.shoulder; u.sharp.value = pr.sharp;
   u.tone.value = LOW ? 0 : pr.tone; u.split.value = pr.split; u.dof.value.z = pr.dof;
+  for (const [k, n] of [['expo', 'expo'], ['punch', 'punch'], ['bloomTh', 'bloomTh'], ['vig', 'vig'], ['ao', 'aoK']]) if (pr[k] !== undefined) u[n].value = pr[k];
   $('q').value = S.q; $('pix').value = PIX; $('pixv').textContent = PIX.toFixed(1); $('pal').value = u.palMix.value; save();
 }
 function cycleQuality() { const o = ['pixel', 'crisp', 'hd']; S.q = o[(o.indexOf(S.q) + 1) % o.length]; S.pix = null; S.palette = null; applyQuality(); flash(`Look: ${S.q}`); }
