@@ -11,8 +11,9 @@ import { LANDMARKS } from './town.js';
 import { PROPS } from './corners.js';
 import { mergeLocal } from './optimize.js';
 
-const PH = '/out/assets/polyhaven';
-const PF = '/out/assets/polyfork/models';
+const OUT = new URL('../../out/', import.meta.url).href;
+const PH = OUT + 'assets/polyhaven';
+const PF = OUT + 'assets/polyfork/models';
 
 // Surface kinds used by town.js -> Poly Haven texture ids
 const PHOTO = {
@@ -212,7 +213,7 @@ export async function dressTown(scene) {
   }));
   // Biscuit, the tapri dog: a keyed 2D sprite asleep under the listener bench
   try {
-    const t = await new THREE.TextureLoader().loadAsync('/out/world/rig/dog_sleep_key.png');
+    const t = await new THREE.TextureLoader().loadAsync(OUT + 'world/rig/dog_sleep_key.png');
     t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter;
     const w = 0.78, h = w * t.image.height / t.image.width;
     const dog = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshToonMaterial({ map: t, alphaTest: 0.5, gradientMap: TX.toonRamp(), side: THREE.DoubleSide }));

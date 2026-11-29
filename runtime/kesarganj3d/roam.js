@@ -107,7 +107,7 @@ const HOMES = {
 const cast = {};
 for (const name of Object.keys(HOMES)) {
   try {
-    const p = await loadCastPuppet(`/out/world/rig/${name}.vox.json`);
+    const p = await loadCastPuppet(new URL(`../../out/world/rig/${name}.vox.json`, import.meta.url).href);
     p.root.position.set(...HOMES[name].pos); p.speech = []; p.root.userData.keep = true; p.root.userData.noBake = true;
     p.track = [{ t: 0, pose: 'stand' }]; p.home = HOMES[name]; p.talking = false;
     scene.add(p.root); cast[name] = p;
@@ -224,7 +224,7 @@ function setAvatar(name) {
   for (const n in cast) cast[n].root.visible = n !== name;
   avatarName = name;
   if (!name) { me.mode = 'fp'; return; }
-  loadCastPuppet(`/out/world/rig/${name}.vox.json`).then((p) => { p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p;  me.mode = 'tp'; });
+  loadCastPuppet(new URL(`../../out/world/rig/${name}.vox.json`, import.meta.url).href).then((p) => { p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p;  me.mode = 'tp'; });
 }
 
 // input

@@ -4,7 +4,7 @@
 // small synthesised stand-in, so the town is never silent and nothing is required.
 // Footsteps follow the surface under the player.
 import * as THREE from 'three';
-const AUDIO_DIR = '/out/assets/audio/';
+const AUDIO_DIR = new URL('../../out/assets/audio/', import.meta.url).href;
 const fdir = new THREE.Vector3();
 
 // world position, reference distance (m), base gain, when it plays (hours), loop or one-shot every N s

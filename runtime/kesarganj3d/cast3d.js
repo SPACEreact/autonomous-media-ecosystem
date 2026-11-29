@@ -30,10 +30,10 @@ const loader = new GLTFLoader();
 async function loadGLTF(base) {
   // GLB first; hosts that only serve JSON get the same file as base64 in NAME.cast.json
   try {
-    const r = await fetch(`${base}.glb`);
+    const r = await fetch(`${base}.glb?v=scan1`, { cache: "no-cache" });
     if (r.ok && (r.headers.get('content-type') || '').indexOf('html') < 0) return await loader.parseAsync(await r.arrayBuffer(), '');
   } catch { /* fall through */ }
-  const j = await (await fetch(`${base}.cast.json`)).json();
+  const j = await (await fetch(`${base}.cast.json?v=scan1`)).json();
   const bin = Uint8Array.from(atob(j.glb_base64), (c) => c.charCodeAt(0));
   return loader.parseAsync(bin.buffer, '');
 }
