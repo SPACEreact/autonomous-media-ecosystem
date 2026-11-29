@@ -8,7 +8,8 @@
 // dofAuto focuses the depth of field on what sits at the centre of the frame.
 import * as THREE from 'three';
 
-const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV; uniform float near, far, palMix, outline, sunVis, bloom, rays, aoK, sat, flash, vig, rs, dith, shoulder, sharp, tone, expo, bloomTh, split, dofAuto, punch;
+const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV; uniform float near, far, palMix, outline, sunVis, bloom, rays, aoK, sat, flash, vig, rs, dith, shoulder, sharp, tone, expo, bloomTh, split, dofAuto, punch, accent, lift, rainK, time;
+  uniform vec3 liftCol;
   uniform vec3 sunCol, dof, grade; varying vec2 vUv;
   float bayer(vec2 p){ int x=int(mod(p.x,4.)), y=int(mod(p.y,4.)); int i=x+y*4;
     int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); return float(m[i])/16.-.5; }
@@ -47,6 +48,12 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
       c*=1.-aoK*0.45*occ/8.; }
     float L=dot(c,vec3(.299,.587,.114)); c=mix(vec3(L),c,sat); c*=grade;
     // split toning: complementary cool shadows and warm highlights
+    // painterly grade: muted ground, saturated red/saffron accents, shadows tinted by the air, not crushed
+    if(accent>0.){ float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)), ch=mx-mn;
+      float hue = ch<1e-4 ? 0. : (mx==c.r ? mod((c.g-c.b)/ch,6.) : mx==c.g ? (c.b-c.r)/ch+2. : (c.r-c.g)/ch+4.)/6.;
+      float red = max(1.-smoothstep(0.02,0.11,hue), smoothstep(0.93,0.99,hue)) * smoothstep(0.5,0.75,ch/(mx+1e-4)) * smoothstep(0.25,0.5,mx);   // only vivid reds: flowers, flags, sindoor
+      float lm=dot(c,vec3(.299,.587,.114)); c=max(mix(vec3(lm),c,1.+accent*red),0.); }
+    if(lift>0.){ float lm=dot(c,vec3(.299,.587,.114)); c=mix(c, max(c,liftCol), lift*(1.-smoothstep(0.,0.35,lm))); }
     if(split>0.){ float l2=dot(c,vec3(.299,.587,.114)); c+=split*(vec3(-.035,.012,.06)*(1.-smoothstep(.05,.5,l2))+vec3(.06,.022,-.045)*smoothstep(.45,.95,l2)); c=max(c,0.); }
     // 1px ink outline where depth jumps relative to distance
     float d=d0; float dm=max(max(lin(px+vec2(1,0)),lin(px-vec2(1,0))),max(lin(px+vec2(0,1)),lin(px-vec2(0,1))));
@@ -69,6 +76,12 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     if(sunVis>0.){ vec2 dv=(sunUV*res-px)/24.; float acc=0.; vec2 p=px; for(int i=0;i<24;i++){ p+=dv; if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break; acc+=step(0.99999,raw(p))*(1.-float(i)/24.); }
       float fall=1.-smoothstep(0.,0.9,length((sunUV-vUv)*vec2(res.x/res.y,1.)));
       c+=sunCol*acc/24.*rays*sunVis*(0.35+0.65*fall)*0.9; }
+    // rain streaks in screen space: slanted, thin, brighter where the scene behind is bright (lamps)
+    if(rainK>0.){ vec2 q=vUv*vec2(res.x/res.y,1.)*vec2(70.,5.); q.x+=q.y*0.18; float col=floor(q.x);
+      float hsh=fract(sin(col*91.7)*43758.5); float y=fract(q.y*0.7+time*(2.6+hsh*1.4)+hsh*7.);
+      float streak=step(0.62,hsh)*smoothstep(0.0,0.08,y)*(1.-smoothstep(0.08,0.32,y))*(1.-smoothstep(0.03,0.12,abs(fract(q.x)-0.5)));
+      float behind=dot(src(px+vec2(0.,6.)*rs),vec3(.299,.587,.114));
+      c+=streak*rainK*(0.05+0.5*behind)*vec3(.85,.92,1.); }
     c+=flash*vec3(.75,.8,1.);
     // vignette
     vec2 vq=vUv-.5; c*=1.-vig*pow(length(vq*vec2(1.,.8))*1.45,2.6);
@@ -92,6 +105,7 @@ export async function makePost(renderer, w, h, opts = {}) {
     rs: { value: opts.rs ?? 1 }, dith: { value: opts.dither ?? 0.05 }, shoulder: { value: opts.shoulder ?? 0 }, sharp: { value: opts.sharp ?? 0 },
     tone: { value: opts.tone ?? 0 }, expo: { value: opts.exposure ?? 1.6 }, bloomTh: { value: opts.bloom_threshold ?? 1.15 },
     split: { value: opts.split ?? 0 }, dofAuto: { value: opts.dof_auto ?? 0 }, punch: { value: opts.punch ?? 1.3 },
+    accent: { value: opts.accent ?? 0 }, lift: { value: opts.lift ?? 0 }, liftCol: { value: new THREE.Color(0.06, 0.07, 0.09) }, rainK: { value: 0 }, time: { value: 0 },
   };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: u, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FRAG,

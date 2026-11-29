@@ -34,8 +34,8 @@ const PRESETS = {
   // tone 1: AgX over the HDR target with emissive-only bloom; split: teal shadows / amber highlights;
   // dof: max blur px of the centre-focused depth of field (the HD-2D diorama look)
   pixel: { pix: 3, palette: 0.65, outline: 0.55, dither: 0.05, shoulder: 0, sharp: 0, shadow: 1024, tone: 0, split: 0, dof: 0 },
-  crisp: { pix: 2, palette: 0.28, outline: 0.42, dither: 0.025, shoulder: 0.22, sharp: 0.3, shadow: 2048, tone: 1, split: 0.35, dof: 0.4, expo: 1.25, punch: 1.12, bloomTh: 1.55, vig: 0.32, ao: 0.85 },
-  hd:    { pix: 1, palette: 0.0, outline: 0.0, dither: 0.012, shoulder: 0.25, sharp: 0.18, shadow: 2048, tone: 1, split: 0.35, dof: 0.55, expo: 1.25, punch: 1.12, bloomTh: 1.55, vig: 0.32, ao: 0.85 },
+  crisp: { pix: 2, palette: 0.28, outline: 0.42, dither: 0.025, shoulder: 0.22, sharp: 0.3, shadow: 2048, tone: 1, split: 0.35, dof: 0.4, expo: 1.25, punch: 1.18, bloomTh: 1.55, vig: 0.32, ao: 1.1, rays: 0.9 },
+  hd:    { pix: 1, palette: 0.0, outline: 0.0, dither: 0.012, shoulder: 0.25, sharp: 0.18, shadow: 2048, tone: 1, split: 0.35, dof: 0.55, expo: 1.25, punch: 1.18, bloomTh: 1.55, vig: 0.32, ao: 1.1, rays: 0.9 },
   low:   { pix: 4, palette: 0.65, outline: 0.55, dither: 0.05, shoulder: 0, sharp: 0, shadow: 0, tone: 0, split: 0, dof: 0 },
 };
 const saved = (() => { try { return JSON.parse(localStorage.getItem('kesarganj.roam') || '{}'); } catch { return {}; } })();
@@ -188,8 +188,9 @@ console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
 // starting grade from the Antigravity look review (rounds 1-3 against the Cycles frames)
-const LOOK = { sun: 1.25, hemi: 0.72, bounce: 0.55, sat: 0.78, bloom: 0.55, grade: new THREE.Vector3(0.96, 1.0, 1.08),
-  fog: 1, expo: null, nightExpo: 1, gloss: 1 };
+// then Claude rounds 1-5 toward the founder's references (painterly air, muted ground, vivid red accents)
+const LOOK = { sun: 1.25, hemi: 0.62, bounce: 0.55, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.95, 1.0, 1.06),
+  fog: 1.2, expo: 1.4, nightExpo: 0.62, gloss: 2.5, accent: 0.5, lift: 0.5, liftCol: [0.07, 0.075, 0.095], glow: 0.85, rain: 1, rays: 1.8 };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
@@ -322,7 +323,7 @@ function applyQuality() {
   const pr = P0(); PIX = S.pix || pr.pix; resize();
   const u = post.uniforms; u.palMix.value = S.palette ?? pr.palette; u.outline.value = pr.outline; u.dith.value = pr.dither; u.shoulder.value = pr.shoulder; u.sharp.value = pr.sharp;
   u.tone.value = LOW ? 0 : pr.tone; u.split.value = pr.split; u.dof.value.z = pr.dof;
-  for (const [k, n] of [['expo', 'expo'], ['punch', 'punch'], ['bloomTh', 'bloomTh'], ['vig', 'vig'], ['ao', 'aoK']]) if (pr[k] !== undefined) u[n].value = pr[k];
+  for (const [k, n] of [['expo', 'expo'], ['punch', 'punch'], ['bloomTh', 'bloomTh'], ['vig', 'vig'], ['ao', 'aoK'], ['rays', 'rays']]) if (pr[k] !== undefined) u[n].value = pr[k];
   $('q').value = S.q; $('pix').value = PIX; $('pixv').textContent = PIX.toFixed(1); $('pal').value = u.palMix.value; save();
 }
 function cycleQuality() { const o = ['pixel', 'crisp', 'hd']; S.q = o[(o.indexOf(S.q) + 1) % o.length]; S.pix = null; S.palette = null; applyQuality(); flash(`Look: ${S.q}`); }
@@ -450,7 +451,11 @@ function frame() {
     u.sat.value *= L.sat; u.bloom.value *= L.bloom; u.grade.value.multiply(L.grade);
     if (scene.fog) { scene.fog.near *= L.fog; scene.fog.far *= L.fog; }
     if (u.tone.value > 0.5) u.expo.value = (L.expo ?? P0().expo ?? 1.6) * (1 + (L.nightExpo - 1) * night);
-    detailUniforms.kgGloss.value = L.gloss; }
+    detailUniforms.kgGloss.value = L.gloss;
+    detailUniforms.kgSunDir.value.copy(sun.position).sub(sun.target.position).normalize(); detailUniforms.kgSunCol.value.copy(sun.color).multiplyScalar(1.15);
+    detailUniforms.kgGlow.value = L.glow * (1 - night);
+    u.rays.value *= L.rays; u.accent.value = L.accent; u.lift.value = L.lift; u.liftCol.value.setRGB(...L.liftCol);
+    u.rainK.value = L.rain * weather.state.rain; u.time.value = t; }
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
   amb.update(t, { rain: weather.state.rain, wind: weather.state.wind, night, hours, indoor });

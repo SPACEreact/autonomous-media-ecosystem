@@ -366,7 +366,10 @@ export function setTimeOfDay(scene, sun, hemi, hours) {
   const k = (hours - 6) / 12;                       // 0 at 6am, 1 at 6pm
   const elev = Math.sin(Math.PI * Math.min(Math.max(k, 0), 1));
   const az = Math.PI * (1 - k);                     // east to west
-  sun.position.set(Math.cos(az) * 60, 10 + elev * 70, 14 + Math.sin(az) * 10);
+  // real elevation arc (about 62 deg at noon, a few degrees at golden hour), same as the Cycles renderer
+  const flat = new THREE.Vector3(Math.cos(az) * 60, 0, 14 + Math.sin(az) * 10).normalize();
+  const el = THREE.MathUtils.degToRad(Math.max(1.5, 62 * elev - 2.5));
+  sun.position.copy(flat.multiplyScalar(Math.cos(el) * 90)).setY(Math.sin(el) * 90);
   const warm = 1 - elev;
   sun.color.setRGB(1, 0.9 - warm * 0.22, 0.78 - warm * 0.42);
   sun.intensity = 2.2 + elev * 1.2;

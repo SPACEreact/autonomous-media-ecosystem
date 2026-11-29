@@ -35,7 +35,10 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   float kgLow = exp( - max( vFogY - ${f(FOG.base)}, 0.0 ) / ${f(FOG.fall)} );
   fogFactor *= mix( ${f(FOG.top)}, 1.0, kgLow );
   fogFactor = max( fogFactor, ${f(FOG.mist)} * kgLow * ( 1.0 - exp( - vFogDepth / ${f(FOG.mistD)} ) ) );
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+  #ifndef KG_FOGCOL
+    #define KG_FOGCOL fogColor
+  #endif
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, KG_FOGCOL, fogFactor );
 #endif`;
 
 export const HEIGHT_FOG = FOG;
@@ -66,7 +69,7 @@ export function makeMist(scene, spots) {
       for (const s of banks) {
         const u = s.userData;
         s.position.x = u.x + Math.sin(t * 0.03 + u.ph) * 3.0; s.position.z = u.z + Math.cos(t * 0.021 + u.ph) * 1.5;
-        s.material.color.copy(col); s.material.opacity = u.op * (1 - 0.55 * night) * (1 + 0.6 * fogAmt);
+        s.material.color.copy(col); s.material.opacity = u.op * (0.35 + 0.3 * night) * (1 + 1.2 * fogAmt);   // light by day, thicker at night and in fog
       }
     },
   };

@@ -165,6 +165,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
   capture();
   return {
     capture,
+    setWet(v) { wet = Math.min(1, Math.max(0, v)); },          // shots and look rigs that start mid-storm
     get name() { return name; },
     get state() { return { ...cur, wet }; },
     set(n) { if (PRESETS[n]) { name = n; Object.assign(tgt, PRESETS[n]); } },

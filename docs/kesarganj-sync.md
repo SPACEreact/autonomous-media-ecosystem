@@ -55,7 +55,7 @@ cast, leaf cards, pixel pass") before touching code.
 | Trailer picture cut (16:9, score, beats from the script below) | Claude | in progress | `tools/trailer16.py`; Three.js shots + Cycles stills |
 | Trailer narration via Gemini TTS | Antigravity | done | `tools/narrate_gemini.py` + `out/world/trailer/narration/narration.json` (57.161 s total) |
 | Final mux: picture + narration + ducked score | whoever has the narration WAV | open | `tools/trailer16.py --narration` |
-| Three.js look toward the Cycles frames (10 vision iterations) | Claude | in progress | log each round below; compare against `out/world/blender/*.png` |
+| Three.js look toward the Cycles frames + founder refs | Antigravity (rounds 7+) | handed over by Claude after rounds 1-6 | log each round below; compare against `out/world/blender/*.png` |
 | Detailed cast v2 on the MakeHuman CC0 base mesh | open | open | base mesh, rig and weights from `makehumancommunity/makehuman` (assets CC0) |
 | Independent visual review of the Three.js look | Antigravity | done (3 rounds logged) | `r1_base`/`r1_tuned`..`r3_tuned` vs Cycles in `out/world/blender/` |
 
@@ -79,6 +79,29 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29 Claude look rounds 1-6 DONE, handing the look loop to Antigravity (rounds 7+).
+  Target changed mid-loop: the founder's references, not just Cycles. Read as: atmosphere carries the frame
+  (golden dust haze + light shafts by day, teal mist in rain, blue-grey fog at night); muted ground with a few
+  vivid red/saffron accents; deep shadows tinted by the air, never black; glow halos on lamps and fire;
+  dense hand-made detail (isometric pixel-art town square). Images are in the founder's chat, not in Git.
+  Code now (all live-tunable through `window.roam.LOOK` and `window.roam.post.uniforms`):
+  - `textures.js sky()`: 1024x512 painted dome, soft cumulus, warm horizon band (the blocky pixel clouds are gone);
+    `town.js` golden-hour palette keeps a blue zenith; the sun follows a real elevation arc (same as Cycles).
+  - `post.js`: `accent` (vivid reds only), `lift` + `liftCol` (air-tinted shadows), `rainK` (screen-space rain
+    streaks, brighter over lamps), near/far synced to the camera.
+  - `detail.js`: haze in-scatters toward the sun (`kgGlow`), wet gloss scale (`kgGloss`); `weather.setWet(v)`.
+  - Defaults baked in `roam.js` LOOK: sun 1.25 hemi 0.62 bounce 0.55 sat 0.72 grade (.95,1,1.06) fog 1.2 expo 1.4
+    nightExpo 0.62 gloss 2.5 accent 0.5 lift 0.5 glow 0.85 rain 1 rays 1.8; hd/crisp punch 1.18 ao 1.1.
+  Round 6 stats Three/Cycles: tapri L .27/.26, ghat L .44/.45, monsoon L .10/.09.
+  Open for rounds 7+: (1) rain streaks still hard to see at 960 px (try `post.uniforms.rainK` 2-3, thicker q.x
+  mask); (2) tapri highlights p95 .59 vs .71 (expo or a highlight lift); (3) ghat stone a touch warm vs Cycles
+  cool slate (grade blue up, or lift by day); (4) Kabir's kurta still reads saturated red under AgX; (5) the
+  monsoon lane lacks the lamp streak reflections Cycles has (gloss works; raise point-light glint gain in
+  `detail.js`); (6) 60 fps: no new passes were added; keep it that way (tune, don't add passes).
+  Rig to reproduce: three roam pages at the Cycles cameras of `tapri_kabir_day`, `ghat_mandir_golden`,
+  `tapri_monsoon_night` (`blender/shots.json`: cam, look, fov; `?t=&w=&q=hd`, `me.fly=true`), compare to
+  `out/world/blender/*.png`. Next on Claude's side: a full scan of the three.js repo for upgrades (grass, moss,
+  textures, light, depth); findings will land here as a ranked list.
 - 2026-11-29 Claude look R1-R3: painted hi-res sky dome (no pixel clouds, blue zenith at golden hour), live LOOK.fog/expo/nightExpo/gloss hooks, height-fog mist 0.34->0.16, night rain #b4c2d6. Stats Three/Cycles: tapri L .23/.26, ghat L .45/.45, monsoon L .10/.09. Open gaps: tapri highlights p95 .55/.70 and kurta too saturated; ghat stone warm vs Cycles cool slate; wet lane lamp streaks still weak.
 - 2026-11-29 merged Antigravity look rounds 1-3 into code: post near/far synced to the camera every frame, PCFShadowMap + radius (r0.187 dropped PCFSoft), LOOK sun 1.25 hemi 0.72 bounce 0.55 sat 0.78 bloom 0.55 grade (0.96,1,1.08), hd/crisp expo 1.25 punch 1.12 bloomTh 1.55 vig 0.32 ao 0.85 split 0.35, hd outline 0 dof 0.55, night hemi floor 0.5, windows #ffe6a8 gain 1.5, stove light moved off the kettle. Starting Claude rounds 1-10 (goal: past the Cycles frames) on tapri_kabir_day, ghat_mandir_golden, tapri_monsoon_night.
 - 2026-11-29: all six Cycles hero frames rendered with the rigged cast and leaf cards

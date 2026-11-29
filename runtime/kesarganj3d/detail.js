@@ -16,7 +16,7 @@ const NOISE = `
     return mix(mix(mix(kgH(i),kgH(i+vec3(1,0,0)),f.x),mix(kgH(i+vec3(0,1,0)),kgH(i+vec3(1,1,0)),f.x),f.y),
                mix(mix(kgH(i+vec3(0,0,1)),kgH(i+vec3(1,0,1)),f.x),mix(kgH(i+vec3(0,1,1)),kgH(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
-export const detailUniforms = { kgAmt: { value: 1 }, kgWet: { value: 0 }, kgSky: { value: new THREE.Color('#9aa6b4') }, kgGloss: { value: 1 } };
+export const detailUniforms = { kgAmt: { value: 1 }, kgWet: { value: 0 }, kgSky: { value: new THREE.Color('#9aa6b4') }, kgGloss: { value: 1 }, kgSunDir: { value: new THREE.Vector3(0, 1, 0) }, kgSunCol: { value: new THREE.Color(1, 0.8, 0.55) }, kgGlow: { value: 0 } };
 
 export function patchDetail(root, skip = () => false) {
   const seen = new Set();
@@ -37,7 +37,7 @@ export function patchDetail(root, skip = () => false) {
             #endif
             kgW = (modelMatrix * kgP).xyz; kgNrm = normalize(mat3(modelMatrix) * objectNormal);`);
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', `#include <common>\nvarying vec3 kgW; varying vec3 kgNrm; uniform float kgAmt, kgWet, kgGloss; uniform vec3 kgSky;${NOISE}`)
+          .replace('#include <common>', `#include <common>\nvarying vec3 kgW; varying vec3 kgNrm; uniform float kgAmt, kgWet, kgGloss, kgGlow; uniform vec3 kgSky, kgSunDir, kgSunCol;${NOISE}`)
           .replace('#include <map_fragment>', `#include <map_fragment>
             {
               float big = kgN(kgW * 0.18) * 0.65 + kgN(kgW * 0.55 + 7.3) * 0.35;      // metre-scale drift
@@ -56,6 +56,13 @@ export function patchDetail(root, skip = () => false) {
               tint *= 1.0 - kgWet * 0.18 * up;                                              // puddled floors read darker
               diffuseColor.rgb *= mix(vec3(1.0), tint, kgAmt);
             }`)
+                    .replace('#include <fog_fragment>', `
+            #ifdef USE_FOG
+              // haze lit by the sun: looking toward it the air glows warm (dust, smoke, golden hour)
+              vec3 kgFogC = mix(fogColor, kgSunCol, pow(max(dot(normalize(kgW - cameraPosition), kgSunDir), 0.0), 6.0) * kgGlow);
+              #define KG_FOGCOL kgFogC
+            #endif
+            #include <fog_fragment>`)
           .replace('#include <opaque_fragment>', `
             if (kgWet > 0.01 && kgNrm.y > 0.75 && kgW.y < 1.4) {
               // puddles collect in the low spots; between them the stone is just slick
