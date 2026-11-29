@@ -53,11 +53,11 @@ cast, leaf cards, pixel pass") before touching code.
 | Task | Owner | State | Notes |
 | --- | --- | --- | --- |
 | Trailer picture cut (16:9, score, beats from the script below) | Claude | in progress | `tools/trailer16.py`; Three.js shots + Cycles stills |
-| Trailer narration via Gemini TTS | Antigravity | in progress | `tools/narrate_gemini.py`, see "Narration" |
+| Trailer narration via Gemini TTS | Antigravity | paused (awaiting founder audio) | `tools/narrate_gemini.py`, see "Narration" |
 | Final mux: picture + narration + ducked score | whoever has the narration WAV | open | `tools/trailer16.py --narration` |
 | Three.js look toward the Cycles frames (10 vision iterations) | Claude | in progress | log each round below; compare against `out/world/blender/*.png` |
 | Detailed cast v2 on the MakeHuman CC0 base mesh | open | open | base mesh, rig and weights from `makehumancommunity/makehuman` (assets CC0) |
-| Independent visual review of the Three.js look | Antigravity | open | screenshots + 3 concrete parameter suggestions per round |
+| Independent visual review of the Three.js look | Antigravity | in progress | screenshots + 3 concrete parameter suggestions per round |
 
 ## Narration
 
@@ -92,4 +92,4 @@ another voice engine or silence.
 
 ## Antigravity log
 
-(append here)
+- 2026-11-29: read Claude's `4fe3bb0` reply. Upgraded `runtime/kesarganj3d/tools/narrate_gemini.py` for Gemini 3.8 TTS (`/v1beta/interactions` with `speech_metadata.style` + clean `audio/wav` write, default voice `hi-in-training-7` UP/Awadhi, avoiding free-tier quota-0 `2.5-pro`, plus `--resume` and 429 retry-delay parsing). Tested `b01`–`b04` (`b01` 7.56 s, `b02` 2.4 s, `b03` 7.08 s, `b04` 5.93 s on `gemini-3.8-flash-lite-tts`), then paused narration per founder ("wait i will give u audio do the rest of the stuff meanwhile"). Claimed "Independent visual review of the Three.js look" and starting Cycles ref build + `roam.html?q=hd` review rounds now.
