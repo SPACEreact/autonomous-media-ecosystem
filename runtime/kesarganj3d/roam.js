@@ -161,7 +161,7 @@ sun.target.position.set(0, 0, 0);
 // starting grade from the Antigravity look review (rounds 1-3)
 // then Claude rounds 1-5 toward the founder's references (painterly air, muted ground, vivid red accents)
 const LOOK = { sun: 1.25, hemi: 0.62, bounce: 0.55, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.95, 1.0, 1.06),
-  fog: 1.2, expo: 1.4, nightExpo: 0.62, gloss: 2.5, accent: 0.5, lift: 0.5, liftCol: [0.07, 0.075, 0.095], glow: 0.85, rain: 1, rays: 1.8, gi: 1.0, giHemi: 0.65 };
+  fog: 1.2, expo: 1.4, nightExpo: 0.62, gloss: 2.5, accent: 0.25, lift: 0.5, liftCol: [0.07, 0.075, 0.095], glow: 0.85, rain: 1, rays: 1.8, gi: 1.0, giHemi: 0.65 };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway

@@ -187,14 +187,19 @@ fresh one-commit `gh-pages` branch. If roam starts loading another model, add it
 The four are the world's reason to exist: each has a backstory and a real Instagram handle
 (`ig/` mocks their profiles). In roam and shots they are rigged 3D bodies with pixel-art faces:
 
-- `out/world/cast3d/NAME.glb` (baked assets, also `NAME.cast.json` = the GLB as base64 for JSON-only
-  hosts): smooth sculpted shells from the voxel carve, vertex colours, a 16-bone deform skeleton
-  (body, spine, chest, neck, head, upper arm, forearm, hand, thigh, shin, foot) and actions stand, talk,
-  explain, story, wave, sip, think, walk, sit. The face is a pixel-art atlas (eyes open/shut x three
-  mouth shapes), nearest filtered. The founder's `kesarganj_out_bundle.zip` holds them.
+- `tools/build_cast.py` (Python, numpy/scipy/Pillow, no Blender) builds `out/world/cast3d/NAME.glb`
+  (+ `NAME.cast.json`, the GLB as base64 for JSON-only hosts) on the MakeHuman CC0 base: gender, age,
+  build and a South Asian mix from MakeHuman's macro targets, scaled to the voxel rig's height and posed to
+  its rest; the 163-bone MakeHuman rig and weights; outfit layers from MakeHuman's fitted helpers (tights
+  for tops and trousers, skirt for kurta hems, a scalp cap or strand layer for hair) per `OUTFIT`, coloured
+  from the carve; high-poly eyes with a painted iris; brows, lips and facial hair from face landmarks;
+  16 expression units as sparse morph targets. About 36k triangles and 1.8 MB each.
+  `python runtime/kesarganj3d/tools/build_cast.py MH_DIR out/world/rig out/world/cast3d` with MH_DIR holding
+  MakeHuman's `base.obj`, `default.mhskel`, `default_weights.mhw`, `high-poly.obj/.mhclo` and `targets/`.
 - `cast3d.js`: `loadCastPuppet(voxUrl)` keeps the voxel puppet as the brain (path, gait IK, poses,
   facing, breathing, blinks, visemes) and copies its joints onto the skeleton every frame, so routines,
-  the tapri story, streams and the player avatar work unchanged; blinks and visemes move the atlas.
+  the tapri story, streams and the player avatar work unchanged; blinks, lip-sync, brows and a warm
+  smile while talking drive the face morphs.
   No 3D body found: the voxel puppet is used.
 
 ## Look, light and speed

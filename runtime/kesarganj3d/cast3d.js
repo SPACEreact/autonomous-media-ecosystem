@@ -14,9 +14,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VoxelPuppet } from './voxel.js';
 import * as TX from './textures.js';
 
-const MAP = {                       // skeleton bone <- voxel joint
+const MAP = {                       // skeleton bone <- voxel joint (voxel-shell bodies)
   spine: 'torso', head: 'head', upper_arm_r: 'upper_arm_r', upper_arm_l: 'upper_arm_l',
   forearm_r: 'forearm_r', forearm_l: 'forearm_l',
+};
+// MakeHuman bodies (tools/build_cast.py): the same joints on the 163-bone rig; spine, neck, hands,
+// fingers and face ride on these
+const MH = {
+  root: 'body', spine05: 'torso', head: 'head',
+  'upperarm01.R': 'upper_arm_r', 'upperarm01.L': 'upper_arm_l', 'lowerarm01.R': 'forearm_r', 'lowerarm01.L': 'forearm_l',
+  'upperleg01.R': 'hip_r', 'upperleg01.L': 'hip_l', 'lowerleg01.R': 'shin_r', 'lowerleg01.L': 'shin_l',
 };
 const loader = new GLTFLoader();
 
@@ -39,10 +46,20 @@ export class Cast3DPuppet extends VoxelPuppet {
     this.mat.visible = false; this.bodyMat.visible = false;
     const model = gltf.scene;
     this.model = model; this.clips = gltf.animations;
-    this.skinned = []; this.faceMat = null;
+    this.skinned = []; this.faceMat = null; this.morph = null;
     const ramp = TX.toonRamp();
+    this.mh = !!model.getObjectByName('upperarm01.L');
     model.traverse((o) => {
       if (!o.isMesh) return;
+      if (this.mh) {                                     // vertex-coloured skin and cloth, textured eyes
+        o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+        const src = o.material;
+        if (src.map) { src.map.colorSpace = THREE.SRGBColorSpace; o.material = new THREE.MeshToonMaterial({ map: src.map, gradientMap: ramp }); }
+        else o.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, color: '#ffffff' });
+        if (o.morphTargetDictionary && 'mouth-open' in o.morphTargetDictionary) { this.morph = o; this.skinMat = o.material; }
+        if (o.isSkinnedMesh) this.skinned.push(o);
+        return;
+      }
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       const src = o.material;
       if (src.map) {                                       // the pixel face atlas
@@ -59,13 +76,17 @@ export class Cast3DPuppet extends VoxelPuppet {
     // bind: rest offsets between each voxel joint and its bone
     this.root.updateMatrixWorld(true);
     const bone = (n) => model.getObjectByName(n);
+    const depth = (o) => { let d = 0; for (let p = o.parent; p; p = p.parent) d++; return d; };
     this.bind = [];
     const order = ['body', 'spine', 'chest', 'neck', 'head', 'upper_arm_r', 'forearm_r', 'hand_r', 'upper_arm_l', 'forearm_l', 'hand_l', 'leg_r', 'shin_r', 'foot_r', 'leg_l', 'shin_l', 'foot_l'];
     const rootInv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
-    for (const bn of order) {
+    const joint = (j) => j === 'body' ? this.body : j.startsWith('hip_') ? this.legs['leg_' + j.slice(-1)]?.hip : j.startsWith('shin_') ? this.legs['leg_' + j.slice(-1)]?.shin : this.parts[j];
+    const list = this.mh ? Object.keys(MH).map((n) => bone(n)).filter(Boolean).sort((a, b) => depth(a) - depth(b)).map((b) => b.name) : order;
+    for (const bn of list) {
       const b = bone(bn); if (!b) continue;
       let src = null;
-      if (MAP[bn]) src = this.parts[MAP[bn]];
+      if (this.mh) src = joint(MH[bn]);
+      else if (MAP[bn]) src = this.parts[MAP[bn]];
       else if (bn === 'body') src = this.body;
       else if (bn === 'leg_r' || bn === 'leg_l') src = this.legs[bn]?.hip;
       else if (bn === 'shin_r' || bn === 'shin_l') src = this.legs['leg_' + bn.slice(-1)]?.shin;
@@ -89,6 +110,15 @@ export class Cast3DPuppet extends VoxelPuppet {
       this._m.premultiply(this._p);
       this._m.decompose(b.position, b.quaternion, b.scale);
       b.updateMatrixWorld(true);
+    }
+    if (this.morph) {                                    // expressions on the face rig
+      const { shut, open } = this.faceState, d = this.morph.morphTargetDictionary, m = this.morph.morphTargetInfluences;
+      const ease = (k, v) => { if (d[k] !== undefined) m[d[k]] += (v - m[d[k]]) * 0.5; };
+      const warm = this.speaking(t) ? 0.35 : 0.12;
+      ease('eye-left-closure', shut ? 1 : 0); ease('eye-right-closure', shut ? 1 : 0);
+      ease('mouth-open', open * 0.42); ease('mouth-corner-puller', warm + (this.expression === 'smile' ? 0.6 : 0));
+      ease('eyebrows-left-up', this.speaking(t) ? 0.25 + 0.15 * Math.sin(t * 2.1) : 0); ease('eyebrows-right-up', this.speaking(t) ? 0.25 + 0.15 * Math.sin(t * 2.3) : 0);
+      ease('mouth-pursing', open === 1 && Math.sin(t * 5.7) > 0.6 ? 0.4 : 0);
     }
     if (this.faceMat) {
       const { shut, open } = this.faceState;

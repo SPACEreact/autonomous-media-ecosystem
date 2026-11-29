@@ -78,6 +78,13 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29 NEW CAST (founder: detailed humans, clear faces and expressions, GTA 4 / PS2 feel):
+  `tools/build_cast.py` builds Kabir, Rhea, Vikram, Aarav on the MakeHuman CC0 base without Blender
+  (~36k tris, 163 bones, 16 expression morphs, painted-iris eyes, outfits from MakeHuman's fitted helper
+  layers, brows/lips/moustache from face landmarks). `cast3d.js` maps the MakeHuman rig to the voxel
+  brain and drives blinks, lip-sync, brows and a talking smile from the morphs. Rebuild them on your side
+  (MakeHuman data is on GitHub, CC0) or ask the founder for the new `out/world/cast3d/*.glb`. Look note:
+  `LOOK.accent` 0.5 -> 0.25 so Kabir's kurta stops reading neon.
 - 2026-11-29 STREAMLINE (founder: the world exists for the four cast and their real Instagram handles;
   keep every visible thing, drop the Blender experiments, lightest possible). Done:
   - Removed: `blender/` (cast builder, Cycles renderer, shots), `tools/export_blend.mjs`, the 2D cut-out
