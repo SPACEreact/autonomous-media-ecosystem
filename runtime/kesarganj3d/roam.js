@@ -39,10 +39,11 @@ const PRESETS = {
   low:   { pix: 4, palette: 0.65, outline: 0.55, dither: 0.05, shoulder: 0, sharp: 0, shadow: 0, tone: 0, split: 0, dof: 0 },
 };
 const saved = (() => { try { return JSON.parse(localStorage.getItem('kesarganj.roam') || '{}'); } catch { return {}; } })();
-const S = Object.assign({ q: 'crisp', fov: 66, sens: 1, palette: null, pix: null }, saved);
+const defaultQuality = matchMedia('(pointer: coarse)').matches ? 'low' : 'crisp';
+const S = Object.assign({ q: defaultQuality, fov: 66, sens: 1, palette: null, pix: null }, saved);
 if (Q.get('q')) S.q = Q.get('q');
 if (Q.get('pix')) S.pix = Number(Q.get('pix'));
-if (!PRESETS[S.q]) S.q = 'crisp';
+if (!Object.hasOwn(PRESETS, S.q)) S.q = defaultQuality;
 const P0 = () => PRESETS[S.q];
 const save = () => { try { localStorage.setItem('kesarganj.roam', JSON.stringify(S)); } catch { /* private mode */ } };
 let PIX = S.pix || P0().pix;
@@ -277,7 +278,14 @@ canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) 
   if (touch.move?.id === t.identifier) { touch.mx = THREE.MathUtils.clamp((t.clientX - touch.move.x) / 60, -1, 1); touch.mz = THREE.MathUtils.clamp((t.clientY - touch.move.y) / 60, -1, 1); }
   if (touch.look?.id === t.identifier) { me.yaw -= (t.clientX - touch.look.x) * 0.005; me.pitch = THREE.MathUtils.clamp(me.pitch - (t.clientY - touch.look.y) * 0.005, -1.2, 1.2); touch.look.x = t.clientX; touch.look.y = t.clientY; }
 } }, { passive: true });
-canvas.addEventListener('touchend', (e) => { for (const t of e.changedTouches) { if (touch.move?.id === t.identifier) { touch.move = null; touch.mx = touch.mz = 0; } if (touch.look?.id === t.identifier) touch.look = null; } });
+function endTouch(event) {
+  for (const contact of event.changedTouches) {
+    if (touch.move?.id === contact.identifier) { touch.move = null; touch.mx = touch.mz = 0; }
+    if (touch.look?.id === contact.identifier) touch.look = null;
+  }
+}
+canvas.addEventListener('touchend', endTouch);
+canvas.addEventListener('touchcancel', endTouch);
 
 // ---------- UI ----------
 const amb = makeAmbience();
@@ -373,7 +381,11 @@ function step(dt) {
 }
 
 function frame() {
-  const now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now; t += dt;
+  const now = performance.now() / 1000;
+  const elapsed = now - last;
+  const dt = Math.min(0.05, elapsed);
+  last = now;
+  t += dt;
   if (clock.run) hours = (hours + dt * clock.speed) % 24;
   const hh = Math.floor(hours), mm = Math.floor((hours % 1) * 60);
   const clockStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
@@ -469,13 +481,13 @@ function frame() {
   post.render(scene, camera);
   // dynamic resolution (safety net for slower GPUs): ease the HD render scale up to 1.4 only below ~42 fps (allows 48 Hz panels to stay 1.0x crisp)
   if (DRS && P0().pix <= 2 && !S.pix) {
-    drsAvg = drsAvg * 0.95 + dt * 1000 * 0.05;
+    drsAvg = drsAvg * 0.95 + elapsed * 1000 * 0.05;
     if (++drsN > 45) { drsN = 0; const base = P0().pix, cur = PIX;
       const nxt = drsAvg > 24.0 ? Math.min(base * 1.4, cur + 0.1) : drsAvg < 19.5 ? Math.max(base, cur - 0.05) : cur;
       if (Math.abs(nxt - cur) > 0.01) { PIX = nxt; resize(); } }
   }
 
-  frames++; fpsT += dt;
+  frames++; fpsT += elapsed;
   if (fpsT > 1) {
     const extra = Q.get('stats') ? ` ·${post.stats.calls}c ·${Math.round(post.stats.tris / 1000)}k` : '';
     $('fps').textContent = `${Math.round(frames / fpsT)} fps${Math.abs(PIX - P0().pix) > 0.01 ? ` ·${PIX.toFixed(2)}x` : ''}${extra}`;
@@ -483,9 +495,6 @@ function frame() {
   }
   requestAnimationFrame(frame);
 }
-if (probes) { status('baking light'); await new Promise((r) => setTimeout(r, 30));
-  const gp = hours < 5.5 ? 'night' : hours < 9.5 ? 'morn' : hours < 16 ? 'day' : hours < 19 ? 'gold' : 'night';
-  probes.bakeAll(`${gp}|${weather.name}`); probes.activate(camera.position); }
 $('load').remove();
 requestAnimationFrame(frame);
 window.roam = { probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

@@ -28,6 +28,17 @@
   #toast.show{opacity:1}
   #cross{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(243,230,207,.55);pointer-events:none}
   body.photo #hud,body.photo #help,body.photo #settings,body.photo #cross,body.photo #toast{display:none}
+  #town-map[hidden]{display:none}
+  #town-map{position:fixed;inset:0;z-index:2;overflow:auto;background:#1a1410}
+  #town-map main{max-width:38rem;margin:auto;padding:24px 18px;font:16px/1.5 system-ui,sans-serif}
+  #town-map h1,#town-map h2{line-height:1.2}
+  #town-map a{color:#ffcf7a}
+  .map-places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;
+    background:#684b35;border:1px solid #a48665;border-radius:10px}
+  .map-places details{padding:9px;background:#2f251e;border-radius:6px}
+  .map-places details p{margin:6px 0 0;font-size:14px}
+  .map-places summary{cursor:pointer;font-weight:600}
+  .map-places .riverbank{background:#234a52}
 </style>
 <script type="importmap">
 { "imports": { "three": "/runtime/motion_kit/node_modules/three/build/three.module.js",
@@ -72,7 +83,45 @@
 </div>
 <div id="toast"></div>
 <div id="cross"></div>
-<div id="load">Kesarganj</div>
-<script type="module" src="./roam.js"></script>
+<div id="load" role="status">Loading Kesarganj…</div>
+<div id="town-map" hidden>
+  <main>
+    <h1 tabindex="-1">Kesarganj</h1>
+    <p id="startup-message"></p>
+    <h2>Town map</h2>
+    <div class="map-places">
+      <details class="riverbank"><summary>River ghat</summary><p>Stone steps lead down to the river, where Aarav films the evening aarti.</p></details>
+      <details><summary>Old Shiv mandir</summary><p>Aarav’s father is the pujari at the town temple.</p></details>
+      <details><summary>Platform 2</summary><p>The local train pulls in here on Station Road.</p></details>
+      <details><summary>Clock tower chowk</summary><p>The clock faces the market and can be seen from Rhea’s window.</p></details>
+      <details><summary>Kabir’s chai tapri</summary><p>Stop at the bazaar corner for chai and a story from Kabir.</p></details>
+      <details><summary>Post office</summary><p>Look for the letterbox off Bazaar Lane.</p></details>
+      <details><summary>Vikram’s balcony</summary><p>Vikram films his finance reels here, overlooking Kabir’s stall.</p></details>
+      <details><summary>Rhea’s terrace room</summary><p>Rhea files her stories from above her parents’ kirana shop.</p></details>
+    </div>
+    <p><a id="retry-3d" href="./roam.html?q=low">Try 3D in Light mode</a></p>
+  </main>
+</div>
+<script type="module">
+  const canvas = document.getElementById('view');
+  let contextFailed = false;
+  canvas.addEventListener('webglcontextcreationerror', () => { contextFailed = true; });
+
+  try {
+    await import('./roam.js');
+  } catch (error) {
+    console.error('Kesarganj startup failed', error);
+    const params = new URLSearchParams(location.search);
+    params.set('q', 'low');
+    document.getElementById('retry-3d').href = '?' + params.toString();
+    document.getElementById('startup-message').textContent = contextFailed
+      ? 'This browser couldn’t start WebGL for the 3D walk. Open any place below to explore the town.'
+      : 'The 3D walk couldn’t finish loading. You can still explore the town below.';
+    document.getElementById('load')?.remove();
+    const map = document.getElementById('town-map');
+    map.hidden = false;
+    map.querySelector('h1').focus();
+  }
+</script>
 </body>
 </html>
