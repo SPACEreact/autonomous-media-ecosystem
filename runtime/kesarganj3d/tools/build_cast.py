@@ -30,6 +30,7 @@ from scipy.spatial import cKDTree
 
 MH, RIG, OUT = (Path(a) for a in sys.argv[1:4])
 REFS = Path(sys.argv[sys.argv.index('--refs') + 1]) if '--refs' in sys.argv else None
+SCANS = Path(sys.argv[sys.argv.index('--scans') + 1]) if '--scans' in sys.argv else None
 EYE_UV_RAW = '--eye-raw' in sys.argv
 ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
 OUT.mkdir(parents=True, exist_ok=True)
@@ -244,6 +245,7 @@ def build(name):
     H, Tl = joints(V)
 
     # 3. arms and legs down to the voxel rest pose
+    V_rest0, H0 = V.copy(), H.copy()
     def vdir(a, b):
         return (np.array(b) - np.array(a)) * s
     deltas = {}
@@ -260,6 +262,8 @@ def build(name):
         R3 = rot_between(H[BI[f'foot.{S}']] - H[BI[f'upperleg01.{S}']], np.array([lv[:, 0].mean() + 0.5 - hip[0], -hip[1], 0.0]) * s)
         deltas[f'upperleg01.{S}'] = R3
     V, H, Ms = repose(V, H, deltas)
+    if SCANS and (SCANS / f'{name}.glb').exists():
+        return build_scan(name, SCANS / f'{name}.glb', V_rest0, H0, Ms, H, E)
     # expression deltas follow the head (no rotation there), arms untouched by them
 
     # 4. align to the voxel carve for colour sampling (x/z centre of the torso band)
@@ -669,6 +673,106 @@ def eye_texture(iris):
     hl = np.hypot(x + 0.12, y + 0.14) < 0.06
     img = np.where(hl[..., None], 0.97, img)
     return Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+
+
+def read_glb(path):
+    """A single-primitive textured GLB (as gltf-transform leaves it): world positions, uvs, triangles,
+    and the base colour image bytes."""
+    b = Path(path).read_bytes()
+    jl = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + jl]); bin_ = b[20 + jl + 8:]
+    def acc(i):
+        a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]
+        dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a['componentType']]
+        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        stride = v.get('byteStride', 0) or n * np.dtype(dt).itemsize
+        raw = np.frombuffer(bin_, dtype=np.uint8, count=stride * (a['count'] - 1) + n * np.dtype(dt).itemsize, offset=off)
+        out = np.lib.stride_tricks.as_strided(raw.view(dt) if stride == n * np.dtype(dt).itemsize else np.frombuffer(bin_, dtype=dt, count=(stride * a['count']) // np.dtype(dt).itemsize, offset=off), shape=(a['count'], n), strides=(stride, np.dtype(dt).itemsize)) if stride != n * np.dtype(dt).itemsize else raw.view(dt).reshape(-1, n)
+        return np.array(out, dtype=np.float64 if dt == np.float32 else np.int64)
+    node = next(n for n in j['nodes'] if 'mesh' in n)
+    pr = j['meshes'][node['mesh']]['primitives'][0]
+    P = acc(pr['attributes']['POSITION']) * node.get('scale', [1, 1, 1]) + node.get('translation', [0, 0, 0])
+    tri = acc(pr['indices']).reshape(-1, 3)
+    mat = j['materials'][pr.get('material', 0)]; bct = mat.get('pbrMetallicRoughness', {}).get('baseColorTexture', {})
+    uv = acc(pr['attributes'][f"TEXCOORD_{bct.get('texCoord', 0)}"])
+    tt = bct.get('extensions', {}).get('KHR_texture_transform')
+    if tt:
+        uv = uv * tt.get('scale', [1, 1]) + tt.get('offset', [0, 0])
+    tex = j['textures'][bct['index']]; src = tex.get('source', tex.get('extensions', {}).get('EXT_texture_webp', {}).get('source'))
+    im = j['images'][src]; v = j['bufferViews'][im['bufferView']]
+    img = bin_[v.get('byteOffset', 0): v.get('byteOffset', 0) + v['byteLength']]
+    return P, tri, uv, img
+
+
+def build_scan(name, path, V0, H0, Ms_rest, H, E):
+    """The founder's own textured model on the MakeHuman rig: skin weights and the 16 expression units
+    are carried over from the shaped MakeHuman body (posed to the same A-pose and aligned), then the model
+    is posed into the voxel rig's rest with the same bone transforms."""
+    import io
+    P, tri, uv, img = read_glb(path)
+    # MakeHuman in the scan's A-pose (arms ~28 degrees out, straight)
+    dA = {}
+    for S, sx in (('L', 1), ('R', -1)):
+        tgt = np.array([sx * math.sin(math.radians(28)), -math.cos(math.radians(28)), 0.0])
+        dA[f'upperarm01.{S}'] = rot_between(H0[BI[f'lowerarm01.{S}']] - H0[BI[f'upperarm01.{S}']], tgt)
+        _, Ht, _ = repose(V0, H0, dA)
+        dA[f'lowerarm01.{S}'] = rot_between(Ht[BI[f'wrist.{S}']] - Ht[BI[f'lowerarm01.{S}']], tgt)
+    VA, _, MsA = repose(V0, H0, dA)
+    body = np.array(sorted({v for g, f, _ in FACES if g == 'body' for v in f}))
+    B = VA[body]
+    # align: same height, feet on the ground, torso band centred
+    h_mh = B[:, 1].max() - B[:, 1].min()
+    P = (P - [0, P[:, 1].min(), 0]) * (h_mh / (P[:, 1].max() - P[:, 1].min())) + [0, B[:, 1].min(), 0]
+    def band(X):
+        m = (X[:, 1] > B[:, 1].min() + h_mh * 0.45) & (X[:, 1] < B[:, 1].min() + h_mh * 0.6)
+        return np.array([(X[m, 0].min() + X[m, 0].max()) / 2, 0, (X[m, 2].min() + X[m, 2].max()) / 2])
+    P = P + band(B) - band(P)
+    # weights and expressions from the nearest MakeHuman surface
+    tree = cKDTree(B)
+    d, ix = tree.query(P, k=6)
+    w = 1 / np.maximum(d, 1e-4) ** 2; w /= w.sum(1, keepdims=True)
+    Wb = W[body]
+    Ws = np.einsum('vk,vkb->vb', w, Wb[ix])
+    near = np.clip(1 - (d[:, 0] - 0.015) / 0.03, 0, 1)        # eyelids and lips of the two meshes do not coincide exactly
+    morph = {e: np.einsum('vk,vkc->vc', w, E[e][body][ix]) * near[:, None] for e in EXPR}
+    # pose into the voxel rest with the same per-bone transforms the MakeHuman body got
+    T = np.stack([Ms_rest[b] @ np.linalg.inv(MsA[b]) for b in range(NB)])
+    P = np.einsum('vb,bij,vj->vi', Ws, T, np.c_[P, np.ones(len(P))])[:, :3]
+    # write
+    glb = GLB()
+    nodes = [{'name': b, 'translation': [float(x) for x in H[i] - (H[PARENT[i]] if PARENT[i] >= 0 else 0)]} for i, b in enumerate(BONES)]
+    for i in range(NB):
+        if PARENT[i] >= 0:
+            nodes[PARENT[i]].setdefault('children', []).append(i)
+    ibm = np.zeros((NB, 16), dtype=np.float32)
+    for i in range(NB):
+        m = np.eye(4); m[:3, 3] = -H[i]; ibm[i] = m.T.reshape(-1)
+    top = np.argsort(-Ws, axis=1)[:, :4]; tw = np.take_along_axis(Ws, top, 1); tw /= np.maximum(tw.sum(1, keepdims=True), 1e-8)
+    N = vertex_normals(P, tri)
+    attrs = {'POSITION': glb.accessor(P.astype(np.float32), 'VEC3', minmax=True), 'NORMAL': glb.accessor(N.astype(np.float32), 'VEC3'),
+             'TEXCOORD_0': glb.accessor(uv.astype(np.float32), 'VEC2'),
+             'JOINTS_0': glb.accessor(top.astype(np.uint16), 'VEC4', ctype=5123), 'WEIGHTS_0': glb.accessor(tw.astype(np.float32), 'VEC4')}
+    targets = []
+    for e in EXPR:
+        dd = morph[e]; nz = np.nonzero(np.abs(dd).sum(1) > 1e-6)[0]
+        targets.append({'POSITION': glb.sparse(len(P), nz.astype(np.uint32), dd[nz].astype(np.float32))})
+    prim = {'attributes': attrs, 'indices': glb.accessor(tri.astype(np.uint32).reshape(-1), 'SCALAR', ctype=5125, target=34963), 'material': 0, 'targets': targets}
+    # base colour as jpeg (small, universally decodable)
+    im = Image.open(io.BytesIO(img)).convert('RGB'); buf = io.BytesIO(); im.save(buf, 'JPEG', quality=88)
+    view = glb.view(buf.getvalue())
+    nodes.append({'name': f'{name}_body', 'mesh': 0, 'skin': 0})
+    nodes.append({'name': f'{name}_3d', 'children': [BI['root'], NB]})
+    gltf = {'asset': {'version': '2.0', 'generator': 'kesarganj build_cast.py (founder model on the MakeHuman CC0 rig)'},
+            'scene': 0, 'scenes': [{'nodes': [len(nodes) - 1]}], 'nodes': nodes,
+            'meshes': [{'name': f'{name}_body', 'primitives': [prim], 'extras': {'targetNames': EXPR}}],
+            'materials': [{'name': f'{name}_scan', 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 0.7}}],
+            'skins': [{'joints': list(range(NB)), 'inverseBindMatrices': glb.accessor(ibm, 'MAT4'), 'skeleton': BI['root']}],
+            'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987}],
+            'images': [{'bufferView': view, 'mimeType': 'image/jpeg'}], 'extras': {'cast': name, 'source': 'founder model, MakeHuman CC0 rig'}}
+    data = glb.write(gltf)
+    (OUT / f'{name}.glb').write_bytes(data)
+    (OUT / f'{name}.cast.json').write_text(json.dumps({'name': name, 'glb_base64': base64.b64encode(data).decode()}))
+    print(f'{name}: founder model, {len(tri)} tris, {NB} bones, {len(EXPR)} expressions, {len(data) / 1e6:.2f} MB', flush=True)
 
 
 def vertex_normals(V, tri):
