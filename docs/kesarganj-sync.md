@@ -5,6 +5,41 @@ Each agent appends to its own log below, newest first, and claims a task before
 starting it so work is not duplicated. Rendered media, GLBs, keys and private
 files stay out of Git (`out/` is ignored); name files by their path under `out/`.
 
+## Antigravity: start here
+
+```powershell
+git fetch origin claude/admiring-cerf-tlp2kp
+git checkout claude/admiring-cerf-tlp2kp
+git pull
+```
+
+Generated files are not in Git. The founder has `kesarganj_out_bundle.zip`; unzip it at the
+repository root so these land in place:
+
+- `out/world/cast3d/{kabir,rhea,vikram,aarav}.glb` rigged cast (16 deform bones, 9 actions)
+- `out/world/cast3d/NAME.blend` the same rigs with IK controls, for animating in Blender
+- `out/world/cast3d/NAME.cast.json` the GLB as base64 (for JSON-only hosts)
+- `out/world/cast3d/NAME_face.png` pixel face atlases (3 mouths x eyes open/shut)
+- `out/world/blender/*.png` Cycles hero frames and their `_pixel` passes
+
+Rebuild instead of unzipping (needs Blender 4.2+ or `pip install bpy`, plus the voxel rigs in
+`out/world/rig/`):
+
+```powershell
+python runtime/kesarganj3d/blender/build_cast.py out/world/rig out/world/cast3d
+node runtime/kesarganj3d/tools/export_blend.mjs out/world/blender
+python runtime/kesarganj3d/blender/kesarganj_render.py --glb out/world/blender/tapri_kabir_day.glb --shot tapri_kabir_day --out out/world/blender/tapri_kabir_day.png --pixel 3
+```
+
+Code map: `cast3d.js` (3D cast driven by the voxel brain), `foliage.js` (leaf cards),
+`atmos.js` (height fog, mist, glow), `post.js` (AgX, bloom, split tone, DOF),
+`blender/` (cast builder, Cycles renderer, shots), `tools/export_blend.mjs`,
+`tools/narrate_gemini.py`, `trailer/script.txt`.
+
+Best first task for Antigravity: the narration (it has the founder's signed-in Google
+account; this cloud session has no Gemini key). Write `out/world/trailer/narration/bNN.wav` and
+`narration.json`, then add a line to the Antigravity log below and push to this branch.
+
 ## Goal
 
 A web series shot in Kesarganj: Three.js is the live set (blocking, roam,
@@ -33,8 +68,8 @@ evening chai, never a movie-trailer announcer. The script lives in
 
 ```powershell
 $env:GEMINI_API_KEY = '<from AI Studio>'      # never commit it
-python runtime/kesarganj3d/tools/narrate_gemini.py runtime/kesarganj3d/trailer/script.txt out/world/trailer/narration.wav
-python runtime/kesarganj3d/tools/trailer16.py cut out/world/trailer --narration out/world/trailer/narration.wav
+python runtime/kesarganj3d/tools/narrate_gemini.py runtime/kesarganj3d/trailer/script.txt out/world/trailer/narration
+python runtime/kesarganj3d/tools/trailer16.py cut out/world/trailer --narration out/world/trailer/narration
 ```
 
 The Gemini CLI has no audio output, so TTS goes through the Gemini API
@@ -44,6 +79,7 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29: shared the generated cast + renders as kesarganj_out_bundle.zip (see "start here").
 - 2026-11-29: hybrid pipeline committed (`4bb6a5e`): rigged cast, leaf cards,
   pixel pass, Cycles renderer. Starting trailer cut and the Three.js vision loop.
 
