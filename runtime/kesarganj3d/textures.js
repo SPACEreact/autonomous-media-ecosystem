@@ -156,18 +156,35 @@ export function shutter(seed = 7) {
 
 // Lavender-to-peach dusk / blue-to-cream day sky with pixel clouds, for a sky dome.
 export function sky(top, mid, bottom, seed = 8) {
+  // painted sky dome: smooth three-stop gradient, a warm glow band at the horizon and soft
+  // layered cumulus (many overlapping radial puffs, lit from below), linear filtered
   const R = rng(seed);
-  return canvas(128, 256, (g, w, h) => {
+  const t = canvas(1024, 512, (g, w, h) => {
+    g.imageSmoothingEnabled = true;
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, top); gr.addColorStop(0.55, mid); gr.addColorStop(1, bottom);
+    gr.addColorStop(0, top); gr.addColorStop(0.5, mid); gr.addColorStop(0.92, bottom); gr.addColorStop(1, bottom);
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let c = 0; c < 22; c++) {
-      const cx = R() * w, cy = 60 + R() * 90, cw = 10 + R() * 30;
-      g.fillStyle = 'rgba(255,226,196,0.8)';
-      for (let i = 0; i < cw; i++) g.fillRect((cx + i) % w | 0, cy + Math.round(Math.sin(i * 0.5) * 2) | 0, 1, 2 + (i % 5 === 0));
-      g.fillStyle = 'rgba(255,214,190,0.35)'; g.fillRect(cx | 0, cy + 2 | 0, cw | 0, 1);
+    const band = g.createLinearGradient(0, h * 0.62, 0, h);
+    band.addColorStop(0, 'rgba(255,214,160,0)'); band.addColorStop(1, 'rgba(255,214,160,0.35)');
+    g.fillStyle = band; g.fillRect(0, h * 0.62, w, h * 0.38);
+    for (let c = 0; c < 26; c++) {
+      const cx = R() * w, cy = h * (0.3 + R() * 0.32), cw = 40 + R() * 120, ch = cw * (0.22 + R() * 0.12);
+      for (let i = 0; i < 18; i++) {
+        const px = cx + (R() - 0.5) * cw, py = cy + (R() - 0.6) * ch, r = ch * (0.35 + R() * 0.6);
+        for (const dx of [0, -w, w]) {
+          const rg = g.createRadialGradient(px + dx, py, 0, px + dx, py, r);
+          rg.addColorStop(0, 'rgba(255,246,236,0.42)'); rg.addColorStop(0.6, 'rgba(255,236,218,0.16)'); rg.addColorStop(1, 'rgba(255,230,210,0)');
+          g.fillStyle = rg; g.fillRect(px + dx - r, py - r, r * 2, r * 2);
+        }
+      }
+      // warm underside
+      const ug = g.createLinearGradient(0, cy, 0, cy + ch * 0.6);
+      ug.addColorStop(0, 'rgba(255,200,150,0)'); ug.addColorStop(1, 'rgba(255,190,140,0.12)');
+      g.fillStyle = ug; g.fillRect(cx - cw / 2, cy, cw, ch * 0.6);
     }
   });
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  return t;
 }
 
 const cache = new Map();

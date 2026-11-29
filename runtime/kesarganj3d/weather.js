@@ -219,7 +219,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       // rain, splashes, wet ground, puddles
       rain.material.uniforms.time.value = t; rain.material.uniforms.amount.value = cur.rain;
       rain.material.uniforms.wind.value = cur.wind; rain.material.uniforms.center.value.copy(camera.position);
-      rain.material.uniforms.col.value.set(night > 0.5 ? '#6f7f99' : '#c9d6e2');
+      rain.material.uniforms.col.value.set(night > 0.5 ? '#b4c2d6' : '#d8e2ec');   // streaks catch the lamps at night
       rain.visible = cur.rain > 0.01;
       splash.material.uniforms.time.value = t; splash.material.uniforms.amount.value = cur.rain;
       splash.material.uniforms.center.value.set(camera.position.x, groundY, camera.position.z);

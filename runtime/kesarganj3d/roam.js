@@ -14,7 +14,7 @@ import { collectColliders, mergeStatic, dedupeMaterials } from './optimize.js';
 import { makeWeather, ORDER } from './weather.js';
 import { makeWater } from './water.js';
 import { makeAmbience } from './audio.js';
-import { patchDetail } from './detail.js';
+import { patchDetail, detailUniforms } from './detail.js';
 import { attachFace } from './face.js';
 import { makeSoundscape } from './soundscape.js';
 import { makeHorizon, widenSky } from './horizon.js';
@@ -188,7 +188,8 @@ console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
 // starting grade from the Antigravity look review (rounds 1-3 against the Cycles frames)
-const LOOK = { sun: 1.25, hemi: 0.72, bounce: 0.55, sat: 0.78, bloom: 0.55, grade: new THREE.Vector3(0.96, 1.0, 1.08) };
+const LOOK = { sun: 1.25, hemi: 0.72, bounce: 0.55, sat: 0.78, bloom: 0.55, grade: new THREE.Vector3(0.96, 1.0, 1.08),
+  fog: 1, expo: null, nightExpo: 1, gloss: 1 };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
@@ -446,7 +447,10 @@ function frame() {
   // look grade on top of weather (tuned against the Cycles renders; window.roam.look to adjust live)
   { const L = LOOK, u = post.uniforms;
     sun.intensity *= L.sun; hemi.intensity *= L.hemi; bounce.intensity *= L.bounce;
-    u.sat.value *= L.sat; u.bloom.value *= L.bloom; u.grade.value.multiply(L.grade); }
+    u.sat.value *= L.sat; u.bloom.value *= L.bloom; u.grade.value.multiply(L.grade);
+    if (scene.fog) { scene.fog.near *= L.fog; scene.fog.far *= L.fog; }
+    if (u.tone.value > 0.5) u.expo.value = (L.expo ?? P0().expo ?? 1.6) * (1 + (L.nightExpo - 1) * night);
+    detailUniforms.kgGloss.value = L.gloss; }
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
   amb.update(t, { rain: weather.state.rain, wind: weather.state.wind, night, hours, indoor });

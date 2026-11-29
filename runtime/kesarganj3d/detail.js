@@ -16,7 +16,7 @@ const NOISE = `
     return mix(mix(mix(kgH(i),kgH(i+vec3(1,0,0)),f.x),mix(kgH(i+vec3(0,1,0)),kgH(i+vec3(1,1,0)),f.x),f.y),
                mix(mix(kgH(i+vec3(0,0,1)),kgH(i+vec3(1,0,1)),f.x),mix(kgH(i+vec3(0,1,1)),kgH(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
-export const detailUniforms = { kgAmt: { value: 1 }, kgWet: { value: 0 }, kgSky: { value: new THREE.Color('#9aa6b4') } };
+export const detailUniforms = { kgAmt: { value: 1 }, kgWet: { value: 0 }, kgSky: { value: new THREE.Color('#9aa6b4') }, kgGloss: { value: 1 } };
 
 export function patchDetail(root, skip = () => false) {
   const seen = new Set();
@@ -37,7 +37,7 @@ export function patchDetail(root, skip = () => false) {
             #endif
             kgW = (modelMatrix * kgP).xyz; kgNrm = normalize(mat3(modelMatrix) * objectNormal);`);
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', `#include <common>\nvarying vec3 kgW; varying vec3 kgNrm; uniform float kgAmt, kgWet; uniform vec3 kgSky;${NOISE}`)
+          .replace('#include <common>', `#include <common>\nvarying vec3 kgW; varying vec3 kgNrm; uniform float kgAmt, kgWet, kgGloss; uniform vec3 kgSky;${NOISE}`)
           .replace('#include <map_fragment>', `#include <map_fragment>
             {
               float big = kgN(kgW * 0.18) * 0.65 + kgN(kgW * 0.55 + 7.3) * 0.35;      // metre-scale drift
@@ -64,7 +64,7 @@ export function patchDetail(root, skip = () => false) {
               vec3 V = normalize(vViewPosition);
               vec3 Nv = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
               float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(Nv, V), 0.0, 1.0), 5.0);
-              outgoingLight = mix(outgoingLight, outgoingLight * 0.6 + kgSky * 0.55, fr * w);
+              outgoingLight = mix(outgoingLight, outgoingLight * 0.6 + kgSky * 0.55 * kgGloss, min(1.0, fr * w * kgGloss));
               vec3 glint = vec3(0.0);
               float sh = mix(60.0, 900.0, pud);                   // standing water mirrors, slick stone smears
               #if NUM_POINT_LIGHTS > 0
@@ -77,7 +77,7 @@ export function patchDetail(root, skip = () => false) {
               #if NUM_DIR_LIGHTS > 0
               { vec3 H = normalize(directionalLights[0].direction + V); glint += directionalLights[0].color * pow(max(dot(Nv, H), 0.0), sh) * (sh * 0.004); }
               #endif
-              outgoingLight += glint * w;
+              outgoingLight += glint * w * kgGloss;
             }
             #include <opaque_fragment>`);
       };

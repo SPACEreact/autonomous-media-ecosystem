@@ -374,7 +374,7 @@ export function setTimeOfDay(scene, sun, hemi, hours) {
   const dusk0 = hours >= 16.5 || hours < 7;
   if (skyDome) {                                                    // two cached skies: re-timing never repaints a canvas
     const k = dusk0 ? 'dusk' : 'day';
-    skyMaps[k] ??= dusk0 ? TX.sky('#6f6aa8', '#e9a6a0', '#ffd6a0') : TX.sky('#7fb4e6', '#cfe4f0', '#f6e6c8');
+    skyMaps[k] ??= dusk0 ? TX.sky('#4a6fae', '#b4b9c8', '#ffc98e') : TX.sky('#4f8fd8', '#b8d6ee', '#f1e4c8');   // golden hour keeps a blue zenith
     if (skyDome.material.map !== skyMaps[k]) { skyDome.material.map = skyMaps[k]; skyDome.material.needsUpdate = true; }
   }
   scene.background = sky; scene.fog = new THREE.Fog(dusk0 ? '#e7b9a4' : '#dfe6e6', 60, 260);

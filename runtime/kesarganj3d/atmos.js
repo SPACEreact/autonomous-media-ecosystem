@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 
 // metres: haze sits below FOG_BASE at full strength and halves every FOG_FALL*0.69 m above it
-const FOG = { base: 1.5, fall: 22.0, top: 0.62, mist: 0.34, mistD: 140.0 };
+const FOG = { base: 1.5, fall: 22.0, top: 0.62, mist: 0.16, mistD: 240.0 };   // thin: distance stays readable
 const f = (v) => v.toFixed(3);
 
 THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG
