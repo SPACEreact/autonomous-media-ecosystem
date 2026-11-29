@@ -29,6 +29,7 @@ from PIL import Image
 from scipy.spatial import cKDTree
 
 MH, RIG, OUT = (Path(a) for a in sys.argv[1:4])
+REFS = Path(sys.argv[sys.argv.index('--refs') + 1]) if '--refs' in sys.argv else None
 EYE_UV_RAW = '--eye-raw' in sys.argv
 ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
 OUT.mkdir(parents=True, exist_ok=True)
@@ -36,16 +37,24 @@ OUT.mkdir(parents=True, exist_ok=True)
 # what they wear: sleeves short | elbow | long, skirt = a hem below the hips (kurta), colours come from the carve
 OUTFIT = {
     'kabir':  dict(sleeves='elbow', skirt=True),
-    'rhea':   dict(sleeves='short', skirt=False),
+    'rhea':   dict(sleeves='elbow', skirt=True, hem=0.25),      # open overshirt to mid-thigh
     'vikram': dict(sleeves='short', skirt=False),
     'aarav':  dict(sleeves='long', skirt=True),
 }
+# front-view face landmarks in the founder's sheets (pixels): eye line, right/left eye centres
+# (image left = the character's right), mouth line. Marked by hand on a pixel grid.
+FACE_LM = {
+    'kabir':  dict(eye_y=79, eye_r=284, eye_l=322, mouth_y=115),
+    'rhea':   dict(eye_y=88, eye_r=283, eye_l=320, mouth_y=124),
+    'vikram': dict(eye_y=91, eye_r=283, eye_l=321, mouth_y=122),
+    'aarav':  dict(eye_y=83, eye_r=269, eye_l=306, mouth_y=115),
+}
 # who they are: MakeHuman macro values (age in years) and ethnicity mix
 CAST = {
-    'kabir':  dict(hair='short', facial='moustache', gender=1.0, age=46, muscle=0.45, weight=0.70, race=dict(caucasian=0.50, african=0.38, asian=0.12)),
-    'rhea':   dict(hair='long', facial=None, gender=0.0, age=25, muscle=0.48, weight=0.44, race=dict(caucasian=0.58, african=0.27, asian=0.15)),
-    'vikram': dict(hair='short', facial='stubble', gender=1.0, age=33, muscle=0.62, weight=0.52, race=dict(caucasian=0.55, african=0.33, asian=0.12)),
-    'aarav':  dict(hair='short', facial=None, gender=1.0, age=23, muscle=0.46, weight=0.40, race=dict(caucasian=0.52, african=0.34, asian=0.14)),
+    'kabir':  dict(hair='short', facial='moustache', gender=1.0, age=58, muscle=0.42, weight=0.72, race=dict(caucasian=0.50, african=0.38, asian=0.12)),
+    'rhea':   dict(hair='long', facial=None, gender=0.0, age=23, muscle=0.48, weight=0.44, race=dict(caucasian=0.58, african=0.27, asian=0.15)),
+    'vikram': dict(hair='short', facial='stubble', gender=1.0, age=35, muscle=0.62, weight=0.52, race=dict(caucasian=0.55, african=0.33, asian=0.12)),
+    'aarav':  dict(hair='long', facial=None, gender=1.0, age=30, muscle=0.47, weight=0.42, race=dict(caucasian=0.52, african=0.34, asian=0.14)),
 }
 EXPR = ['eye-left-closure', 'eye-right-closure', 'eye-left-slit', 'eye-right-slit', 'eyebrows-left-up', 'eyebrows-right-up',
         'eyebrows-left-down', 'eyebrows-right-down', 'eyebrows-left-inner-up', 'eyebrows-right-inner-up', 'mouth-open',
@@ -162,7 +171,7 @@ def rot_between(a, b):
     return np.eye(3) + k + k @ k * (1 / (1 + cth))
 
 
-def repose(V, H, deltas):
+def repose(V, H, deltas, Wm=None):
     """Linear blend skinning: deltas {bone: R} rotate each bone (and its children) about its head."""
     M = [None] * NB
     for i in sorted(range(NB), key=lambda i: DEPTH[i]):
@@ -174,7 +183,7 @@ def repose(V, H, deltas):
         M[i] = P @ L
     Ms = np.stack(M)                                   # NB x 4 x 4
     Vh = np.c_[V, np.ones(len(V))]
-    out = np.einsum('vb,bij,vj->vi', W, Ms, Vh)[:, :3]
+    out = np.einsum('vb,bij,vj->vi', W if Wm is None else Wm, Ms, Vh)[:, :3]
     Hn = np.array([(M[PARENT[i]] if PARENT[i] >= 0 else np.eye(4)) @ np.r_[H[i], 1] for i in range(NB)])[:, :3]
     return out, Hn, Ms
 
@@ -370,7 +379,7 @@ def build(name):
         cloth.append(kt)
     if o['skirt'] and 'helper-skirt' in parts:
         t = tris(parts['helper-skirt'])
-        knee = (H[BI['lowerleg01.L'], 1] + H[BI['lowerleg01.R'], 1]) / 2 + 0.06
+        knee = (H[BI['lowerleg01.L'], 1] + H[BI['lowerleg01.R'], 1]) / 2 + 0.06 + o.get('hem', 0)
         t = t[(V[t, 1] > knee).all(1)]                 # kurta hem just above the knee, the pajama shows below
         col[np.unique(t)] = top_col
         cloth.append(t)
@@ -408,6 +417,46 @@ def build(name):
         cloth.append(np.vectorize(remap.get)(st))
     else:
         Wc = W
+
+    face_tris = np.vstack([layers['body']] + face_extra)
+    # 6b. the founder's reference sheet (front / left side / back), projected onto every visible vertex
+    ref = REFS / f'{name}_ref.png' if REFS else None
+    if ref and ref.exists():
+        n_body = NV
+        allV = np.vstack([V, Vc[NV:]]) if len(Vc) > NV else V.copy()
+        allW = np.vstack([W, Wc[NV:]]) if len(Vc) > NV else W
+        allV[:NV] = np.where(np.isin(np.arange(NV), np.unique(np.vstack(cloth)) if cloth else [])[:, None], Vc[:NV], V)
+        # pose the arms out to the sheet's A-pose (~28 degrees from the body, straight)
+        dA = {}
+        for S, sx in (('L', 1), ('R', -1)):
+            tgt = np.array([sx * math.sin(math.radians(28)), -math.cos(math.radians(28)), 0.0])
+            dA[f'upperarm01.{S}'] = rot_between(H[BI[f'lowerarm01.{S}']] - H[BI[f'upperarm01.{S}']], tgt)
+            Vt, Ht, _ = repose(allV, H, dA, allW)
+            dA[f'lowerarm01.{S}'] = rot_between(Ht[BI[f'wrist.{S}']] - Ht[BI[f'lowerarm01.{S}']], tgt)
+        PV, _, _ = repose(allV, H, dA, allW)
+        all_tris = np.vstack([face_tris] + cloth)
+        PN = vertex_normals(PV, all_tris)
+        skipv = np.unique(np.vstack(face_extra)) if face_extra else np.array([], dtype=int)
+        hb = np.array(['head' in b or 'neck' in b or any(k in b for k in ('jaw', 'eye', 'oris', 'levator', 'risorius', 'orbicularis', 'oculi', 'temporalis', 'special', 'tongue')) for b in np.array(BONES)[np.argmax(allW, 1)]])
+        eLp, eRp = H[BI['eye.L']], H[BI['eye.R']]          # the arm pose leaves the head where it is
+        lipv = PV[:NV][lips] if lips.any() else None
+        face = dict(eyeL=eLp, eyeR=eRp, mouth_y=float(np.median(lipv[:, 1])) if lipv is not None else None,
+                    front=PV[:NV][:, 2] > (eLp[2] + eRp[2]) / 2 - 0.03, lm=FACE_LM.get(name))
+        newc, has = project_sheet(ref, PV, PN, col[:len(PV)], skip=skipv, headm=hb, face=face)
+        # fill what no view saw (lids, under the chin, crown) from projected neighbours across the mesh
+        ed = np.vstack([all_tris[:, [0, 1]], all_tris[:, [1, 2]], all_tris[:, [2, 0]]])
+        known = has.copy(); known[skipv] = True
+        fc_ = newc.copy()
+        for _ in range(60):
+            acc = np.zeros_like(fc_); cnt = np.zeros(len(fc_))
+            kk = known[ed[:, 1]]; np.add.at(acc, ed[kk, 0], fc_[ed[kk, 1]]); np.add.at(cnt, ed[kk, 0], 1)
+            kk = known[ed[:, 0]]; np.add.at(acc, ed[kk, 1], fc_[ed[kk, 0]]); np.add.at(cnt, ed[kk, 1], 1)
+            fill = ~known & (cnt > 0)
+            fc_[fill] = acc[fill] / cnt[fill, None]; known |= fill
+            if known.all():
+                break
+        col[:len(PV)] = fc_
+        print(f'  projected {ref.name}', flush=True)
 
     # 7. high-poly eyes with their texture
     EV, eidx, ew = fit_proxy(V, MH / 'high-poly.mhclo')
@@ -463,7 +512,6 @@ def build(name):
     mats = [{'name': f'{name}_skin', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0, 'roughnessFactor': 0.6}},
             {'name': f'{name}_cloth', 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0, 'roughnessFactor': 0.85}},
             {'name': f'{name}_eyes', 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 0.25}}]
-    face_tris = np.vstack([layers['body']] + face_extra)
     meshes = [{'name': f'{name}_body', 'primitives': [prim(V, face_tris, colors=col, morph=E, material=0)], 'extras': {'targetNames': EXPR}}]
     if cloth:
         meshes.append({'name': f'{name}_cloth', 'primitives': [prim(Vc, np.vstack(cloth), colors=col, weights=Wc, material=1)]})
@@ -494,6 +542,115 @@ def build(name):
     (OUT / f'{name}.cast.json').write_text(json.dumps({'name': name, 'glb_base64': base64.b64encode(data).decode()}))
     nt = len(face_tris) + sum(len(t) for t in cloth) + len(e_tris)
     print(f'{name}: {nt} tris, {NB} bones, {len(EXPR)} expressions, {len(data) / 1e6:.2f} MB', flush=True)
+
+
+def project_sheet(path, PV, PN, col, skip=(), headm=None, face=None):
+    """Colour vertices from a three-view sheet (front | left profile | back) on a flat background.
+    Each view is registered by its silhouette (height from head to sole, centre from the torso band),
+    visibility comes from a per-view vertex depth buffer, and views blend by how squarely they face the
+    surface. The right side, never shown, borrows the left profile mirrored."""
+    from scipy.ndimage import map_coordinates, binary_erosion
+    img = np.asarray(Image.open(path).convert('RGB')).astype(np.float64) / 255
+    bg = np.median(np.r_[img[:20].reshape(-1, 3), img[-20:].reshape(-1, 3)], 0)
+    mask = np.linalg.norm(img - bg, axis=2) > 0.11
+    mask = binary_erosion(mask, iterations=2)
+    cols = mask.sum(0) > 4
+    runs, st = [], None
+    for x, cflag in enumerate(np.r_[cols, False]):
+        if cflag and st is None: st = x
+        if not cflag and st is not None:
+            if runs and st - runs[-1][1] < 25: runs[-1] = (runs[-1][0], x)
+            elif x - st > 40: runs.append((st, x))
+            st = None
+    if len(runs) < 3:
+        print('  sheet: expected 3 views, found', len(runs)); return col, np.zeros(len(col), bool)
+    views = []
+    for (x0, x1) in runs[:3]:
+        rows = np.nonzero(mask[:, x0:x1].sum(1) > 2)[0]
+        views.append((x0, x1, rows.min(), rows.max()))
+    top, bot = PV[:, 1].max(), 0.0
+    band = (PV[:, 1] > top * 0.45) & (PV[:, 1] < top * 0.6)
+    out_c = np.zeros((len(PV), 3)); out_w = np.zeros(len(PV))
+    for k, (x0, x1, y0, y1) in enumerate(views):
+        sc = (y1 - y0) / (top - bot)
+        r0, r1 = int(y1 - top * 0.6 * sc), int(y1 - top * 0.45 * sc)
+        xs = np.nonzero(mask[r0:r1, x0:x1].any(0))[0] + x0
+        icx = (xs.min() + xs.max()) / 2
+        for mirror in ((False, True) if k == 1 else (False,)):
+            if k == 0:   u, depth, d = PV[:, 0], PV[:, 2], np.array([0, 0, 1.0])          # front: +x to image right
+            elif k == 2: u, depth, d = -PV[:, 0], -PV[:, 2], np.array([0, 0, -1.0])       # back: mirrored
+            else:
+                sx = -1 if mirror else 1
+                u, depth, d = -PV[:, 2], sx * PV[:, 0], np.array([sx * 1.0, 0, 0])        # left profile faces image left
+            mc = (u[band].min() + u[band].max()) / 2
+            px = icx + (u - mc) * sc
+            py = y1 - PV[:, 1] * sc
+            if headm is not None and headm.any():
+                # the head on its own: image top-of-hair and neck (narrowest row) to the model's own
+                H_ = y1 - y0
+                rr = np.arange(int(y0 + 0.07 * H_), int(y0 + 0.22 * H_))
+                wid = np.array([np.ptp(np.nonzero(mask[r, x0:x1])[0]) if mask[r, x0:x1].any() else 1e9 for r in rr])
+                neck_img = rr[np.argmin(wid)]
+                ys = np.linspace(top - 0.22 * top, top - 0.07 * top, 60)
+                mw = []
+                for yv in ys:
+                    sl = np.abs(PV[:, 1] - yv) < 0.006
+                    mw.append(np.ptp(u[sl]) if sl.sum() > 3 else 1e9)
+                neck_m = ys[int(np.argmin(mw))]
+                hs = (neck_img - y0) / (top - neck_m)
+                hrows = np.arange(int(y0), int(neck_img))
+                hx = np.nonzero(mask[hrows, x0:x1].any(0))[0] + x0
+                hsel = headm & (PV[:, 1] > neck_m)
+                hcx_m = (u[hsel].min() + u[hsel].max()) / 2 if hsel.any() else mc
+                head_cx = (hx.min() + hx.max()) / 2
+                blend = np.clip((PV[:, 1] - neck_m) / 0.03, 0, 1) * headm
+                hpx = head_cx + (u - hcx_m) * hs; hpy = y0 + (top - PV[:, 1]) * hs
+                if k == 0 and face is not None and face['mouth_y'] is not None:
+                    # front face from its own landmarks: the eye line (strongest contrast row), eye centres
+                    # (darkest irises either side) and the mouth line (darkest band below the nose)
+                    g = img[..., :].mean(2)
+                    hx0, hx1 = int(hx.min()), int(hx.max()); hh = neck_img - y0
+                    def rowscore(r0, r1, fn):
+                        rows = np.arange(int(r0), int(r1))
+                        return rows, np.array([fn(g[r, hx0 + (hx1 - hx0) // 6: hx1 - (hx1 - hx0) // 6]) for r in rows])
+                    rows, sc_ = rowscore(y0 + 0.38 * hh, y0 + 0.62 * hh, lambda x: np.std(x))
+                    eye_r = rows[int(np.argmax(np.convolve(sc_, np.ones(3) / 3, 'same')))]
+                    rows, sc_ = rowscore(eye_r + 0.18 * hh, y0 + 0.92 * hh, lambda x: x[len(x) // 3: 2 * len(x) // 3].mean())
+                    mouth_r = rows[int(np.argmin(np.convolve(sc_, np.ones(3) / 3, 'same')))]
+                    band_ = g[int(eye_r) - 1:int(eye_r) + 2, hx0:hx1].mean(0)
+                    mid = (hx1 - hx0) // 2
+                    sm = np.convolve(band_, np.ones(3) / 3, 'same')
+                    exl = hx0 + mid + 2 + int(np.argmin(sm[mid + 2:]))           # image right = character's left eye
+                    exr = hx0 + int(np.argmin(sm[:mid - 2]))
+                    if face.get('lm'):                                           # hand-marked landmarks win
+                        eye_r, exr, exl, mouth_r = face['lm']['eye_y'], face['lm']['eye_r'], face['lm']['eye_l'], face['lm']['mouth_y']
+                    eL, eR = face['eyeL'], face['eyeR']
+                    ey_m = (eL[1] + eR[1]) / 2; ay = (mouth_r - eye_r) / (face['mouth_y'] - ey_m)
+                    sx_ = (exl - exr) / max(1e-6, (eL[0] - eR[0]))
+                    fpx = (exl + exr) / 2 + (PV[:, 0] - (eL[0] + eR[0]) / 2) * sx_
+                    fpy = eye_r + (PV[:, 1] - ey_m) * ay
+                    fb = face['front'] if len(face['front']) == len(PV) else np.r_[face['front'], np.zeros(len(PV) - len(face['front']), bool)]
+                    near = np.clip(1 - (np.abs(PV[:, 1] - (ey_m + face['mouth_y']) / 2) - 0.045) / 0.03, 0, 1) * fb
+                    hpx = hpx * (1 - near) + fpx * near; hpy = hpy * (1 - near) + fpy * near
+                    print(f'    face landmarks: eyes y{eye_r} x{exr},{exl} mouth y{mouth_r}', flush=True)
+                px = px * (1 - blend) + hpx * blend
+                py = py * (1 - blend) + hpy * blend
+            # visibility: per-pixel nearest depth from all vertices (2 px cells)
+            cx, cy = np.clip((px / 2).astype(int), 0, img.shape[1] // 2), np.clip((py / 2).astype(int), 0, img.shape[0] // 2)
+            buf = np.full((img.shape[0] // 2 + 1, img.shape[1] // 2 + 1), -1e9)
+            np.maximum.at(buf, (cy, cx), depth)
+            vis = depth >= buf[cy, cx] - 0.012
+            ok = vis & (px > x0) & (px < x1) & (py > y0) & (py < y1)
+            ok &= map_coordinates(mask.astype(float), [py, px], order=0) > 0.5
+            w = np.clip(PN @ d, 0, 1) ** 1.5 * ok * (0.45 if mirror else 1.0)
+            c = np.stack([map_coordinates(img[..., ch], [py, px], order=1) for ch in range(3)], 1)
+            out_c += c * w[:, None]; out_w += w
+    has = out_w > 0.05
+    if len(skip):
+        has[np.asarray(skip)] = False
+    col = col.copy(); col[has] = out_c[has] / out_w[has, None]
+    print(f'  sheet views {[(int(a), int(b)) for a, b, _, _ in views]}, coloured {has.mean() * 100:.0f}% of vertices', flush=True)
+    return col, has
 
 
 def eye_texture(iris):
