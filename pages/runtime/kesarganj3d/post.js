@@ -65,7 +65,7 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     // snap to the Kesarganj palette (from the painted sets) with ordered dither
     if(palMix>0.){ vec3 cd=c+bayer(px)*dith; float best=1e9; vec3 pc=c;      // 48 palette reads: only when the palette is on
       for(int i=0;i<48;i++){ vec3 q=texture2D(tPal,vec2((float(i)+.5)/48.,.5)).rgb; vec3 e=(cd-q)*vec3(.9,1.2,.8); float k=dot(e,e); if(k<best){best=k;pc=q;} }
-      c=mix(c,pc,palMix); }
+      c=mix(c,pc,palMix*texture2D(tDiffuse,(px+.5)/res).a); }   // alpha 0 = scanned cast: keep its photo texture off the palette
     // bloom: soft glow from bright pixels (lamps, diyas, sunlit sky), kept off the palette
     if(bloom>0.&&tone<0.5){ vec3 gl=vec3(0.); for(int i=0;i<12;i++){ float an=float(i)*0.5236; float rr=(i<6?3.:7.)*rs; vec3 q=src(px+floor(vec2(cos(an),sin(an))*rr+.5)); gl+=max(q-0.78,0.)*(i<6?1.:0.6); }
       c+=gl/12.*bloom*2.2*vec3(1.,.86,.66); }

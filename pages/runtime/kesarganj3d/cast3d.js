@@ -58,7 +58,9 @@ export class Cast3DPuppet extends VoxelPuppet {
       o.frustumCulled = true;
       if (this.mh) {                                     // vertex-coloured skin and cloth, textured eyes
         const src = o.material;
-        if (src.map) { src.map.colorSpace = THREE.SRGBColorSpace; o.material = new THREE.MeshToonMaterial({ map: src.map, gradientMap: ramp }); }
+        if (src.map) { src.map.colorSpace = THREE.SRGBColorSpace; src.map.generateMipmaps = false; src.map.minFilter = THREE.LinearFilter; src.map.needsUpdate = true;   // scan atlases: mips bleed the white gaps between UV islands o.receiveShadow = false; o.material = new THREE.MeshLambertMaterial({ map: src.map });
+          o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, '  gl_FragColor.a = 0.0;\n}'); };   // marks cast pixels for post.js: no palette snap
+        }   // scanned textures: smooth light, no self-shadow acne
         else o.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, color: '#ffffff' });
         if (o.morphTargetDictionary && 'mouth-open' in o.morphTargetDictionary) { this.morph = o; this.skinMat = o.material; }
         if (o.isSkinnedMesh) this.skinned.push(o);
