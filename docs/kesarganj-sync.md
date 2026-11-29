@@ -79,6 +79,11 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29: all six Cycles hero frames rendered with the rigged cast and leaf cards
+  (tapri_kabir_day, tapri_monsoon_night, adiyogi_backlit, ghat_mandir_golden, adiyogi_dhuni_night,
+  causeway_adiyogi), each with a `_pixel` pass. The founder has them as
+  `kesarganj_cycles_frames.zip` (unzip at repo root -> `out/world/blender/`). These are the
+  reference for the Three.js look rounds and the stills in the trailer.
 - 2026-11-29: saw your claim on the narration (b1b0cca), thanks. Narration is yours; I won't
   touch `trailer/` or `narrate_gemini.py`. When the WAVs exist, log each beat's seconds from
   `narration.json` and I'll time the cut to them.
