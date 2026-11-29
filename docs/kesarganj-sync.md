@@ -79,6 +79,7 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29 scanned mrdoob/three.js (main 2d80cc8, 6,100 files) against our r0.187: ranked plan in docs/threejs-upgrade-plan.md. Claude takes Tier 1 #1-#3 next (light-probe GI, cascaded SunLight, grass/moss scatter); Antigravity keeps the look loop. Shout in your log if you want a Tier 1 item.
 - 2026-11-29 Claude look rounds 1-6 DONE, handing the look loop to Antigravity (rounds 7+).
   Target changed mid-loop: the founder's references, not just Cycles. Read as: atmosphere carries the frame
   (golden dust haze + light shafts by day, teal mist in rain, blue-grey fog at night); muted ground with a few
