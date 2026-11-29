@@ -17,6 +17,8 @@ export const POSES3D = {
   story:   { upper_arm_r: [-0.45, 0, -0.75], upper_arm_l: [-0.45, 0, 0.75], forearm_r: [-0.55, 0, -0.15], forearm_l: [-0.55, 0, 0.15], head: [-0.06, 0, -0.05], torso: [-0.03, 0, 0] },
   wave:    { upper_arm_l: [-0.1, 0, 2.5], forearm_l: [0, 0, 0.35], upper_arm_r: [0.02, 0, -0.06], forearm_r: [-0.12, 0, 0], head: [0, 0, 0.06] },
   sip:     { upper_arm_r: [-0.45, 0, -0.12], forearm_r: [-2.15, 0.35, 0], upper_arm_l: [0.02, 0, 0.06], forearm_l: [-0.12, 0, 0], head: [-0.08, 0, 0] },
+  // both forearms resting on a balcony rail, leaning in to take in the view
+  lean:    { upper_arm_r: [-1.05, 0, -0.18], upper_arm_l: [-1.05, 0, 0.18], forearm_r: [-0.55, 0, 0.35], forearm_l: [-0.55, 0, -0.35], torso: [0.22, 0, 0], head: [-0.12, 0.15, 0] },
   think:   { upper_arm_r: [-0.3, 0, -0.1], forearm_r: [-2.0, 0.6, 0], upper_arm_l: [-0.2, 0, 0.25], forearm_l: [-1.3, -0.6, 0], head: [0.08, 0, -0.08] },
 };
 const JOINTS = ['torso', 'head', 'upper_arm_r', 'upper_arm_l', 'forearm_r', 'forearm_l', 'leg_r', 'leg_l'];

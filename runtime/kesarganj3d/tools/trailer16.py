@@ -32,17 +32,17 @@ LOGGED = {'b01': 7.536, 'b02': 2.132, 'b03': 6.257, 'b04': 6.106, 'b05': 3.375, 
 
 # beat -> [(source, weight)]: 'clip:NAME' (Three.js shot)
 EDIT = {
-    'b01': [('clip:t01_dawn_river', 1), ('clip:t02_rooftops_wide', 1)],
+    'b01': [('clip:t01_dawn_river', 1, [('critters/bird', 'over', 1.0, 'top')]), ('clip:t02_rooftops_wide', 1)],
     'b02': [('clip:t04_chowk_low', 1)],
     'b03': [('clip:t05_rhea_rack', 1)],
-    'b04': [('clip:t03_pov_lane', 1)],
+    'b04': [('clip:t03_pov_lane', 1, [('weather/falling-leaves', 'over', 0.9, 'full')])],
     'b05': [('clip:t08_kettle_rack', 1)],
     'b06': [('clip:t11_vikram_sunset', 1)],
-    'b07': [('clip:t09_aarav', 1)],
+    'b07': [('clip:t09_aarav', 1, [('weather/god-rays', 'screen', 0.55, 'full')])],
     'b08': [('clip:t06_platform_low', 1), ('clip:t07_kabir_walk', 1)],
-    'b09': [('clip:t12_ghat_diyas', 1)],
-    'b10': [('clip:t02_rooftops_wide', 1)],
-    'b11': [('clip:t13_finale', 1)],
+    'b09': [('clip:t12_ghat_diyas', 1, [('weather/fog', 'screen', 0.5, 'full'), ('critters/ghost', 'over', 0.9, 'right'), ('critters/wisp', 'over', 1.0, 'left')])],
+    'b10': [('clip:t02_rooftops_wide', 1, [('weather/fireflies', 'screen', 0.8, 'full')])],
+    'b11': [('clip:t13_finale', 1, [('weather/shooting-stars', 'screen', 0.9, 'full'), ('weather/fireflies', 'screen', 0.6, 'full')])],
 }
 TITLE_BEATS = ('b02', 'b11')
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
@@ -75,7 +75,7 @@ def cmd_shots(out):
     need = {}
     for b, _, span in plan:
         tot = sum(w for _, w in EDIT[b])
-        for src, w in EDIT[b]:
+        for src, w, *_ in EDIT[b]:
             if src.startswith('clip:'):
                 need[src[5:]] = span * w / tot + X + 0.3
     for name, secs in need.items():
@@ -124,8 +124,8 @@ def cmd_cut(out, narration=None, beats_json=None):
     seg = d / 'segments'; seg.mkdir(parents=True, exist_ok=True)
     pieces = []
     for b, start, span in plan:
-        tot = sum(w for _, w in EDIT[b])
-        for j, (src, w) in enumerate(EDIT[b]):
+        tot = sum(e[1] for e in EDIT[b])
+        for j, (src, w, *fxl) in enumerate(EDIT[b]):
             secs = span * w / tot + X
             kind, name = src.split(':')
             p = seg / f'{b}_{j}_{name}.mp4'
@@ -140,7 +140,21 @@ def cmd_cut(out, narration=None, beats_json=None):
                 fade = f"alpha='if(lt(t,{ts}),0,if(lt(t,{ts + 1.0}),(t-{ts})/1.0,1))'"
                 vf.append(f"drawtext=fontfile={FONT}:text='KESARGANJ':fontsize=132:fontcolor=#f6e7c8:"
                           f"x=(w-text_w)/2:y=h*0.40:shadowcolor=#000000A0:shadowx=0:shadowy=4:{fade}")
-            run(['ffmpeg', '-y', '-loglevel', 'error', *inp, '-vf', ','.join(vf), '-t', f'{secs:.3f}', '-an',
+            fxl = fxl[0] if fxl else []
+            fc, last = f'[0:v]{",".join(vf)}[b0]', '[b0]'
+            for fi, (fid, mode, op, pos) in enumerate(fxl):
+                fxp = d / 'fx' / f"{fid.replace('/', '_')}.mov"
+                if not fxp.exists():
+                    fxp.parent.mkdir(parents=True, exist_ok=True)
+                    run(['node', str(HERE / 'pixelfx_overlay.mjs'), fid, f'{max(secs, 3) + 1:.2f}', str(fxp)] + ([] if pos == 'full' else ['--scale', '5']))
+                inp += ['-stream_loop', '-1', '-i', str(fxp)]
+                xy = {'full': '0:0', 'top': '(W-w)/2:H*0.02', 'right': 'W*0.62:H*0.38', 'left': 'W*0.12:H*0.42'}[pos]
+                if mode == 'screen':
+                    fc += f';[{fi + 1}:v]scale={W}:{H},format=gbrp[f{fi}];{last}format=gbrp[g{fi}];[g{fi}][f{fi}]blend=all_mode=screen:all_opacity={op},format=yuv420p[b{fi + 1}]'
+                else:
+                    fc += f';[{fi + 1}:v]format=argb,colorchannelmixer=aa={op}[f{fi}];{last}[f{fi}]overlay={xy}:shortest=1,format=yuv420p[b{fi + 1}]'
+                last = f'[b{fi + 1}]'
+            run(['ffmpeg', '-y', '-loglevel', 'error', *inp, '-filter_complex', fc, '-map', last, '-t', f'{secs:.3f}', '-an',
                  '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', str(p)])
             pieces.append((p, secs))
     # crossfade the pieces
@@ -151,7 +165,7 @@ def cmd_cut(out, narration=None, beats_json=None):
         off += pieces[i - 1][1] - X
         chain.append(f'{prev}[{i}:v]xfade=transition=fade:duration={X}:offset={off:.3f}[v{i}]'); prev = f'[v{i}]'
     vlen = sum(s for _, s in pieces) - X * (len(pieces) - 1)
-    chain.append(f'{prev}fade=t=in:st=0:d=1.2,fade=t=out:st={vlen - 2.2:.3f}:d=2.2,format=yuv420p[v]')
+    chain.append(f'{prev}noise=alls=7:allf=t,drawbox=x=0:y=0:w=iw:h=ih*0.12:color=black:t=fill,drawbox=x=0:y=ih*0.88:w=iw:h=ih*0.12:color=black:t=fill,fade=t=in:st=0:d=1.2,fade=t=out:st={vlen - 2.2:.3f}:d=2.2,format=yuv420p[v]')   # 2.39:1 bars, film grain
     picture = d / 'picture.mp4'
     run(['ffmpeg', '-y', '-loglevel', 'error', *inputs, '-filter_complex', ';'.join(chain), '-map', '[v]',
          '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-r', str(FPS), str(picture)])
