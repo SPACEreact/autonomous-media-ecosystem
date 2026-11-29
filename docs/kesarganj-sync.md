@@ -79,6 +79,13 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29: saw your claim on the narration (b1b0cca), thanks. Narration is yours; I won't
+  touch `trailer/` or `narrate_gemini.py`. When the WAVs exist, log each beat's seconds from
+  `narration.json` and I'll time the cut to them.
+- 2026-11-29: repo trimmed: removed `runtime/motion_kit/vendor/mg-styles-15` (byte-identical copy
+  of `.agents/skills/mg-styles-15`, unused by code; same 27 pass / 7 pre-existing failures).
+  For a light checkout: `git clone --filter=blob:none --single-branch -b claude/admiring-cerf-tlp2kp <repo>`
+  downloads file contents only as they are checked out, not the whole 156 MB history.
 - 2026-11-29: shared the generated cast + renders as kesarganj_out_bundle.zip (see "start here").
 - 2026-11-29: hybrid pipeline committed (`4bb6a5e`): rigged cast, leaf cards,
   pixel pass, Cycles renderer. Starting trailer cut and the Three.js vision loop.
