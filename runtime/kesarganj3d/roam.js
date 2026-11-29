@@ -290,11 +290,11 @@ const PLACES = [
   ['Rhea’s room', [-16.3, 9.8, -10.0], [0.15, 1]], ['Aarav’s room', [-26.6, 0.36, -25.2], [0.3, -1]],
   ['Ghat', [-5, 0.1, -38.4], [-1, -0.25]], ['Mandir', [-15.5, 0.1, -37.5], [-1, -0.4]],
   ['Platform 2', [34, 1, -23.4], [-1, 0]], ['Clock tower chowk', [-9, 0, 4], [-0.6, 1]],
+  ['Old causeway', [14, 0, -41.2], [0, -1]], ['Adiyogi grove', [14, 0, -104], [0, -1]],
   ['Kabir’s house', [-3.89,0,-14.25], [0,-1]],
   ['Vikram’s house', [6.11,0,-4.46], [0,-1]],
   ['Rhea’s house', [-12.88,0,-2.40], [0,-1]],
   ['Aarav’s family wing', [-33.84,0,-22.18], [0,-1]],
-  ['Old causeway', [14, 0, -41.2], [0, -1]], ['Adiyogi grove', [14, 0, -104], [0, -1]],
 ];
 const me = { p: new THREE.Vector3(...PLACES[0][1]), vy: 0, yaw: 0, pitch: 0, mode: 'fp', avatar: null, dist: 0, prev: new THREE.Vector3(), vel: new THREE.Vector2(), fly: false, tpDist: 3.0, zoom: 1, grounded: true };
 const faceTo = ([dx, dz]) => Math.atan2(-dx, -dz);
