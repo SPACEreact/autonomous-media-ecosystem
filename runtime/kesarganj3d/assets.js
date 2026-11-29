@@ -75,6 +75,26 @@ async function place(parent, url, [x, y, z], h, rotY = 0) {
   pivot.rotation.y = rotY; pivot.add(obj); parent.add(pivot); pivot.userData.model = url;
   return pivot;
 }
+// pot plants: the scanned plants ran to ~500k triangles each, a few pixels tall here.
+// Swap in hand-built Indian pots (tulsi, money plant) in the toon style.
+function potPlant(h, seed) {
+  const g = new THREE.Group(), R = (k) => Math.abs(Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1;
+  const terracotta = new THREE.MeshToonMaterial({ color: '#b5603c' }), band = new THREE.MeshToonMaterial({ color: '#efe2c4' });
+  const ph = h * 0.32, pr = h * 0.2;
+  const pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [pr * 0.7, 0], [pr, ph * 0.55], [pr * 0.95, ph * 0.9], [pr * 1.08, ph * 0.95], [pr * 1.05, ph], [0, ph]].map(([x, y]) => new THREE.Vector2(x, y)), 10), terracotta);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(pr * 0.99, pr * 0.93, ph * 0.08, 10), band); b.position.y = ph * 0.6;
+  g.add(pot, b);
+  const leafC = ['#4f7d3a', '#5f8a3a', '#3f6428'];
+  if (R(1) < 0.5) {                                               // tulsi: dense bushy clusters
+    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(h * (0.1 + R(i + 2) * 0.06), 0), new THREE.MeshToonMaterial({ color: leafC[i % 3] }));
+      l.position.set((R(i + 9) - 0.5) * pr * 1.6, ph + h * (0.12 + R(i + 20) * 0.5), (R(i + 30) - 0.5) * pr * 1.6); l.scale.y = 1.3; g.add(l); }
+  } else {                                                        // money plant / snake plant: strap leaves
+    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(h * 0.045, h * (0.45 + R(i + 3) * 0.35), 4), new THREE.MeshToonMaterial({ color: leafC[i % 3] }));
+      const a = i / 9 * Math.PI * 2; l.position.set(Math.cos(a) * pr * 0.4, ph + h * 0.22, Math.sin(a) * pr * 0.4); l.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(l); }
+  }
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  return g;
+}
 const pf = (id) => `${PF}/${id}.glb`;
 const ph = (id) => `${PH}/models/${id}/${id}_1k.gltf`;
 
@@ -119,7 +139,12 @@ export async function dressTown(scene) {
     [pf('tank-steam-locomotive-314bb1'), [18, 0, -19.8], 3.3, Math.PI / 2],
   ];
   for (const [id, p, h, r] of PROPS) jobs.push([id.startsWith('pf:') ? pf(id.slice(3)) : ph(id.slice(3)), p, h, r]);
+  let pots = 0;
   await Promise.all(jobs.map(async ([u, p, h, r]) => {
+    if (/potted_plant/.test(u)) {                 // built here, never downloaded (the scans were ~7 MB for a few pixels)
+      const pv = new THREE.Group(); pv.position.set(p[0], 0, p[2]); pv.rotation.y = r; pv.userData.sway = 0.035;
+      const pl = potPlant(h, pots++); pl.position.y = p[1]; pv.add(pl); g.add(pv); return;
+    }
     const o = await place(g, u, p, h, r);
     if (!o) return;
     if (/tree|banana|bougainvillea|plant|palm/.test(u)) o.userData.sway = h > 3 ? 0.012 : 0.035;   // whole-plant lean in the wind

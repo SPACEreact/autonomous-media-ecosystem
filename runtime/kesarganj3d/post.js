@@ -30,18 +30,21 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     // punchy look: AgX alone reads flat on toon colours
     c=pow(c,vec3(punch)); float l=dot(c,vec3(.2126,.7152,.0722)); return clamp(mix(vec3(l),c,1.+0.35*(punch-1.)/0.3),0.,1.); }
   vec3 hdr(vec2 px){ return texture2D(tDiffuse,(px+.5)/res).rgb; }
-  vec3 src(vec2 px){ vec3 h=hdr(px); return tone>0.5 ? srgb(agx(h)) : roll(srgb(h)); }
+  vec3 toneMap(vec3 h){ return tone>0.5 ? srgb(agx(h)) : roll(srgb(h)); }
+  vec3 src(vec2 px){ return toneMap(hdr(px)); }
   void main(){
     vec2 px=floor(vUv*res);
-    vec3 c=src(px);
+    // sharpen and depth of field work on the HDR source; the tone curve then runs once per pixel
+    vec3 h0=hdr(px);
     // clarity: unsharp mask so detail survives at finer pixel sizes
-    if(sharp>0.){ vec3 nb=(src(px+vec2(1,0))+src(px-vec2(1,0))+src(px+vec2(0,1))+src(px-vec2(0,1)))*.25; c=max(c+(c-nb)*sharp,0.); }
+    if(sharp>0.){ vec3 nb=(hdr(px+vec2(1,0))+hdr(px-vec2(1,0))+hdr(px+vec2(0,1))+hdr(px-vec2(0,1)))*.25; h0=max(h0+(h0-nb)*sharp,0.); }
     float d0=lin(px); bool sky=raw(px)>0.99999;
     // tilt-shift / depth of field (dof = focus distance, range, max radius px)
     vec3 dv3=dof;
     if(dofAuto>0.&&dof.z>0.){ vec2 cc=floor(res*.5); float fd=min(min(lin(cc),lin(cc+vec2(6,4)*rs)),min(lin(cc-vec2(6,4)*rs),lin(cc+vec2(-6,4)*rs)));
       fd=min(fd,60.); dv3=vec3(fd, max(dof.y, fd*1.4), dof.z); }
-    if(dv3.z>0.){ float r=clamp(abs(d0-dv3.x)/dv3.y,0.,1.); r=(dofAuto>0.?r*r:r)*dv3.z; if(r>0.4){ vec3 a=c; for(int i=0;i<8;i++){ float an=float(i)*0.785; a+=src(px+floor(vec2(cos(an),sin(an))*r*rs+.5)); } c=a/9.; } }
+    if(dv3.z>0.){ float r=clamp(abs(d0-dv3.x)/dv3.y,0.,1.); r=(dofAuto>0.?r*r:r)*dv3.z; if(r>0.4){ vec3 a=h0; for(int i=0;i<8;i++){ float an=float(i)*0.785; a+=hdr(px+floor(vec2(cos(an),sin(an))*r*rs+.5)); } h0=a/9.; } }
+    vec3 c=toneMap(h0);
     // depth AO: darken creases where nearby pixels sit a little closer than this one
     if(!sky && aoK>0.){ float occ=0.; for(int i=0;i<8;i++){ float an=float(i)*0.785+0.39; vec2 o=floor(vec2(cos(an),sin(an))*(2.+float(i/4)*2.)*rs+.5);
       float df=d0-lin(px+o); float s=0.12+0.04*d0; occ+=clamp(df/s,0.,1.)*(1.-smoothstep(s*3.,s*7.,df)); }
@@ -60,9 +63,9 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     float edge=step(0.035*d+0.04, dm-d);
     c=mix(c, c*vec3(.32,.22,.2), edge*outline);
     // snap to the Kesarganj palette (from the painted sets) with ordered dither
-    vec3 cd=c+bayer(px)*dith; float best=1e9; vec3 pc=c;
-    for(int i=0;i<48;i++){ vec3 q=texture2D(tPal,vec2((float(i)+.5)/48.,.5)).rgb; vec3 e=(cd-q)*vec3(.9,1.2,.8); float k=dot(e,e); if(k<best){best=k;pc=q;} }
-    c=mix(c,pc,palMix);
+    if(palMix>0.){ vec3 cd=c+bayer(px)*dith; float best=1e9; vec3 pc=c;      // 48 palette reads: only when the palette is on
+      for(int i=0;i<48;i++){ vec3 q=texture2D(tPal,vec2((float(i)+.5)/48.,.5)).rgb; vec3 e=(cd-q)*vec3(.9,1.2,.8); float k=dot(e,e); if(k<best){best=k;pc=q;} }
+      c=mix(c,pc,palMix); }
     // bloom: soft glow from bright pixels (lamps, diyas, sunlit sky), kept off the palette
     if(bloom>0.&&tone<0.5){ vec3 gl=vec3(0.); for(int i=0;i<12;i++){ float an=float(i)*0.5236; float rr=(i<6?3.:7.)*rs; vec3 q=src(px+floor(vec2(cos(an),sin(an))*rr+.5)); gl+=max(q-0.78,0.)*(i<6?1.:0.6); }
       c+=gl/12.*bloom*2.2*vec3(1.,.86,.66); }
@@ -80,7 +83,7 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     if(rainK>0.){ vec2 q=vUv*vec2(res.x/res.y,1.)*vec2(70.,5.); q.x+=q.y*0.18; float col=floor(q.x);
       float hsh=fract(sin(col*91.7)*43758.5); float y=fract(q.y*0.7+time*(2.6+hsh*1.4)+hsh*7.);
       float streak=step(0.62,hsh)*smoothstep(0.0,0.08,y)*(1.-smoothstep(0.08,0.32,y))*(1.-smoothstep(0.03,0.12,abs(fract(q.x)-0.5)));
-      float behind=dot(src(px+vec2(0.,6.)*rs),vec3(.299,.587,.114));
+      float behind=min(1.,dot(hdr(px+vec2(0.,6.)*rs),vec3(.299,.587,.114)));
       c+=streak*rainK*(0.05+0.5*behind)*vec3(.85,.92,1.); }
     c+=flash*vec3(.75,.8,1.);
     // vignette

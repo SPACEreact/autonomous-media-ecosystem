@@ -47,11 +47,6 @@ and FFmpeg. No paid APIs and no npm installs.
   gamchas, tarp), flag flutter, kites on strings, crow and pigeon flocks,
   chulha smoke and incense, lamp flicker, river drift, boat bob, cloud drift,
   walking and chatting townsfolk kept out of the camera's sightline.
-- `rig.js`: `Puppet` builds a joint hierarchy from a rig JSON and atlas,
-  billboards on Y only so feet stay planted, and has a contact shadow, pose
-  library (`POSES`), crossfaded pose tracks, breathing and gesture beats.
-- `tools/slice_rig.py`: turns a green cut-out parts sheet (head, torso, 2
-  upper arms, 2 forearms, 2 legs) into `NAME_atlas.png` + `NAME.rig.json`.
 - `stage.js` + `index.html`: loads a shot, places actors at landmark anchors,
   animates the camera, steam puffs, then a pixel post pass (low-res render,
   nearest upscale, sRGB, posterize, 4x4 Bayer dither).
@@ -82,7 +77,6 @@ and FFmpeg. No paid APIs and no npm installs.
 ## Run
 
 ```powershell
-python runtime/kesarganj3d/tools/slice_rig.py out/world/rig/kabir_parts.png out/world/rig kabir
 node runtime/kesarganj3d/render.mjs runtime/kesarganj3d/shots/tapri_open.json out/world/3d/tapri_open
 node runtime/kesarganj3d/render.mjs runtime/kesarganj3d/shots/tapri_open.json out/world/3d/check --still 60
 ```
@@ -131,9 +125,6 @@ weather presets (clear, haze, cloudy, drizzle, monsoon with lightning, fog).
   pegs; hand-painted wall ads in the lane. No readable text.
 - `detail.js`: patches the town's toon materials with world-space tint drift, grime
   at the ground, rain streaks on walls and fine grain, so tiled textures stop repeating.
-- `face.js`: a painted feature layer on each cast face (eye whites, irises that
-  follow you with saccades, lash lines, brows, nose shade, lips, blush), under the
-  blink lids and viseme mouth.
 - `soundscape.js`: proximity sounds placed in the town (kettle, lane voices, river,
   ghat birds, mandir bell at dawn and dusk, station horn and bell, Vikram's radio,
   Rhea's fan, clock tower chime on the hour, footsteps by surface). Files listed in
@@ -191,55 +182,36 @@ node runtime/kesarganj3d/tools/serve.mjs 8799 out/pages
 Test at `http://127.0.0.1:8799/autonomous-media-ecosystem/index.html`, then publish the folder as a
 fresh one-commit `gh-pages` branch. If roam starts loading another model, add it to `PH_MODELS` or `PF_MODELS`.
 
-## Blender hero renders
+## The cast (Kabir, Rhea, Vikram, Aarav)
 
-The browser look is a fast stand-in; for hero stills the same town goes through Cycles.
+The four are the world's reason to exist: each has a backstory and a real Instagram handle
+(`ig/` mocks their profiles). In roam and shots they are rigged 3D bodies with pixel-art faces:
 
-```powershell
-node runtime/kesarganj3d/tools/export_blend.mjs out/world/blender
-python runtime/kesarganj3d/blender/kesarganj_render.py --glb out/world/blender/ghat_mandir_golden.glb --shot ghat_mandir_golden --out out/world/blender/ghat_mandir_golden.png
-```
+- `out/world/cast3d/NAME.glb` (baked assets, also `NAME.cast.json` = the GLB as base64 for JSON-only
+  hosts): smooth sculpted shells from the voxel carve, vertex colours, a 16-bone deform skeleton
+  (body, spine, chest, neck, head, upper arm, forearm, hand, thigh, shin, foot) and actions stand, talk,
+  explain, story, wave, sip, think, walk, sit. The face is a pixel-art atlas (eyes open/shut x three
+  mouth shapes), nearest filtered. The founder's `kesarganj_out_bundle.zip` holds them.
+- `cast3d.js`: `loadCastPuppet(voxUrl)` keeps the voxel puppet as the brain (path, gait IK, poses,
+  facing, breathing, blinks, visemes) and copies its joints onto the skeleton every frame, so routines,
+  the tapri story, streams and the player avatar work unchanged; blinks and visemes move the atlas.
+  No 3D body found: the voxel puppet is used.
 
-- `tools/export_blend.mjs`: loads roam headless at each shot's hour and weather in `blender/shots.json`
-  and writes a GLB of what is on screen then (town, cast and townsfolk where routines put them, statue,
-  plain, practical lights at their current strength). Instanced groves, sleepers and masts are baked to
-  vertex-coloured meshes; the painted sky, decals, sprites and rain are left for Blender to make. Needs
-  `GLTFExporter.js` under `runtime/motion_kit/node_modules/three/examples/jsm/exporters/` (ships with three).
-- `blender/kesarganj_render.py`: runs under Blender 4.2+/5.x (`blender -b -P ... -- args`, or the `bpy`
-  wheel from PyPI). It rebuilds materials as PBR (texture bump and roughness, backlit leaf clumps,
-  dark steel Adiyogi, bulbs, windows, screens and fire as emitters), adds wet-street puddles from the
-  shot's `wet`, a river with real IOR, waves and silty depth, a physical sky and sun from the hour
-  (`sun_elev` overrides the elevation), moon and stars at night, a height-falloff fog volume with forward
-  scattering, instanced rain from `rain`, camera DOF (`focus`, `fstop`) and AgX Punchy, then bloom,
-  split toning, vignette and grain. `--samples`, `--res`, `--blend FILE` saves the built scene.
-- CPU only: 1920x1080 at 64 spp with OpenImageDenoise takes about 10 minutes on 4 cores.
-  Renders and GLBs stay under `out/`.
+## Look, light and speed
 
-## Rigged 3D cast, leaf cards, pixel pass (hybrid pipeline)
-
-```powershell
-python runtime/kesarganj3d/blender/build_cast.py out/world/rig out/world/cast3d
-```
-
-- `blender/build_cast.py` turns each voxel carve into a rigged 3D character: closed and
-  voxel-remeshed parts smoothed into sculpted shells, vertex colours from the carve with similar
-  palette entries merged and a majority filter (no baked shading bands), a 16-bone deform skeleton
-  (body, spine, chest, neck, head, upper arm, forearm, hand, thigh, shin, foot) with weights
-  blended across joints, IK foot/hand controls in the `.blend` (influence 0 to start), and Blender
-  actions: stand, talk, explain, story, wave, sip, think, walk, sit. The face is a pixel-art atlas
-  cut from the front of the carved head (eyes open/shut x three mouth shapes), nearest filtered.
-  Writes `NAME.glb`, `NAME.blend`, `NAME.cast.json` (the GLB as base64 for JSON-only hosts).
-- `cast3d.js`: `loadCastPuppet(voxUrl)` returns a `Cast3DPuppet` when a 3D body exists (else the
-  voxel puppet). It keeps the voxel puppet as the brain (path, gait IK, poses, facing, breathing,
-  blinks, visemes) and copies its joints onto the skinned skeleton every frame, so routines, the
-  tapri story, streams and the player avatar work unchanged; blinks and visemes move the face
-  atlas. Roam and shots use it for the four cast (`"cast3d": false` on a shot keeps voxels).
-- `foliage.js`: leaf cards, pixel-art leaf clusters on flat alpha-tested planes, tinted per card,
-  over every canopy blob (`addLeafCards`) and the glTF shade trees and bougainvillea
-  (`addLeafCardsToModels`). They sway with the wind, cast dappled shadows and export to Blender.
-- The Blender renderer keeps leaf and face textures on closest filtering, gives leaves alpha and
-  translucency, and `--pixel N` (or `"pixel": N` on a shot) also writes `NAME_pixel.png`:
-  N-pixel blocks, the Kesarganj 48-colour palette with ordered dither, 1 px ink on hard steps.
+- `foliage.js`: pixel-art leaf cards over every canopy and the glTF shade trees, then `batchFoliage`
+  merges canopies + cards per 24 m cell with the wind sway in the vertex shader (~1,700 draws -> ~40).
+- `probes.js`: baked bounce light (three r0.187 `LightProbeGridWebGL`) over the lane, the ghat and
+  Aarav's house; baked once behind the loading screen, then one probe per frame when the hour or
+  weather changes (`?gi=0` off). Movers (`userData.noBake`) stay out of the capture.
+- `post.js`: one pass. AgX on a half-float target, emissive-only bloom, air-tinted shadows (`lift`),
+  vivid-red `accent`, screen-space rain, centre-focused DOF, sharpening; sharpen and DOF blur the HDR
+  source so the tone curve runs once per pixel, and the palette search runs only when the palette is on.
+- Roam keeps 60 fps by budget: shared window materials and a merged train (static batching works),
+  shadows redrawn at 30 Hz, far walkers hidden past 70 m, and dynamic resolution (HD scale eases up to
+  1.4 when frames run long, `?drs=0` off). Live look controls: `window.roam.LOOK`.
+- `tools/build_pages.mjs` strips the normal, ARM and occlusion maps from Poly Haven models (the toon
+  materials only read the colour map), so they are never downloaded; pot plants are built in code.
 
 ## Shot format
 
@@ -253,7 +225,6 @@ keys (interpolated, for rack focus), `speech: [[t0, t1], ...]` on actors.
 
 ## Known gaps
 
-- The 2D `rig.js` puppets are front view only with no face parts; prefer voxel rigs.
 - Aarav's shoulder bag is carved into his right forearm, so it swings with that arm.
 - Visemes are procedural, not synced to a voice track yet (needs per-shot `speech` from audio).
 - Aarav's window crops the shikhara top; the balcony's east view is a plain rooftop.

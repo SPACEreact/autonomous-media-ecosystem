@@ -2,7 +2,6 @@
 // pixel-art leaf cluster (nearest filtered, alpha tested), so trees read as leaves with a broken
 // silhouette and cast dappled shadows. The blob stays inside as the dense shaded core. Cards are
 // one InstancedMesh per canopy, parented to the blob, so life.js wind sway moves them too.
-// Materials carry userData.kgLeaf so the Blender export can treat them as foliage.
 import * as THREE from 'three';
 import * as TX from './textures.js';
 
@@ -133,4 +132,81 @@ export function addLeafCardsToModels(scene, { perM2 = 7, max = 2600 } = {}) {
     im.name = 'leaf_cards'; im.userData.keep = true; m.userData.keep = true; m.add(im); cards += N; meshes++;
   });
   return { meshes, cards };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Batching: every canopy blob was its own mesh swayed on the CPU, and its leaf cards another draw;
+// with ~840 canopies that was ~1,700 draws (x2 with the shadow pass). This merges blobs into one
+// vertex-coloured mesh and cards into one InstancedMesh per 24 m cell, and moves the wind sway into
+// the vertex shader (same motion: per-canopy phase from world position, more sway higher up).
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+export const swayUniforms = { kgT: { value: 0 }, kgWind: { value: 1 } };
+const SWAY = `
+  vec3 kgSway(vec3 p){ float ph = dot(p.xz, vec2(0.9, 0.5)) + p.y;
+    float a = 0.045 * kgWind * clamp((p.y - 1.2) / 4.0, 0.0, 1.0);
+    return vec3(sin(kgT * 1.3 + ph), 0.0, cos(kgT * 1.1 + ph) * 0.6) * a; }`;
+function swayMaterial(mat, instanced) {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, swayUniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\nuniform float kgT, kgWind;${SWAY}`)
+      .replace('#include <project_vertex>', `
+        vec4 mvPosition = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          mvPosition = instanceMatrix * mvPosition;
+          mvPosition.xyz += kgSway((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz);
+        #else
+          mvPosition.xyz += kgSway((modelMatrix * mvPosition).xyz);
+        #endif
+        mvPosition = modelViewMatrix * mvPosition;
+        gl_Position = projectionMatrix * mvPosition;`);
+  };
+  mat.customProgramCacheKey = () => (instanced ? 'kgSwayI' : 'kgSwayB');
+  return mat;
+}
+
+export function batchFoliage(scene, life, { cell = 24 } = {}) {
+  scene.updateMatrixWorld(true);
+  const blobs = new Map(), cards = new Map();
+  const key = (v) => `${Math.floor(v.x / cell)},${Math.floor(v.z / cell)}`;
+  const wp = new THREE.Vector3(), m4 = new THREE.Matrix4(), c = new THREE.Color();
+  let leafMat = null;
+  for (const it of life.leaves) {
+    const o = it.o; o.getWorldPosition(wp); const k = key(wp);
+    // blob -> world-space geometry with its colour baked in
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    g.applyMatrix4(o.matrixWorld);
+    for (const a of Object.keys(g.attributes)) if (!['position', 'normal'].includes(a)) g.deleteAttribute(a);
+    const col = new Float32Array(g.attributes.position.count * 3); c.copy(o.material.color);
+    for (let i = 0; i < col.length; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (!blobs.has(k)) blobs.set(k, []); blobs.get(k).push(g);
+    // its leaf cards -> world matrices + colours
+    for (const ch of o.children) if (ch.isInstancedMesh && ch.name === 'leaf_cards') {
+      leafMat ??= ch.material;
+      if (!cards.has(k)) cards.set(k, []);
+      for (let i = 0; i < ch.count; i++) { ch.getMatrixAt(i, m4); m4.premultiply(ch.matrixWorld); const cc = new THREE.Color(); ch.getColorAt(i, cc); cards.get(k).push([m4.clone(), cc]); }
+    }
+    o.parent.remove(o);
+  }
+  const blobMat = swayMaterial(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: TX.toonRamp() }), false);
+  const cardMat = leafMat ? swayMaterial(leafMat.clone(), true) : null;
+  if (cardMat) cardMat.userData.kgLeaf = true;
+  const depth = leafMat ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafMat.map, alphaTest: 0.5 }) : null;
+  let draws = 0;
+  for (const [k, list] of blobs) {
+    const merged = mergeGeometries(list, false); if (!merged) continue;
+    const m = new THREE.Mesh(merged, blobMat); m.castShadow = m.receiveShadow = true; m.name = 'canopy_batch'; m.userData.keep = true; m.userData.noBake = false;
+    scene.add(m); draws++;
+    const cl = cards.get(k);
+    if (cl && cardMat) {
+      const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), cardMat, cl.length);
+      cl.forEach(([mm, cc], i) => { im.setMatrixAt(i, mm); im.setColorAt(i, cc); });
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere();
+      im.customDepthMaterial = depth; im.castShadow = im.receiveShadow = true; im.name = 'leaf_cards'; im.userData.keep = true; im.userData.noBake = true;
+      scene.add(im); draws++;
+    }
+  }
+  const n = life.leaves.length; life.leaves.length = 0;      // the CPU sway loop has nothing left to do
+  return { canopies: n, draws };
 }

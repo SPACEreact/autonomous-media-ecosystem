@@ -5,8 +5,7 @@ import * as THREE from 'three';
 import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js';
 import { makeGlow } from './atmos.js';
 import { loadCastPuppet } from './cast3d.js';
-import { addLeafCards, addLeafCardsToModels } from './foliage.js';
-import { loadPuppet } from './rig.js';
+import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js';
 import { loadVoxelPuppet } from './voxel.js';
 import { buildLife } from './life.js';
 import { preloadPhotos, dressTown } from './assets.js';
@@ -66,7 +65,7 @@ for (const e of steamEmitters) for (let i = 0; i < 14; i++) {
 const actors = [];
 for (const a of shot.actors ?? []) {
   // shot.cast3d: false keeps the voxel bodies; otherwise a rigged 3D body is used when one exists
-  const p = a.rig.endsWith('.vox.json') ? (shot.cast3d === false ? await loadVoxelPuppet(a.rig) : await loadCastPuppet(a.rig)) : await loadPuppet(a.rig);
+  const p = shot.cast3d === false ? await loadVoxelPuppet(a.rig) : await loadCastPuppet(a.rig);
   const anchor = a.anchor ? LANDMARKS[a.anchor].pos : [0, 0, 0];
   p.root.position.set(anchor[0] + a.pos[0], a.pos[1], anchor[2] + a.pos[2]);
   if (a.path) p.path = a.path.map((k) => ({ t: k.t, pos: [anchor[0] + k.pos[0], anchor[2] + k.pos[1]] }));
@@ -78,7 +77,7 @@ for (const a of shot.actors ?? []) {
 }
 
 const life = buildLife(scene, shot);
-if (shot.leaf_cards !== false) { addLeafCards(life); addLeafCardsToModels(scene); }
+if (shot.leaf_cards !== false) { addLeafCards(life); addLeafCardsToModels(scene); batchFoliage(scene, life); }
 
 // river shader (shot.water: false keeps the old textured plane)
 const water = life.water && shot.water !== false ? makeWater(life.water) : null;
@@ -111,7 +110,7 @@ window.renderFrame = (i) => {
   camera.position.set(...c.pos); camera.lookAt(...c.look); camera.fov = c.fov; camera.updateProjectionMatrix();
   if (c.dof) post.uniforms.dof.value.set(...c.dof);
   for (const p of actors) p.update(t, camera);
-  life.update(t, camera);
+  life.update(t, camera); swayUniforms.kgT.value = t; swayUniforms.kgWind.value = life.wind ?? shot.wind ?? 1;
   for (const s of puffs) {
     const k = (t * 0.35 + s.userData.phase) % 1;
     const e = s.userData.e;

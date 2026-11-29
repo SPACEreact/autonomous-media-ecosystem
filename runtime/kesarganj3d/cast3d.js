@@ -1,4 +1,4 @@
-// Rigged 3D cast (blender/build_cast.py) driven by the voxel puppet's brain.
+// Rigged 3D cast (baked assets out/world/cast3d/NAME.glb) driven by the voxel puppet's brain.
 // VoxelPuppet keeps doing everything it already does (path following, distance-driven gait
 // with two-bone leg IK, pose crossfades, facing, breathing, blinks and visemes); its voxel
 // meshes are hidden and every frame its joints are copied onto the skinned skeleton:
@@ -7,7 +7,7 @@
 // voxel rig lacks (chest, neck, hands, feet) ride rigidly on their parents.
 // The face is a pixel-art atlas (3 mouth states x eyes open/shut) with nearest filtering;
 // blink and viseme state move the atlas offset, so it stays crisp pixel art up close.
-// The Blender actions in the GLB (stand, talk, explain, story, wave, sip, think, walk, sit)
+// The baked actions in the GLB (stand, talk, explain, story, wave, sip, think, walk, sit)
 // are kept on .clips for shots that want them instead of the procedural brain.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

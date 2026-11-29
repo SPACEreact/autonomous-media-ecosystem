@@ -11,7 +11,10 @@ export const PROBE_AREAS = [
   { name: 'aarav', c: [-25, 3, -26], size: [14, 6, 12], n: [7, 3, 6] },        // Aarav's house facing the mandir
 ];
 
-export function makeProbes(renderer, scene, { areas = PROBE_AREAS, perFrame = 2, cubemapSize = 8, far = 60 } = {}) {
+export function makeProbes(renderer, scene, { areas = PROBE_AREAS, perFrame = 1, cubemapSize = 8, far = 60 } = {}) {
+  // characters, leaf cards and other small movers stay out of the capture: cheaper, and nobody lights themselves
+  const hide = () => { const h = []; scene.traverse((o) => { if (o.userData.noBake && o.visible) { o.visible = false; h.push(o); } }); return h; };
+  const show = (h) => { for (const o of h) o.visible = true; };
   const grids = areas.map((a) => {
     const g = new LightProbeGridWebGL(...a.size, ...a.n);
     g.position.set(...a.c); g.name = `probes_${a.name}`; g.visible = false; g.intensity = 1;
@@ -24,12 +27,14 @@ export function makeProbes(renderer, scene, { areas = PROBE_AREAS, perFrame = 2,
     get done() { return grids.every((x) => x.ready); },
     get progress() { return grids.reduce((s, x) => s + (x.ready ? x.total : x.next), 0) / grids.reduce((s, x) => s + x.total, 0); },
     // start a new pass (after the hour or weather changed enough)
-    rebake(key) { if (key === stamp) return; stamp = key; for (const x of grids) x.next = 0; gi = 0; },
+    rebake(key) { if (key === stamp) return; const first = stamp === null; stamp = key; if (first) return; for (const x of grids) x.next = 0; gi = 0; },
+    // the whole bake at once, behind the loading screen
+    bakeAll(key) { const h = hide(); for (const x of grids) { x.g.bake(renderer, scene, { cubemapSize, near: 0.1, far }); x.next = x.total; x.ready = true; x.g.visible = true; } show(h); gi = grids.length; stamp = key; },
     step(intensity = 1) {
       for (const x of grids) x.g.intensity = intensity;
       const x = grids[gi]; if (!x || x.next >= x.total) return;
       const count = Math.min(perFrame, x.total - x.next);
-      x.g.bake(renderer, scene, { cubemapSize, near: 0.1, far, start: x.next, count });
+      const h = hide(); x.g.bake(renderer, scene, { cubemapSize, near: 0.1, far, start: x.next, count }); show(h);
       x.next += count;
       if (x.next >= x.total) { x.ready = true; x.g.visible = true; gi = (gi + 1) % grids.length; if (grids.every((y) => y.next >= y.total)) gi = grids.length; }
     },

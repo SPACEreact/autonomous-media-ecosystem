@@ -41,6 +41,7 @@ export class VoxelPuppet {
     this.s = s;
     this.root = new THREE.Group();          // feet on the ground, at the actor's position
     this.root.userData.keep = true;         // moves: never batched or used as a collider
+    this.root.userData.noBake = true;       // and stays out of the bounce-light capture
     this.doc = doc;                         // face.js reads the face anchors and palette
     this.body = new THREE.Group(); this.root.add(this.body);
     const cx = doc.size[0] / 2, cz = J.torso.at[2];

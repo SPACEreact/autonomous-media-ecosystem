@@ -43,13 +43,12 @@ for (const f of ['LICENSE', 'build/three.module.js', 'build/three.core.js', 'exa
 // cast rigs and the tapri dog (our own art)
 for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) copy(`out/world/rig/${n}.vox.json`);
 copy('out/world/rig/dog_sleep_key.png');
-// rigged 3D cast (blender/build_cast.py): GLB, plus the JSON copy for hosts that only serve JSON
-for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) { copy(`out/world/cast3d/${n}.glb`); copy(`out/world/cast3d/${n}.cast.json`); }
+// rigged 3D cast (baked assets): GLB, plus the JSON copy for hosts that only serve JSON
+for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) copy(`out/world/cast3d/${n}.glb`);   // Pages serves GLB; the .cast.json copy is for JSON-only hosts
 
 // Models roam actually requests (from a live load's performance entries); assets.js knows more,
 // e.g. a 95 MB tree, that roam never loads. Update this list if roam starts using another model.
-const PH_MODELS = ['wooden_stool_02', 'pot_enamel_01', 'brass_pot_01', 'vintage_oil_lamp', 'planter_pot_clay', 'potted_plant_01',
-  'potted_plant_02', 'metal_jerrycan', 'plastic_monobloc_chair_01', 'wicker_basket_01', 'metal_trash_can', 'painted_wooden_bench', 'street_lamp_01'];
+const PH_MODELS = ['wooden_stool_02', 'pot_enamel_01', 'brass_pot_01', 'vintage_oil_lamp', 'planter_pot_clay', 'metal_jerrycan', 'plastic_monobloc_chair_01', 'wicker_basket_01', 'metal_trash_can', 'painted_wooden_bench', 'street_lamp_01'];
 const PF_MODELS = ['clay-storage-pot-626452', 'plastic-drum-da992f', 'feed-sack-c84641', 'cargo-crate-696892', 'city-bicycle-5b67d1',
   'broad-canopy-shade-tree-e7c4a2', 'cow-base', 'delivery-moped-1aa2ce', 'rental-scooter-031ee2', 'motorcycle-and-sidecar-7d39b8',
   'ceramic-pot-stall-7e9181', 'banana-plant-978d7f', 'bougainvillea-cb4728', 'country-station-building-2d8f5e', 'station-clock-post-eaaf63',
@@ -60,9 +59,25 @@ const PF_MODELS = ['clay-storage-pot-626452', 'plastic-drum-da992f', 'feed-sack-
 // Poly Haven (CC0): diffuse 1k textures and the 1k glTF models above
 const PH = 'out/assets/polyhaven';
 for (const d of ls(`${PH}/textures`)) for (const f of ls(`${PH}/textures/${d}`)) if (/_diff_1k\.jpg$/.test(f)) copy(`${PH}/textures/${d}/${f}`);
+// The town draws these models with toon materials that read only the colour map, so the normal,
+// roughness/metal (ARM) and occlusion maps are stripped from each .gltf and never shipped: lossless.
 for (const d of PH_MODELS) {
-  for (const f of ls(`${PH}/models/${d}`)) if (/_1k\.gltf$|\.bin$/.test(f)) copy(`${PH}/models/${d}/${f}`);
-  for (const f of ls(`${PH}/models/${d}/textures`)) if (/_1k\.(jpg|png)$/.test(f)) copy(`${PH}/models/${d}/textures/${f}`);
+  for (const f of ls(`${PH}/models/${d}`)) {
+    if (/\.bin$/.test(f)) copy(`${PH}/models/${d}/${f}`);
+    if (!/_1k\.gltf$/.test(f)) continue;
+    let keepImgs;
+    copy(`${PH}/models/${d}/${f}`, (txt) => {
+      const j = JSON.parse(txt);
+      for (const m of j.materials || []) { delete m.normalTexture; delete m.occlusionTexture; if (m.pbrMetallicRoughness) delete m.pbrMetallicRoughness.metallicRoughnessTexture; }
+      const usedTex = new Set(); for (const m of j.materials || []) { const t = m.pbrMetallicRoughness?.baseColorTexture; if (t) usedTex.add(t.index); const e = m.emissiveTexture; if (e) usedTex.add(e.index); }
+      const texMap = new Map(), imgMap = new Map(), textures = [], images = [];
+      (j.textures || []).forEach((t, i) => { if (!usedTex.has(i)) return; if (!imgMap.has(t.source)) { imgMap.set(t.source, images.length); images.push(j.images[t.source]); } texMap.set(i, textures.length); textures.push({ ...t, source: imgMap.get(t.source) }); });
+      for (const m of j.materials || []) { const t = m.pbrMetallicRoughness?.baseColorTexture; if (t) t.index = texMap.get(t.index); if (m.emissiveTexture) m.emissiveTexture.index = texMap.get(m.emissiveTexture.index); }
+      j.textures = textures; j.images = images; keepImgs = new Set(images.map((im) => im.uri));
+      return JSON.stringify(j);
+    });
+    for (const u of keepImgs || []) copy(`${PH}/models/${d}/${u}`);
+  }
 }
 
 // Polyfork (CC BY 4.0): models plus the manifest that carries each attribution line

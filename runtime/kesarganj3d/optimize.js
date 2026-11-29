@@ -162,3 +162,35 @@ export function mergeStatic(root, keep = new Set(), cell = 24) {
   }
   return { meshesMerged: before, drawsAfter: after, groups: groups.size };
 }
+
+// Merge a moving group's parts (a train, a cart) into one mesh per material, in the group's own
+// space, so it still moves as one but costs a handful of draws instead of hundreds.
+export function mergeLocal(group) {
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), m4 = new THREE.Matrix4();
+  const by = new Map();
+  group.traverse((m) => {
+    if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || Array.isArray(m.material) || m.morphTargetInfluences) return;
+    const g = m.geometry; if (!g.attributes.position || !g.attributes.normal) return;
+    const attrs = Object.keys(g.attributes).filter((a) => ['position', 'normal', 'uv', 'color'].includes(a)).sort();
+    const k = m.material.uuid + '|' + attrs.join(',') + '|' + m.castShadow + m.receiveShadow;
+    if (!by.has(k)) by.set(k, { mat: m.material, attrs, cast: m.castShadow, recv: m.receiveShadow, list: [] });
+    by.get(k).list.push(m);
+  });
+  let before = 0, after = 0;
+  for (const grp of by.values()) {
+    if (grp.list.length < 2) continue;
+    const geos = grp.list.map((m) => {
+      let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const a of Object.keys(g.attributes)) if (!grp.attrs.includes(a)) g.deleteAttribute(a);
+      g.morphAttributes = {}; g.clearGroups();
+      m4.multiplyMatrices(inv, m.matrixWorld); g.applyMatrix4(m4);
+      return g;
+    });
+    const merged = mergeGeometries(geos, false); if (!merged) continue;
+    for (const m of grp.list) m.parent?.remove(m);
+    const mesh = new THREE.Mesh(merged, grp.mat); mesh.castShadow = grp.cast; mesh.receiveShadow = grp.recv;
+    group.add(mesh); before += grp.list.length; after++;
+  }
+  return { before, after };
+}

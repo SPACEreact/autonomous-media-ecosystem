@@ -43,7 +43,7 @@
   "actors": [
     {
       "id": "kabir",
-      "rig": "/out/world/rig/kabir.rig.json",
+      "rig": "/out/world/rig/kabir.vox.json",
       "anchor": "tapri",
       "pos": [
         0.15,

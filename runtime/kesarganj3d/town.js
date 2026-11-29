@@ -40,15 +40,19 @@ function cyl(rt, rb, h, color, x, y, z, parent, seg = 10, opts) {
 
 // Window lights are collected so time of day can switch them on at dusk.
 export const windowLights = [];
+const WIN_MATS = [null, null];
 function windows(g, w, h, d, floors, faceZ) {
   const cols = Math.max(1, Math.floor(w / 2.2));
   for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
     const x = -w / 2 + (c + 0.5) * (w / cols);
     const y = 1.6 + f * 3.1;
-    const lit = new THREE.MeshBasicMaterial({ color: '#2b2230' });
+    // two shared materials (lights on / off) instead of one per window, so the windows batch
+    const on = R() < 0.7;
+    WIN_MATS[on ? 1 : 0] ??= new THREE.MeshBasicMaterial({ color: '#2b2230' });
+    const lit = WIN_MATS[on ? 1 : 0];
     const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.3), lit);
     win.position.set(x, y, faceZ * (d / 2 + 0.01)); if (faceZ < 0) win.rotation.y = Math.PI;
-    g.add(win); windowLights.push({ mat: lit, on: R() < 0.7 });
+    g.add(win); windowLights.push({ mat: lit, on });
     const trim = pick(TRIM), fz = faceZ * (d / 2 + 0.04);
     box(1.1, 0.12, 0.25, trim, x, y - 0.72, faceZ * (d / 2 + 0.1), g);          // sill
     box(1.1, 0.1, 0.12, trim, x, y + 0.7, fz, g);                              // lintel
@@ -366,7 +370,7 @@ export function setTimeOfDay(scene, sun, hemi, hours) {
   const k = (hours - 6) / 12;                       // 0 at 6am, 1 at 6pm
   const elev = Math.sin(Math.PI * Math.min(Math.max(k, 0), 1));
   const az = Math.PI * (1 - k);                     // east to west
-  // real elevation arc (about 62 deg at noon, a few degrees at golden hour), same as the Cycles renderer
+  // real elevation arc (about 62 deg at noon, a few degrees at golden hour))
   const flat = new THREE.Vector3(Math.cos(az) * 60, 0, 14 + Math.sin(az) * 10).normalize();
   const el = THREE.MathUtils.degToRad(Math.max(1.5, 62 * elev - 2.5));
   sun.position.copy(flat.multiplyScalar(Math.cos(el) * 90)).setY(Math.sin(el) * 90);

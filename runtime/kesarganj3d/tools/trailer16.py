@@ -2,11 +2,11 @@
 
   python trailer16.py shots  OUT_DIR            # 16:9 copies of shots/trailer/*.json -> OUT_DIR/shots/
   python trailer16.py render OUT_DIR            # render them with render.mjs -> OUT_DIR/clips/NAME/NAME.mp4
-  python trailer16.py cut    OUT_DIR [--narration DIR] [--stills DIR] [--beats JSON]
+  python trailer16.py cut    OUT_DIR [--narration DIR] [--beats JSON]
 
 The edit is a list of beats (b01..b11 from trailer/script.txt). Each beat lasts as long as its
 narration line (narration.json from narrate_gemini.py, or --beats with the logged seconds) plus a
-breath, and is covered by its shots: Three.js clips (motion) and Cycles stills (slow push-ins).
+breath, and is covered by its Three.js shots.
 The title lands on b02 ("Ye hai... Kesarganj") and on the last beat. With --narration the beat
 WAVs are placed at their beat starts over the score, which ducks under the voice; without it the
 cut has the score only and is written as *_picture.mp4 (a picture lock, not a finished trailer).
@@ -30,18 +30,18 @@ EXTRA = {'b02': 1.1, 'b08': 0.9, 'b09': 0.5, 'b11': 3.6}   # held moments: title
 LOGGED = {'b01': 7.536, 'b02': 2.132, 'b03': 6.257, 'b04': 6.106, 'b05': 3.375, 'b06': 3.727,
           'b07': 3.621, 'b08': 5.159, 'b09': 11.582, 'b10': 3.445, 'b11': 4.221}
 
-# beat -> [(source, weight)]: 'clip:NAME' (Three.js) or 'still:NAME' (Cycles frame)
+# beat -> [(source, weight)]: 'clip:NAME' (Three.js shot)
 EDIT = {
     'b01': [('clip:t01_dawn_river', 1), ('clip:t02_rooftops_wide', 1)],
-    'b02': [('still:causeway_adiyogi', 1)],
-    'b03': [('clip:t05_rhea_rack', 1), ('still:tapri_monsoon_night', 1.1)],
-    'b04': [('clip:t03_pov_lane', 1), ('clip:t04_chowk_low', 1)],
-    'b05': [('clip:t08_kettle_rack', 0.9), ('still:tapri_kabir_day', 1.1)],
+    'b02': [('clip:t04_chowk_low', 1)],
+    'b03': [('clip:t05_rhea_rack', 1)],
+    'b04': [('clip:t03_pov_lane', 1)],
+    'b05': [('clip:t08_kettle_rack', 1)],
     'b06': [('clip:t11_vikram_sunset', 1)],
-    'b07': [('still:ghat_mandir_golden', 1), ('clip:t09_aarav', 1)],
+    'b07': [('clip:t09_aarav', 1)],
     'b08': [('clip:t06_platform_low', 1), ('clip:t07_kabir_walk', 1)],
-    'b09': [('still:adiyogi_dhuni_night', 1.3), ('clip:t12_ghat_diyas', 1)],
-    'b10': [('still:adiyogi_backlit', 1)],
+    'b09': [('clip:t12_ghat_diyas', 1)],
+    'b10': [('clip:t02_rooftops_wide', 1)],
     'b11': [('clip:t13_finale', 1)],
 }
 TITLE_BEATS = ('b02', 'b11')
@@ -110,9 +110,8 @@ def cmd_render(out, only=None):
             p.unlink()
 
 
-def cmd_cut(out, narration=None, stills=None, beats_json=None):
+def cmd_cut(out, narration=None, beats_json=None):
     d = Path(out)
-    stills = Path(stills) if stills else (d.parent / 'blender')
     beats = dict(LOGGED)
     meta = None
     if narration:
@@ -132,17 +131,9 @@ def cmd_cut(out, narration=None, stills=None, beats_json=None):
             p = seg / f'{b}_{j}_{name}.mp4'
             title = b in TITLE_BEATS and j == len(EDIT[b]) - 1
             vf = []
-            if kind == 'clip':
-                clip = d / 'clips' / name / f'{name}.mp4'
-                inp = ['-i', str(clip)]
-                vf.append(f'scale={W}:{H}:flags=lanczos,trim=0:{secs:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2')
-            else:
-                img = stills / f'{name}.png'
-                n = int(secs * FPS) + 1
-                inp = ['-loop', '1', '-framerate', str(FPS), '-i', str(img)]
-                # slow push-in on a 2x canvas so the move stays smooth
-                vf.append(f"scale={W * 2}:{H * 2}:flags=lanczos,zoompan=z='1+0.07*on/{n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                          f":d={n}:s={W}x{H}:fps={FPS}")
+            clip = d / 'clips' / name / f'{name}.mp4'
+            inp = ['-i', str(clip)]
+            vf.append(f'scale={W}:{H}:flags=lanczos,trim=0:{secs:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2')
             vf.append(f'trim=0:{secs:.3f},setpts=PTS-STARTPTS,fps={FPS},format=yuv420p')
             if title:
                 ts = 0.6 if b == 'b02' else max(0.5, secs - 5.0)
@@ -197,14 +188,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd', choices=['shots', 'render', 'cut', 'all'])
     ap.add_argument('out', nargs='?', default=str(K.parent.parent / 'out' / 'world' / 'trailer'))
-    ap.add_argument('--narration'); ap.add_argument('--stills'); ap.add_argument('--beats'); ap.add_argument('--only')
+    ap.add_argument('--narration'); ap.add_argument('--beats'); ap.add_argument('--only')
     a = ap.parse_args()
     if a.cmd in ('shots', 'all'):
         cmd_shots(a.out)
     if a.cmd in ('render', 'all'):
         cmd_render(a.out, a.only)
     if a.cmd in ('cut', 'all'):
-        cmd_cut(a.out, a.narration, a.stills, a.beats)
+        cmd_cut(a.out, a.narration, a.beats)
 
 
 if __name__ == '__main__':

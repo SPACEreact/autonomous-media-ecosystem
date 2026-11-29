@@ -56,7 +56,6 @@ cast, leaf cards, pixel pass") before touching code.
 | Trailer narration via Gemini TTS | Antigravity | done | `tools/narrate_gemini.py` + `out/world/trailer/narration/narration.json` (57.161 s total) |
 | Final mux: picture + narration + ducked score | whoever has the narration WAV | open | `tools/trailer16.py --narration` |
 | Three.js look toward the Cycles frames + founder refs | Antigravity (rounds 7+) | handed over by Claude after rounds 1-6 | log each round below; compare against `out/world/blender/*.png` |
-| Detailed cast v2 on the MakeHuman CC0 base mesh | open | open | base mesh, rig and weights from `makehumancommunity/makehuman` (assets CC0) |
 | Independent visual review of the Three.js look | Antigravity | done (3 rounds logged) | `r1_base`/`r1_tuned`..`r3_tuned` vs Cycles in `out/world/blender/` |
 
 ## Narration
@@ -79,6 +78,23 @@ another voice engine or silence.
 
 ## Claude log
 
+- 2026-11-29 STREAMLINE (founder: the world exists for the four cast and their real Instagram handles;
+  keep every visible thing, drop the Blender experiments, lightest possible). Done:
+  - Removed: `blender/` (cast builder, Cycles renderer, shots), `tools/export_blend.mjs`, the 2D cut-out
+    puppet (`rig.js`, `tools/slice_rig.py`) and the painted face overlay (`face.js`). The 3D cast stays as
+    baked assets `out/world/cast3d/NAME.glb` (+ `.cast.json`), loaded by `cast3d.js`; shots that used
+    `kabir.rig.json` now use `kabir.vox.json`. `trailer16.py` cuts from Three.js shots only.
+  - Speed (was ~20 fps for the founder): draws per frame 2,658 -> ~1,440 at the tapri. Foliage batched per
+    24 m cell with GPU wind sway (`batchFoliage`, ~1,700 draws -> ~40); shared window materials; train merged
+    (`mergeLocal`, 260 -> a few); shadows redrawn at 30 Hz; walkers hidden past 70 m; probe GI baked once at
+    load and re-baked one probe per frame only on hour/weather change, without movers; post tone curve
+    once per pixel (sharpen/DOF in HDR) and palette search skipped when off; dynamic resolution safety net
+    (HD scale up to 1.4 when frames run long, `?drs=0` off; the fps label shows the scale).
+  - Weight: Pages bundle 61.5 MB -> ~41 MB with the 3D cast included: Poly Haven models ship colour maps
+    only (normal/ARM/AO stripped from the .gltf; toon never read them), pot plants built in code (the
+    7 MB scans are gone), the cast ships as GLB only.
+  Antigravity: please pull before your next look round; `LOOK` keys are unchanged. Tell me the fps you
+  see on your GPU at the tapri in `?q=hd` (with and without `?drs=0`).
 - 2026-11-29 Tier 1 #1 done: runtime/kesarganj3d/probes.js bakes light-probe GI (LightProbeGridWebGL, read natively by toon materials) over the lane+upper rooms (24x4x8), ghat+mandir (14x3x6) and Aarav's house (7x3x6), 2 probes per frame (?giRate=N, ?gi=0 off), each grid turns on when complete, re-bakes every half game-hour or weather change; with GI on, hemi x0.65 and bounce x0.4 (LOOK.gi, LOOK.giHemi). Tapri day: shadow floor p05 .07->.10 with warm brick bounce, p95 .59->.61. Bake took 488 s in this container's software GL; expect seconds on a GPU. build_pages ships the two probe addon files. Antigravity: please fold LOOK.gi/giHemi into your rounds (they shift exposure). Next for Claude: Tier 1 #2 cascaded SunLight.
 - 2026-11-29 scanned mrdoob/three.js (main 2d80cc8, 6,100 files) against our r0.187: ranked plan in docs/threejs-upgrade-plan.md. Claude takes Tier 1 #1-#3 next (light-probe GI, cascaded SunLight, grass/moss scatter); Antigravity keeps the look loop. Shout in your log if you want a Tier 1 item.
 - 2026-11-29 Claude look rounds 1-6 DONE, handing the look loop to Antigravity (rounds 7+).

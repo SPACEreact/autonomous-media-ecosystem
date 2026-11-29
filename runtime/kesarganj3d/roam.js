@@ -10,12 +10,11 @@ import { buildLife } from './life.js';
 import { loadVoxelPuppet, voxelPuppetFromDoc } from './voxel.js';
 import { makeTownsfolk, KINDS } from './townsfolk.js';
 import { makePost } from './post.js';
-import { collectColliders, mergeStatic, dedupeMaterials } from './optimize.js';
+import { collectColliders, mergeStatic, dedupeMaterials, mergeLocal } from './optimize.js';
 import { makeWeather, ORDER } from './weather.js';
 import { makeWater } from './water.js';
 import { makeAmbience } from './audio.js';
 import { patchDetail, detailUniforms } from './detail.js';
-import { attachFace } from './face.js';
 import { makeSoundscape } from './soundscape.js';
 import { makeHorizon, widenSky } from './horizon.js';
 import { buildShrine } from './shrine.js';
@@ -25,7 +24,7 @@ import { makeRoutines } from './routine.js';
 import { makeRitual } from './ritual.js';
 import { makeMist, makeGlow } from './atmos.js';
 import { loadCastPuppet } from './cast3d.js';
-import { addLeafCards, addLeafCardsToModels } from './foliage.js';
+import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js';
 import { makeProbes } from './probes.js';
 
 const Q = new URLSearchParams(location.search);
@@ -54,7 +53,8 @@ const status = (s) => { $('load').textContent = s; };
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFShadowMap;   // r0.187 dropped PCFSoft; softness comes from shadow.radius
+renderer.shadowMap.enabled = !LOW; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+let shadowTick = false, drsAvg = 16, drsN = 0; const DRS = Q.get('drs') !== '0';   // r0.187 dropped PCFSoft; softness comes from shadow.radius
 let IN_W = 2, IN_H = 2;
 const camera = new THREE.PerspectiveCamera(S.fov, 1, 0.08, 400);
 let post;
@@ -105,7 +105,7 @@ const cast = {};
 for (const name of Object.keys(HOMES)) {
   try {
     const p = await loadCastPuppet(`/out/world/rig/${name}.vox.json`);
-    p.root.position.set(...HOMES[name].pos); p.speech = []; p.root.userData.keep = true;
+    p.root.position.set(...HOMES[name].pos); p.speech = []; p.root.userData.keep = true; p.root.userData.noBake = true;
     p.track = [{ t: 0, pose: 'stand' }]; p.home = HOMES[name]; p.talking = false;
     scene.add(p.root); cast[name] = p;
   } catch { console.warn('missing rig', name); }
@@ -115,6 +115,8 @@ for (const name of Object.keys(HOMES)) {
 const life = buildLife(scene, { duration: 6, townsfolk: false, camera: [{ pos: [0, 0, 0], look: [0, 0, 1] }] });
 // leaf cards over every canopy (pixel-art leaves on flat planes)
 console.info('leaf cards', addLeafCards(life, { density: LOW ? 8 : 18 }), addLeafCardsToModels(scene, { perM2: LOW ? 3 : 7 }));
+// canopies + cards batched per 24 m cell, wind sway on the GPU (was ~1,700 draws)
+console.info('foliage batches', batchFoliage(scene, life));
 const folks = [];
 {
   let seed = 11; const R = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -127,7 +129,7 @@ const folks = [];
     // back and forth along the lane for a long while: one leg per crossing
     const path = []; let t = -R() * len / speed;
     for (let leg = 0; leg < 60; leg++) { path.push({ t, pos: leg % 2 ? [b[0], b[1] + off] : [a[0], a[1] + off] }); t += len / speed + 1.5 + R() * 3; }
-    f.path = path; f.linear = true; f.root.position.y = y; f.root.userData.keep = true;
+    f.path = path; f.linear = true; f.root.position.y = y; f.root.userData.keep = true; f.root.userData.noBake = true;
     if (kind === 'kid' || kind === 'elder') f.gait.stride = 0.8;
     scene.add(f.root); folks.push(f);
   }
@@ -145,38 +147,6 @@ for (const e of steamEmitters) for (let i = 0; i < 12; i++) {
 const water = life.water ? makeWater(life.water) : null;
 if (life.water) life.water.scale.x = 8;                        // the river runs on out of sight both ways
 
-// pot plants: the scanned plants run to ~500k triangles each, a few pixels tall here.
-// Swap in hand-built Indian pots (tulsi, money plant) in the toon style.
-function potPlant(h, seed) {
-  const g = new THREE.Group(), R = (k) => Math.abs(Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1;
-  const terracotta = new THREE.MeshToonMaterial({ color: '#b5603c' }), band = new THREE.MeshToonMaterial({ color: '#efe2c4' });
-  const ph = h * 0.32, pr = h * 0.2;
-  const pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [pr * 0.7, 0], [pr, ph * 0.55], [pr * 0.95, ph * 0.9], [pr * 1.08, ph * 0.95], [pr * 1.05, ph], [0, ph]].map(([x, y]) => new THREE.Vector2(x, y)), 10), terracotta);
-  const b = new THREE.Mesh(new THREE.CylinderGeometry(pr * 0.99, pr * 0.93, ph * 0.08, 10), band); b.position.y = ph * 0.6;
-  g.add(pot, b);
-  const leafC = ['#4f7d3a', '#5f8a3a', '#3f6428'];
-  if (R(1) < 0.5) {                                               // tulsi: dense bushy clusters
-    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(h * (0.1 + R(i + 2) * 0.06), 0), new THREE.MeshToonMaterial({ color: leafC[i % 3] }));
-      l.position.set((R(i + 9) - 0.5) * pr * 1.6, ph + h * (0.12 + R(i + 20) * 0.5), (R(i + 30) - 0.5) * pr * 1.6); l.scale.y = 1.3; g.add(l); }
-  } else {                                                        // money plant / snake plant: strap leaves
-    for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(h * 0.045, h * (0.45 + R(i + 3) * 0.35), 4), new THREE.MeshToonMaterial({ color: leafC[i % 3] }));
-      const a = i / 9 * Math.PI * 2; l.position.set(Math.cos(a) * pr * 0.4, ph + h * 0.22, Math.sin(a) * pr * 0.4); l.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(l); }
-  }
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-  return g;
-}
-{
-  const swap = [];
-  scene.traverse((o) => { if (o.parent && o.name?.startsWith('potted_plant') && !swap.includes(o.parent)) swap.push(o.parent); });
-  const piv = new Set(); for (const o of swap) { let p = o; while (p.parent && p.parent.type === 'Group' && !p.userData.sway) p = p.parent; piv.add(p.userData.sway ? p : o); }
-  let n = 0;
-  for (const p of piv) {
-    const bb = new THREE.Box3().setFromObject(p); const h = bb.max.y - bb.min.y;
-    const plant = potPlant(h, n++); plant.position.set((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2);
-    p.parent.add(plant); p.parent.remove(p);
-  }
-  console.info('pot plants swapped', n);
-}
 
 // ---------- post, weather, colliders, batching ----------
 status('mixing the light');
@@ -188,7 +158,7 @@ const keepMats = new Set([...windowLights.map((w) => w.mat), ...fairyLights.map(
 console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
-// starting grade from the Antigravity look review (rounds 1-3 against the Cycles frames)
+// starting grade from the Antigravity look review (rounds 1-3)
 // then Claude rounds 1-5 toward the founder's references (painterly air, muted ground, vivid red accents)
 const LOOK = { sun: 1.25, hemi: 0.62, bounce: 0.55, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.95, 1.0, 1.06),
   fog: 1.2, expo: 1.4, nightExpo: 0.62, gloss: 2.5, accent: 0.5, lift: 0.5, liftCol: [0.07, 0.075, 0.095], glow: 0.85, rain: 1, rays: 1.8, gi: 1.0, giHemi: 0.65 };
@@ -198,7 +168,7 @@ glow.capture(); console.info('glow materials', glow.count());
 const mist = makeMist(scene, [[4, 3, -118, 34, 0.5], [24, 3, -121, 30, 0.45], [14, 2.5, -112, 40, 0.4], [14, 6, -136, 50, 0.35],
   [8, 1.2, -62, 26, 0.3], [20, 1.2, -76, 26, 0.3], [-30, 1.5, -70, 60, 0.25], [50, 1.5, -66, 60, 0.25]]);
 // baked bounce light (light-probe grids); off on the light preset
-const probes = LOW || Q.get('gi') === '0' ? null : makeProbes(renderer, scene, { perFrame: Number(Q.get('giRate') || 2) });
+const probes = LOW || Q.get('gi') === '0' ? null : makeProbes(renderer, scene, { perFrame: Number(Q.get('giRate') || 1) });
 const weather = makeWeather(scene, { sun, hemi, bounce, post, life, water, puddleSpots: lanePuddles, renderer });
 status('unrolling the plain');
 const horizon = makeHorizon(scene); widenSky(scene, camera);
@@ -217,8 +187,6 @@ const batch = mergeStatic(scene, keep);
 console.info('colliders', col.count, 'batched', batch);
 // surface life: tint drift, grime and streaks so tiled textures stop repeating
 console.info('detail materials', patchDetail(scene, (m) => { for (let p = m; p; p = p.parent) if (p.userData.keep) return true; return false; }));
-// painted faces with eyes that follow you
-const faces = []; for (const n in cast) { if (cast[n].is3d) continue; const f = attachFace(cast[n]); if (f) faces.push(f); }
 
 // ---------- player ----------
 const PLACES = [
@@ -228,7 +196,7 @@ const PLACES = [
   ['Platform 2', [34, 1, -23.4], [-1, 0]], ['Clock tower chowk', [-9, 0, 4], [-0.6, 1]],
   ['Old causeway', [14, 0, -41.2], [0, -1]], ['Adiyogi grove', [14, 0, -104], [0, -1]],
 ];
-const me = { p: new THREE.Vector3(...PLACES[0][1]), vy: 0, yaw: 0, pitch: 0, mode: 'fp', avatar: null, dist: 0, prev: new THREE.Vector3(), vel: new THREE.Vector2(), fly: false, tpDist: 3.0, zoom: 1, grounded: true, avatarFace: null };
+const me = { p: new THREE.Vector3(...PLACES[0][1]), vy: 0, yaw: 0, pitch: 0, mode: 'fp', avatar: null, dist: 0, prev: new THREE.Vector3(), vel: new THREE.Vector2(), fly: false, tpDist: 3.0, zoom: 1, grounded: true };
 const faceTo = ([dx, dz]) => Math.atan2(-dx, -dz);
 me.yaw = faceTo(PLACES[0][2]);
 function goTo(i) {
@@ -237,11 +205,11 @@ function goTo(i) {
 }
 let avatarName = null;
 function setAvatar(name) {
-  if (me.avatar) { scene.remove(me.avatar.root); me.avatar = null; me.avatarFace = null; }
+  if (me.avatar) { scene.remove(me.avatar.root); me.avatar = null; }
   for (const n in cast) cast[n].root.visible = n !== name;
   avatarName = name;
   if (!name) { me.mode = 'fp'; return; }
-  loadCastPuppet(`/out/world/rig/${name}.vox.json`).then((p) => { p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p; me.avatarFace = p.is3d ? null : attachFace(p); me.mode = 'tp'; });
+  loadCastPuppet(`/out/world/rig/${name}.vox.json`).then((p) => { p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p;  me.mode = 'tp'; });
 }
 
 // input
@@ -303,6 +271,7 @@ const sounds = makeSoundscape(amb);
 function startAudio() { amb.start(); sounds.start(); }
 // the local: comes in on the timetable; K rides the next one in from the driver's cab
 const train = makeTrain(scene, sounds);
+console.info('train merged', mergeLocal(scene.getObjectByName('train')));
 // everyone's day: jobs, homes, the tapri, cricket, streams (A* over a walk grid sampled from the colliders)
 const nav = makeNav(col);
 const routines = makeRoutines({ scene, nav, cast, train, sounds });
@@ -428,7 +397,7 @@ function frame() {
     for (let s = 0.4; s <= me.tpDist; s += 0.2) { const q = head.clone().addScaledVector(back, s); if (col.blocked(q.x, q.z, q.y - 1.0, 0.12, [1.0])) { d = Math.max(0.5, s - 0.3); break; } }
     camera.position.copy(head).addScaledVector(back, d).add(new THREE.Vector3(0, 0.25, 0));
     camera.lookAt(head.x + look.x, head.y + look.y * 0.8 + 0.05, head.z + look.z);
-    a.update(t, camera); me.avatarFace?.update(t, camera);
+    a.update(t, camera);
   } else {
     // a gentle head bob while walking
     const bob = me.fly ? 0 : Math.sin(t * 9) * 0.025 * Math.min(1, Math.hypot(me.p.x - me.prev.x, me.p.z - me.prev.z) / dt / 1.4);
@@ -438,8 +407,7 @@ function frame() {
 
   // cast and townsfolk: the day's timetable, stories at the tapri, cricket, streams
   routines.update(t, dt, hours, camera);
-  for (const f of faces) f.update(t, camera);
-  for (const f of folks) { if (f.root.position.distanceTo(camera.position) < 60) f.update(t, camera); }
+  for (const f of folks) { const d = f.root.position.distanceTo(camera.position); f.root.visible = d < 70; if (d < 60) f.update(t, camera); }   // far walkers are lost in the haze anyway
   life.update(t, camera);
   for (const s of puffs) {
     const k = (t * 0.35 + s.userData.phase) % 1, e = s.userData.e;
@@ -448,7 +416,7 @@ function frame() {
   }
   const indoor = col.ground(me.p.x, me.p.z, me.p.y + 7).y > me.p.y + 2;
   const { night } = weather.update(t, dt, hours, camera, gy);
-  // look grade on top of weather (tuned against the Cycles renders; window.roam.look to adjust live)
+  // look grade on top of weather (window.roam.LOOK adjusts it live)
   { const L = LOOK, u = post.uniforms;
     const giOn = probes && probes.done ? 1 : 0;   // once bounce light is baked, the flat sky fill and fake bounce step back
     sun.intensity *= L.sun; hemi.intensity *= L.hemi * (giOn ? L.giHemi : 1); bounce.intensity *= L.bounce * (giOn ? 0.4 : 1);
@@ -460,7 +428,8 @@ function frame() {
     detailUniforms.kgGlow.value = L.glow * (1 - night);
     u.rays.value *= L.rays; u.accent.value = L.accent; u.lift.value = L.lift; u.liftCol.value.setRGB(...L.liftCol);
     u.rainK.value = L.rain * weather.state.rain; u.time.value = t;
-    if (probes) { probes.rebake(`${Math.round(hours * 2)}|${weather.name}`); probes.step(L.gi); } }
+    if (probes) { probes.rebake(`${Math.round(hours)}|${weather.name}`); probes.step(L.gi); }
+    swayUniforms.kgT.value = t; swayUniforms.kgWind.value = life.wind ?? 1; }
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
   amb.update(t, { rain: weather.state.rain, wind: weather.state.wind, night, hours, indoor });
@@ -470,12 +439,22 @@ function frame() {
   if (flashT && performance.now() > flashT) { $('toast').classList.remove('show'); flashT = 0; }
   post.aimSun(sun, camera);
   if (night > 0.5) post.uniforms.sunVis.value = 0;
+  // shadows at 30 Hz: receivers keep the matching shadow matrix, so the only change is a one-frame lag on movers
+  renderer.shadowMap.needsUpdate = (shadowTick = !shadowTick) || me.ride;
   post.render(scene, camera);
+  // dynamic resolution (safety net for slower GPUs): ease the HD render scale up to 1.4 when frames run long
+  if (DRS && P0().pix <= 2 && !S.pix) {
+    drsAvg = drsAvg * 0.95 + dt * 1000 * 0.05;
+    if (++drsN > 45) { drsN = 0; const base = P0().pix, cur = PIX;
+      const nxt = drsAvg > 17.5 ? Math.min(base * 1.4, cur + 0.1) : drsAvg < 13.5 ? Math.max(base, cur - 0.05) : cur;
+      if (Math.abs(nxt - cur) > 0.01) { PIX = nxt; resize(); } }
+  }
 
   frames++; fpsT += dt;
-  if (fpsT > 1) { $('fps').textContent = `${Math.round(frames / fpsT)} fps`; frames = 0; fpsT = 0; }
+  if (fpsT > 1) { $('fps').textContent = `${Math.round(frames / fpsT)} fps${Math.abs(PIX - P0().pix) > 0.01 ? ` ·${PIX.toFixed(2)}x` : ''}`; frames = 0; fpsT = 0; }
   requestAnimationFrame(frame);
 }
+if (probes) { status('baking light'); await new Promise((r) => setTimeout(r, 30)); probes.bakeAll(`${Math.round(hours)}|${weather.name}`); }
 $('load').remove();
 requestAnimationFrame(frame);
 window.roam = { probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };
