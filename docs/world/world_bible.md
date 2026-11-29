@@ -92,10 +92,12 @@ Rules:
 
 ### 5.1 Kabir Chacha, storyteller (02_ai_storytelling)
 
-- **Who:** 58, owns the chai tapri at the bazaar lane corner. A former Hindi
-  theatre actor who left the stage when his father fell ill and took over the
-  tapri. He never stopped performing, he just found a smaller stage. He voices
-  every character himself, and the audience hears him "do" the voices.
+- **Who:** 58, runs the chai tapri at the bazaar lane corner. His father
+  worked in the family circus, and Kabir still remembers the acts he watched
+  as a boy. After the circus closed, Kabir opened the tea stall. He loves
+  telling stories and draws on the timing and suspense he remembers from the
+  circus. He voices every character himself, and the audience hears him
+  "do" the voices.
 - **Corner:** blue tarpaulin roof, kerosene stove, aluminium kettle, steel
   glasses, glass jars of rusk and Parle-G, a chalkboard listing finished novels,
   a wooden bench for listeners. Biscuit the dog asleep under the bench.
@@ -119,7 +121,9 @@ Rules:
 
 - **Who:** 23, BSc dropout turned self taught tech reporter. Runs "Kesarganj
   Times" from her terrace room above her parents' kirana shop. Her mother
-  shouts for her from downstairs sometimes, on camera.
+  shouts for her from downstairs sometimes, on camera. Rhea is the youngest
+  in her family and loves uncovering mysteries. When a story doesn't add up,
+  she keeps asking questions. That curiosity occasionally lands her in trouble.
 - **Corner:** small desk by the window, second-hand laptop, a cheap ring
   light, a phone on a tripod made of books, fairy lights, a cat called Wi-Fi.
   Clock tower visible through the window.
@@ -135,9 +139,10 @@ Rules:
 
 ### 5.3 Vikram, finance guru (04_finance_wealth)
 
-- **Who:** 35, ex bank branch manager who quit after watching too many
-  customers lose money to bad products. Explains money every evening from his
-  second floor balcony with chai, overlooking Kabir's tapri.
+- **Who:** 35, the eldest sibling in his family. He took on household
+  responsibilities as a child after his father became bedridden. He records
+  practical finance tips for Instagram from his second floor balcony,
+  overlooking Kabir's tapri. He dreams big and hopes his channel takes off.
 - **Corner:** plastic chairs, a tulsi pot, clothes line, a steel tiffin, a
   thick cream ledger, a small chalk slate hung on the grill. Sunset behind
   the water tank.
@@ -153,9 +158,10 @@ Rules:
 
 ### 5.4 Aarav, the yatri (03_bhakti_spiritual)
 
-- **Who:** 30, grew up next to the old Shiv mandir in Kesarganj where his
-  grandmother told him the katha. He now travels to the places in those
-  stories and brings them back home.
+- **Who:** 30, an only child who lives a peaceful life in Kesarganj. His
+  father is the pujari at the town's old Shiv mandir, where Aarav grew up
+  hearing katha from his grandmother. He dreams of travelling across India
+  and making videos about its temples and the stories people tell about them.
 - **Corner at home:** a small room with a brass diya, his grandmother's photo,
   a shelf of souvenirs that grows each episode. This is where every episode
   begins and ends.
