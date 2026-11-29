@@ -27,5 +27,5 @@ Consolidated registry of all animation frameworks, agent skills, VFX kits, and r
 
 ## Local Runtime Stack (`runtime/motion_kit/`)
 - `runtime/motion_kit/package.json` (`gsap`, `roughjs`, `three.quarks`, `motion`, `@theatre/core`)
-- `runtime/motion_kit/vendor/` (`sakuga-vfx`, `pixelfx`, `line-art-animation`, `mg-styles-15`)
+- `runtime/motion_kit/vendor/` (`sakuga-vfx`, `pixelfx`, `line-art-animation`); `mg-styles-15` lives once, in `.agents/skills/mg-styles-15`
 - Shared Three.js bridge: `C:\godmode-25d-anime-studio\node_modules\three`
