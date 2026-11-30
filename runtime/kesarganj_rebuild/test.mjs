@@ -13,7 +13,20 @@ assert(move(x,z,0,-5,cfg,0)[1]>-5.9,'closed gate must stop movement');
 assert(move(x,z,0,-5,cfg,open)[1]<-7.0,'open gate must pass');
 assert(!canStand(-1.44,-5.90,cfg,open),'gate pier must stay solid');
 assert(gateDistance(-1.05,-7.12,cfg.gate,open)<.18,'collision rotates with the gate leaf');
-assert(floorAt(.1,-11.2)>.5);
+const near=(a,b)=>assert(Math.abs(a-b)<.0001);
+near(floorAt(.12,-10.48,cfg),.232);
+near(floorAt(.12,-10.83,cfg),.3948);
+near(floorAt(.12,-11.17,cfg),.60);
+near(floorAt(2.22,-11.3,cfg),.60);
+near(floorAt(2.3,-11.3,cfg),0);
+assert(cfg.colliders.filter(c=>c.name==='Low garden wall').length===14);
+for(const side of [-1,1]){
+  const [blocked,z]=move(0,-8.51,side*2.8,0,cfg,open);
+  assert(Math.abs(blocked)<2.15&&Math.abs(blocked)>1.5);
+  assert.equal(z,-8.51);
+}
+const [_,landing]=move(0,-9,0,-2.5,cfg,open);
+assert(landing<-11.2,'wall colliders must not close the shrine approach');
 assert(filmState(0).gate===0&&filmState(3).gate===1);
 assert(filmState(3.9).witness>filmState(0).witness);
-console.log('PASS: GLB identity, closed gate, open passage, rotating leaf, solid pier, steps, camera timing.');
+console.log('PASS: GLB identity, closed gate, open passage, rotating leaf, solid pier, exact tread heights and garden walls, camera timing.');

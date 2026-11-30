@@ -23,12 +23,12 @@ export function move(x,z,dx,dz,spec,angle) {
   }
   return [x,z];
 }
-export function floorAt(x,z) {
-  if(Math.abs(x-.12)>1.92) return 0;
-  if(z< -11.12&&z>=-13.56)return .60;
-  if(z< -10.88&&z>=-11.12)return .41;
-  if(z< -10.48&&z>=-10.88)return .28;
-  return 0;
+export function floorAt(x,z,spec) {
+  let top=0;
+  for(const step of spec.supports){
+    if(Math.abs(x-step.x)<=step.hx&&Math.abs(z-step.z)<=step.hz)top=Math.max(top,step.top);
+  }
+  return top;
 }
 export function filmState(seconds) {
   const gate=ease((seconds-1.05)/1.50);

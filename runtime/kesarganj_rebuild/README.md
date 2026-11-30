@@ -34,3 +34,5 @@ Reference study: [Maurice Däppen's Three.js saloon](https://daeppen.dev/work/po
 Use **Switch to gouache** to compare surface-bound material painting, a warmer practical key, and calmer distance. The package includes both GLBs; source build steps and fixed camera settings are in [PAINTERLY.md](PAINTERLY.md). No change to the release default.
 
 For the tree-only alternate and exact comparisons, see [TREES.md](TREES.md).
+
+The porch surfaces and low walls now share their dimensions with walking. Existing GLBs need no re-export: run `python3 grove_layout.py assets/grove.json` once, then run the Node checks. The full build command writes matched layout metadata automatically.

@@ -4,6 +4,8 @@ from mathutils import Vector
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from grove_layout import TREADS, PLINTH, SIDE_WALLS, WALL_WIDTH, WALL_DEPTH, fresh_contacts
 OUT = Path(sys.argv[sys.argv.index('--') + 1]).resolve() if '--' in sys.argv else HERE / 'assets'
 OUT.mkdir(parents=True, exist_ok=True)
 R = random.Random(71)
@@ -128,9 +130,9 @@ for j in range(24):
 
 # A shrine with deliberate material/scale budget: hand laid stone, large carved planes,
 # and color on the threshold only. Side walls extend the walkable layout, not just a facade.
-for y in [10.65,11.02,11.36]:
-    box('Shrine approach tread',(.12,y,.10+(y-10.60)*.22),(3.7,.47,.22+(y-10.6)*.44),rock[2],.033)
-box('Shrine plinth',(.12,12.34,.30),(4.3,2.45,.6),rock[1],.045)
+for center,size in TREADS:
+    box('Shrine approach tread',center,size,rock[2],.033)
+box('Shrine plinth',*PLINTH,rock[1],.045)
 for i in range(5):
     box('Shrine rear stone course',(.12,13.53,.72+i*.49),(4.09,.28,.49),wall[i%4],.024)
 for sx in [-1,1]:
@@ -154,11 +156,9 @@ for j in range(9):
 cyl('Shikhara finial',(.12,12.41,4.92),(.12,12.41,5.43),.31,.035,warm,9)
 ico('Finial brass knop',(.12,12.41,5.39),(.105,.105,.129),warm,2)
 
-for side in [-1,1]:
-    for j in range(7):
-        y=7.1+j*.47; x=side*(2.22+math.cos(j*.55)*.13)+.10
-        for k in range(2):
-            box('Stone boundary',(x,y,.16+k*.27),(.40,.46,.28),rock[(j+k)%5],.035)
+for i,(x,y) in enumerate(SIDE_WALLS):
+    for k in range(2):
+        box('Stone boundary',(x,y,.16+k*.27),(WALL_WIDTH,WALL_DEPTH,.28),rock[(i%7+k)%5],.035)
 # The arch is the user-operated gate, physically represented in both runtimes.
 for side in [-1,1]:
     x=side*1.40-.04
@@ -200,7 +200,7 @@ marker(box('Sliver of lining',(.23,11.99,1.72),(.038,.031,.46),silver,.006))
 spec={'start':[.0,-2.9], 'bounds':[-3.1,3.1,-14.5,6.75], 'colliders':COLLIDERS,
       'gate':{'x':-1.22,'z':-5.90,'length':2.30,'angle':1.49},
       'shot':{'eye':[.04,-3.55,.68], 'end':[.02,-.20,1.02], 'target':[.04,11.72,1.61]}}
-(OUT/'grove.json').write_text(json.dumps(spec,indent=2))
+(OUT/'grove.json').write_text(json.dumps(fresh_contacts(spec),indent=2))
 # Batch static geometry by 6m cells and material. Retain individual authored objects in Blender.
 from collections import defaultdict
 bpy.context.view_layer.update()

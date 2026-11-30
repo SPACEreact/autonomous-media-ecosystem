@@ -31,6 +31,7 @@ if(painted){
 scene.fog=new T.FogExp2(painted?'#416864':'#284a4a',painted ? .055 : .045);
 const c=new T.PerspectiveCamera(49,1,.07,60);
 const spec=await fetch('./assets/grove.json').then(r=>{if(!r.ok)throw Error('Missing grove layout');return r.json()});
+if(!Array.isArray(spec.supports))throw Error('Grove layout needs its matched porch and wall dimensions');
 const meshUrl=peepals?'./assets/grove-peepal.glb':(painted?'./assets/grove-painted.glb':'./assets/grove.glb');
 const asset=await new GLTFLoader().loadAsync(meshUrl);
 scene.add(asset.scene);
@@ -116,7 +117,7 @@ function frame(now){
    // Neither a closing nor an opening gate can sweep through the walker.
    if(canStand(player.x,player.z,spec,next))player.angle=next;
    [player.x,player.z]=move(player.x,player.z,((x0*co+z0*mi)/n)*dt*2.42,((-x0*mi+z0*co)/n)*dt*2.42,spec,player.angle);
-   player.y=T.MathUtils.damp(player.y,1.54+floorAt(player.x,player.z),18,dt);
+   player.y=T.MathUtils.damp(player.y,1.54+floorAt(player.x,player.z,spec),18,dt);
    c.position.set(player.x,player.y,player.z);c.rotation.set(pitch,yaw,0,'YXZ');
    gate.rotation.y=player.angle;witness.position.z=-12.23;
  }
