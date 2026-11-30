@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kesarganj · The Grove</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<link rel="stylesheet" href="./grove.css">
+</head><body>
+<canvas aria-label="Interactive 3D night grove"></canvas>
+<header><span>KESARGANJ</span><b>The Grove</b><small>ART DIRECTION STUDY 01 · AFTER THE RAIN</small></header>
+<div id="load">Opening the grove…</div>
+<div class="pads"><div id="move" aria-label="Drag to walk"><i></i></div>
+<button id="gate" disabled>Unlatch gate</button></div>
+<footer><span>WASD / arrows: walk · drag to look · E: gate</span><button id="shot">Play camera test</button></footer>
+<script type="module">
+try { await import('./grove.mjs'); }
+catch(error) {
+  console.error(error);
+  const p=document.querySelector('#load');
+  p.textContent='Could not start WebGL. Open this through a local web server on a WebGL 2 browser.';
+  p.classList.add('failed');
+}
+</script>
+</body></html>
