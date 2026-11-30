@@ -8,7 +8,9 @@ from mathutils.bvhtree import BVHTree
 argv=sys.argv[sys.argv.index('--')+1:]
 src,out,manifest=map(Path,argv)
 sys.path.insert(0,str(src.resolve()))
-from world import D,points,sample,river,height,WATER,bank_distance
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from world import D,points,sample,river,stair_nodes,WATER,bank_distance
+from route_surfaces import apply
 out.mkdir(parents=True,exist_ok=True)
 manifest=json.loads(manifest.read_text())
 sc=bpy.context.scene
@@ -20,59 +22,83 @@ def bvh(keys):
         o=ll[name];j=len(vs);vs.extend(o.matrix_world@v.co for v in o.data.vertices)
         fs.extend(tuple(k+j for k in p.vertices) for p in o.data.polygons)
     return BVHTree.FromPolygons(vs,fs)
-road=bvh(['ground','gravel','road','bank'])
-steps=bvh(['Storybook curved ghat, physical tread mesh','Stone switchback to the other bank temple','stone','wood'])
+ramp,aarav,shore=apply(ll,sc)
+ghat='Storybook curved ghat, physical tread mesh'
+switch='Stone switchback to the other bank temple'
+road=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat])
+near=bvh([ghat,'wood',aarav,shore])
+far=bvh([switch,'stone','wood'])
 Z=Vector((0,0,-1))
-def top(tree,x,y,p):
-    return tree.ray_cast(Vector((x,y,p)),Z,3)[0]
 def smooth(pts):
     for _ in range(2):
         pts=[pts[0],*((a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])) for a,b in zip(pts,pts[1:]) for f in (.25,.75)),pts[-1]]
     return pts
-def support(x,y,expected=.0,step=False):
-    r=top(steps if step else road,x,y,expected+.23)
-    if r is None or abs(r.z-expected)>.43:return expected,False
-    return r.z,True
-roads=[];probes=0;miss=0
+roads=[];probes=0
+def support(tree,x,y,z=15,depth=30):
+    global probes
+    probes+=1
+    p,no,_,_=tree.ray_cast(Vector((x,y,z)),Z,depth)
+    if p is None or abs(no.z)<.3:
+        raise RuntimeError(f'No usable floor ({a}, {b}) at {x:.4f}, {y:.4f}, ray {z:.4f}/{depth:.4f}')
+    return (x,y,p.z)
 for r in D['routes']:
     a,b=r['nodes'];mode=r['mode']
     if mode=='boat':
-        pts=[(x,y,.53) for x,y in sample(points(r),.44)]
+        # Level with both timber landings. The separate visual hull can bob.
+        pts=[(x,y,.51) for x,y in sample(points(r),.44)]
         assert all(bank_distance(x,y)<=.03 for x,y,_ in pts)
     elif (a,b)==('ghat','dock'):
-        from world import stair_nodes
         ref=stair_nodes(a,b)
-        pts=[]
-        for n,(x,y,z) in enumerate(ref[:-1]):
-            x1,y1,z1=ref[n+1];xc=(x+x1)*.5;yc=(y+y1)*.5;h=max(z,z1)
-            p,ok=support(xc,yc,h,True);probes+=1;miss+=not ok
-            pts.append((xc,yc,p))
-        pts=[tuple(ref[0]),*pts,tuple(ref[-1])]
+        candidates=[ref[0],*((.5*(x+t),.5*(y+u),max(h,v)) for (x,y,h),(t,u,v) in zip(ref,ref[1:])),ref[-1]]
+        pts=[support(near,x,y,h+.58,1.2) for x,y,h in candidates]
     elif (a,b)==('landing','temple'):
-        from world import stair_nodes
         old=stair_nodes(a,b)[:26]
         route=[tuple(x) for x in manifest['new_route_path']]
-        pts=list(old[:-1])
+        pts=[support(far,x,y,z+.41,1.15) for x,y,z in old[:-1]]
         for A,B in zip(route,route[1:]):
             n=max(1,math.ceil(math.hypot(B[0]-A[0],B[1]-A[1])/.32),math.ceil(abs(B[2]-A[2])/.17))
             for i in range(n):
-                u=(i+.50)/n;v=(i+1)/n
-                x=A[0]+(B[0]-A[0])*u;y=A[1]+(B[1]-A[1])*u;z=A[2]+(B[2]-A[2])*v
-                p,ok=support(x,y,z,True);probes+=1;miss+=not ok
-                pts.append((x,y,p))
-        pts.append(route[-1])
+                # An inside corner exposes only a short part of the final tread.
+                # Witness it before the wider turning tread overlaps its nose.
+                for phase in ((.20,.50) if i==n-1 else (.50,)):
+                    u=(i+phase)/n;v=(i+1)/n
+                    x=A[0]+(B[0]-A[0])*u;y=A[1]+(B[1]-A[1])*u;z=A[2]+(B[2]-A[2])*v
+                    pts.append(support(far,x,y,z+.29,.95))
+        x,y,z=route[-1]
+        pts.append(support(far,x,y,z+.29,.95))
     else:
-        pts=[]
-        for x,y in sample(smooth(points(r)),.43):
-            z=height(x,y)
-            if mode=='highway':z=z+max(0,min(1,(y-176)/22))*(10.25-z)
-            p,ok=support(x,y,z+.12);probes+=1;miss+=not ok
-            pts.append((x,y,p))
-        if mode=='highway':pts[0]=(pts[0][0],pts[0][1],10.26)
+        pts=[support(road,x,y) for x,y in sample(smooth(points(r)),.38)]
     roads.append({'a':a,'b':b,'kind':'ferry' if mode=='boat' else 'walk','points':[[round(v,4) for v in p] for p in pts]})
-assert all(rows['points'] for rows in roads)
+# Disallow instant stance changes at branch points and ferry endpoints.
+ends={}
+for edge in roads:
+    for node,p in ((edge['a'],edge['points'][0]),(edge['b'],edge['points'][-1])):
+        q=ends.setdefault(node,p)
+        if math.dist(p,q)>.004:raise RuntimeError(f'Junction offset {node}: {p} vs {q}')
+assert all(0<len(edge['points']) for edge in roads)
+# Check passage through the highway curb and alongside the old temple slab.
+# This is a targeted clearance audit, not universal walking collision.
+obstacles=bvh(['stone',ramp,switch])
+clearance_probes=0
+for a,b,step,span in [('highway','entry',.05,((47,185),(48.5,194))),
+                        ('landing','temple',.10,((125.95,66.2),(126.50,69.55)))]:
+    edge=next(r for r in roads if r['a']==a and r['b']==b)
+    for L,R in zip(edge['points'],edge['points'][1:]):
+        dx,dy,dz=(v-u for u,v in zip(L,R))
+        t=math.hypot(dx,dy)
+        if t==0:continue
+        n=max(1,math.ceil(t/step))
+        for i in range(n):
+            x,y,z=(L[0]+dx*i/n,L[1]+dy*i/n,L[2]+dz*i/n)
+            if not (span[0][0]<x<span[1][0] and span[0][1]<y<span[1][1]):continue
+            for side in (-.19,0,.19):
+                ox,oy=x-dy/t*side,y+dx/t*side
+                p,*_=obstacles.ray_cast(Vector((ox,oy,z+1.80)),Z,1.54)
+                if p is not None:
+                    raise RuntimeError(f'Blocked walking clearance {a}→{b} at {ox:.3f},{oy:.3f},{z:.3f}; obstacle z={p.z:.3f}')
+                clearance_probes+=1
 graph={'routes':roads,'places':D['places'],'waterline':WATER,'bounds':D['bounds'],
-       'river':[[y,*river(y)] for y in range(-23,234,2)],'support_probes':probes,'support_fallbacks':miss}
+       'river':[[y,*river(y)] for y in range(-23,234,2)],'support_probes':probes,'support_fallbacks':0,'targeted_clearance_probes':clearance_probes}
 (out/'route.json').write_text(json.dumps(graph,separators=(',',':'))+'\n')
 # Use the centre swatches of the Blender material ramps; no screenshot projection.
 def rgb1(f):
@@ -123,7 +149,7 @@ for o in list(sc.objects):
         pn=feed(xyz.tobytes());cn=feed(color);ti=feed(indices.tobytes())
         flag=(1 if o.name=='water' else 2 if o.name.startswith('ripple') else
               3 if o.name in ('stone','gravel','Storybook curved ghat, physical tread mesh',
-                             'Stone switchback to the other bank temple','Chamfered temple embankment') else
+                             'Stone switchback to the other bank temple','Chamfered temple embankment',aarav,shore) else
               4 if o.name in ('wood','hero bark') else
               5 if o.name.startswith(('leaf','peepal')) else 0)
         objects.append(dict(name=o.name,p=pn,c=cn,i=ti,vc=len(used),ic=len(indices),flag=flag))
@@ -132,4 +158,4 @@ if not objects:raise RuntimeError('Empty geometry')
 (out/'mesh.bin').write_bytes(B)
 summary={'objects':objects,'bytes':len(B),'triangles':sum(o['ic']//3 for o in objects)}
 (out/'mesh.json').write_text(json.dumps(summary,separators=(',',':'))+'\n')
-print('ROAM EXPORT',len(B),summary['triangles'],len(objects),'tread/path probes',probes,miss)
+print('ROAM EXPORT',len(B),summary['triangles'],len(objects),'tread/path probes',probes,0)

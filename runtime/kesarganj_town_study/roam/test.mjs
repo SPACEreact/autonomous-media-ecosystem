@@ -21,6 +21,15 @@ for(const id of landids.filter(i=>i!=='landing'&&i!=='temple'&&i!=='entry')){
  const p=new Roam(data);assert(p.plan(id),id);sync(p);assert.equal(p.node,id);
 }
 assert.equal(data.routes.filter(r=>r.kind==='ferry').length,1);
+const positions=new Map();
+for(const edge of data.routes){
+ for(const [id,pos] of [[edge.a,edge.points[0]],[edge.b,edge.points.at(-1)]]){
+  if(positions.has(id)) assert(Math.hypot(...pos.map((x,i)=>x-positions.get(id)[i]))<=.004,id);
+  else positions.set(id,pos);
+ }
+}
+assert.equal(data.support_fallbacks,0);
+assert(data.support_probes>1000&&data.targeted_clearance_probes>=400);
 const maxSlope=Math.max(...data.routes.filter(r=>r.kind==='walk').flatMap(e=>e.points.slice(1).map((p,i)=>Math.abs(p[2]-e.points[i][2]))));
-assert(maxSlope<=.54,maxSlope);
-console.log(JSON.stringify({namedLandEndpoints:landids.length,edges:data.routes.length,maxSampleRiseM:maxSlope,fullOutAndBack:'pass',blockedLandCrossing:'pass'}));
+assert(maxSlope<=.18,maxSlope);
+console.log(JSON.stringify({namedLandEndpoints:landids.length,edges:data.routes.length,maxSampleRiseM:maxSlope,supportProbes:data.support_probes,clearanceProbes:data.targeted_clearance_probes,junctions:'pass',fullOutAndBack:'pass',blockedLandCrossing:'pass'}));

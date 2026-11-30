@@ -83,9 +83,17 @@ def vp(e,yaw,tilt):
     t=1/tan(.54);n=.065;end=490
     P=[t/(W/H),0,0,0,0,t,0,0,0,0,(end+n)/(n-end),-1,0,0,2*end*n/(n-end),0]
     return [sum(P[j+k*4]*a[q*4+k] for k in range(4)) for q in range(4) for j in range(4)]
+graph=json.loads((p/'route.json').read_text())
+def standing(a,b,y):
+    pts=next(e['points'] for e in graph['routes'] if (e['a'],e['b'])==(a,b))
+    x,y,z=min(pts,key=lambda p:abs(p[1]-y))
+    return (x,y,z+1.61)
 for name,P,yaw,tilt in [
     ('town-gully',(59,103,4.3),-.53,-.03),('ghat',(66.9,57.0,3.07),.32,-.09),
     ('river',(93.9,51,2.18),.56,-.05),('temple-landing',(118.1,66.5,2.3),.22,.42),
+    ('turnoff-ramp',standing('highway','entry',191.4),1.46,-.19),
+    ('ghat-approach',standing('aarav','ghat',61.1),-.58,-.12),
+    ('temple-switchback',standing('landing','temple',67.0),1.53,.13),
 ]:
     clear(0x4000|0x100);um(M,1,0,(f*16)(*vp(P,yaw,tilt)));u3(eye,*P);ut(time,2.)
     for g,n,flag in items:
@@ -96,4 +104,4 @@ for name,P,yaw,tilt in [
     img=Image.frombytes('RGBA',(W,H),bytes(data)).transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert('RGB')
     assert len(img.getcolors(W*H))>500, name
     img.save(out/(name+'.jpg'), quality=94)
-print('Four OpenGL ES 3 screenshots using exported geometry and runtime shaders; no GL errors')
+print('Seven OpenGL ES 3 screenshots using exported geometry and runtime shaders; no GL errors')

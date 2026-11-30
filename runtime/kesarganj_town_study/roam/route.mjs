@@ -38,7 +38,7 @@ export class Roam {
   }
   activate(route,to) {
     const points=(route.a===this.node?route.points:[...route.points].reverse()).map(x=>[...x]);
-    // Land junction blending is tiny, and there is never an interpolation across ferry and walking state.
+    // Export acceptance requires the same stance at every land/boat junction.
     const arc=[0];
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i];
