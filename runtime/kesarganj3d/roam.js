@@ -3,9 +3,12 @@
 // ambience and teleports to every corner. Built to stay light: renders at the
 // pixel-art resolution, batches static meshes, uses box colliders.
 import * as THREE from 'three';
+import { buildSetFx } from './set_fx.js';
+import { makeChaiBucket, makeChaiCup, makeTowerShutter } from './chai_props.js';
+import { makeNewspaper } from './newspaper.js';
 import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js';
 import { dressInteriors } from './decor.js';
-import { preloadPhotos, dressTown } from './assets.js';
+import { preloadPhotos, dressTown, placePlayerBicycle } from './assets.js';
 import { buildLife } from './life.js';
 import { loadVoxelPuppet, voxelPuppetFromDoc } from './voxel.js';
 import { makeTownsfolk, KINDS } from './townsfolk.js';
@@ -84,8 +87,85 @@ status('painting walls');
 await preloadPhotos();
 status('raising the town');
 buildTown(scene);
+const setFx = buildSetFx(scene);
+let nextDust=0;
+const towerShutter=makeTowerShutter(scene);
+let shutterSettled=false;
+const doors = [];
+scene.traverse(o => { if(o.userData.door) doors.push(o); });
+const doorPoint = new THREE.Vector3();
+function nearbyDoor() {
+  if (me.fly) return null;
+  let nearest = null, distance = 2.2 ** 2;
+  for (const door of doors) {
+    const d = door.getWorldPosition(doorPoint).distanceToSquared(me.p);
+    if (d < distance) { nearest = door; distance = d; }
+  }
+  return nearest;
+}
+function useDoor() {
+  const node = nearbyDoor();
+  if (node) {
+    const door = node.userData.door;
+    door.target = door.target ? 0 : door.swing;
+  }
+}
+const lanePaper = makeNewspaper(scene);
+lanePaper.paper.position.set(.245,1.105,-2.95);
+lanePaper.paper.rotation.x = -Math.PI/2+.04;
+lanePaper.shape(0,.94,.24);
+const tapriChai = makeChaiBucket(scene);
+tapriChai.basket.userData.keep=true;
+tapriChai.rope.userData.keep=true;
+const {cup:roamCup,stir:stirChai}=makeChaiCup(tapriChai.basket);
+roamCup.position.set(.042,.024,0);
+const ropeHigh=7.44;
+let liftChai=false, chaiTravel=0, chaiStop=-10;
+const studioChair=scene.getObjectByName('rhea-desk-chair');
+const studioLight=scene.getObjectByName('rhea-laptop-light');
+const chairFeet=new THREE.Vector3();
+let chairPulled=false, chairDustAt=0;
+const nearChair=()=>!me.fly&&studioChair.getWorldPosition(chairFeet).distanceToSquared(me.p)<1.52;
+const nearChai=()=>!me.fly && Math.hypot(me.p.x-2.49,me.p.z+3.07)<1.75 &&
+  (me.p.y<1.2 || Math.abs(me.p.y-6.3)<.8);
+function useSet() {
+  if (ridingBike) toggleBike();
+  else if (nearbyDoor()) useDoor();
+  else if (nearChai()) { liftChai=!liftChai; chaiStop=-1; }
+  else if (nearChair()) chairPulled=!chairPulled;
+  else {
+    const tap=setFx.nearestTap(me.p);
+    if(tap) setFx.toggleTap(tap);
+    else if(canMount()) toggleBike();
+  }
+}
+function updateChai(t,dt) {
+  const prev=chaiTravel;
+  chaiTravel=THREE.MathUtils.clamp(chaiTravel+(liftChai?dt/2.8:-dt/2.8),0,1);
+  const p=THREE.MathUtils.smoothstep(chaiTravel,0,1);
+  tapriChai.basket.position.y=THREE.MathUtils.lerp(1.25,6.93,p);
+  tapriChai.basket.rotation.y=Math.sin(p*Math.PI)*.11;
+  const ropeLow=tapriChai.basket.position.y+.32;
+  tapriChai.rope.position.y=(ropeLow+ropeHigh)/2;
+  tapriChai.rope.scale.y=ropeHigh-ropeLow;
+  if(prev!==chaiTravel&&(chaiTravel===0||chaiTravel===1)) chaiStop=t;
+  stirChai(t-chaiStop);
+}
+updateChai(0,0);
 status('dressing the lanes');
-await dressTown(scene);
+const dressedTown = await dressTown(scene,{stream:true});
+const bike=await placePlayerBicycle(scene);
+const wheels=bike?['wheel-front','wheel-rear'].map(n=>bike.getObjectByName(n)).filter(Boolean):[];
+let ridingBike=false, oldMode='fp', lastSpray=0;
+const canMount=()=>bike&&!me.fly&&!me.ride&&bike.position.distanceToSquared(me.p)<1.5;
+function toggleBike() {
+  if(ridingBike) { ridingBike=false; me.mode=oldMode; return; }
+  if(!canMount()) return;
+  oldMode=me.mode;
+  me.mode='fp';
+  ridingBike=true;
+  me.p.copy(bike.position);
+}
 { const [ax, , az] = LANDMARKS.aaravHome.pos, [mx, , mz] = LANDMARKS.mandir.pos; dressInteriors(scene, -Math.atan2(mx - ax, az - mz)); }
 status('raising the statue');
 const shrine = buildShrine(scene);
@@ -108,6 +188,7 @@ const cast = {};
 for (const name of Object.keys(HOMES)) {
   try {
     const p = await loadCastPuppet(new URL(`../../out/world/rig/${name}.vox.json`, import.meta.url).href);
+    p.roamGait=true;
     p.root.position.set(...HOMES[name].pos); p.speech = []; p.root.userData.keep = true; p.root.userData.noBake = true;
     p.track = [{ t: 0, pose: 'stand' }]; p.home = HOMES[name]; p.talking = false;
     scene.add(p.root); cast[name] = p;
@@ -198,7 +279,7 @@ if (life.water) keep.add(life.water); if (life.sky) keep.add(life.sky);
 scene.traverse((o) => { if (o.userData.keep) keep.add(o); });          // leaf-card trees, cast
 status('laying the paths');
 const col = collectColliders(scene, keep);
-const batch = mergeStatic(scene, keep, 64, keepMats);
+const batch = mergeStatic(scene, keep, 24, keepMats);
 console.info('colliders', col.count, 'batched', batch);
 // surface life: tint drift, grime and streaks so tiled textures stop repeating
 console.info('detail materials', patchDetail(scene, (m) => { for (let p = m; p; p = p.parent) if (p.userData.keep) return true; return false; }));
@@ -210,11 +291,16 @@ const PLACES = [
   ['Ghat', [-5, 0.1, -38.4], [-1, -0.25]], ['Mandir', [-15.5, 0.1, -37.5], [-1, -0.4]],
   ['Platform 2', [34, 1, -23.4], [-1, 0]], ['Clock tower chowk', [-9, 0, 4], [-0.6, 1]],
   ['Old causeway', [14, 0, -41.2], [0, -1]], ['Adiyogi grove', [14, 0, -104], [0, -1]],
+  ['Kabir’s house', [-3.89,0,-14.25], [0,-1]],
+  ['Vikram’s house', [6.11,0,-4.46], [0,-1]],
+  ['Rhea’s house', [-12.88,0,-2.40], [0,-1]],
+  ['Aarav’s family wing', [-33.84,0,-22.18], [0,-1]],
 ];
 const me = { p: new THREE.Vector3(...PLACES[0][1]), vy: 0, yaw: 0, pitch: 0, mode: 'fp', avatar: null, dist: 0, prev: new THREE.Vector3(), vel: new THREE.Vector2(), fly: false, tpDist: 3.0, zoom: 1, grounded: true };
 const faceTo = ([dx, dz]) => Math.atan2(-dx, -dz);
 me.yaw = faceTo(PLACES[0][2]);
 function goTo(i) {
+  if(ridingBike) toggleBike();
   const [, pos, dir] = PLACES[i]; me.p.set(pos[0], pos[1] + 0.4, pos[2]); me.vy = 0; me.yaw = faceTo(dir); me.pitch = 0;
   $('place').value = String(i);
 }
@@ -224,7 +310,7 @@ function setAvatar(name) {
   for (const n in cast) cast[n].root.visible = n !== name;
   avatarName = name;
   if (!name) { me.mode = 'fp'; return; }
-  loadCastPuppet(new URL(`../../out/world/rig/${name}.vox.json`, import.meta.url).href).then((p) => { p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p;  me.mode = 'tp'; });
+  loadCastPuppet(new URL(`../../out/world/rig/${name}.vox.json`, import.meta.url).href).then((p) => { p.roamGait=true; p.speech = []; p.track = [{ t: 0, pose: 'stand' }]; scene.add(p.root); me.avatar = p;  me.mode = 'tp'; });
 }
 
 // input
@@ -234,16 +320,17 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
   keys.add(e.code); startAudio();
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
-  if (e.code === 'Space' && !me.fly && me.grounded) { me.vy = 4.6; me.grounded = false; }
-  if (e.code === 'KeyG') { me.fly = !me.fly; me.vy = 0; flash(me.fly ? 'Free camera: WASD, Q/E down/up, wheel speed' : 'Walking'); }
+  if (e.code === 'Space' && !ridingBike && !me.fly && me.grounded) { me.vy = 4.6; me.grounded = false; }
+  if (e.code === 'KeyG') { if(ridingBike) toggleBike(); me.fly = !me.fly; me.vy = 0; flash(me.fly ? 'Free camera: WASD, Q/E down/up, wheel speed' : 'Walking'); }
+  if (e.code === 'KeyE' && !e.repeat) useSet();
   if (e.code === 'KeyO') document.body.classList.toggle('photo');
   if (e.code === 'KeyN') { const n = sounds.nextScore(); if (n !== undefined) flash(n === 'music' ? 'Score: Indian Meditations' : n === 'music_alt' ? 'Score: Meditation Sitar' : 'Score off'); }
   if (e.code === 'Comma') $('settings').classList.toggle('show');
   if (e.code === 'KeyQ' && !me.fly) cycleQuality();
-  if (e.code === 'KeyV') setAvatar(avatarName ? null : 'kabir');
-  if (e.code === 'KeyC') { const names = Object.keys(cast); setAvatar(names[(names.indexOf(avatarName) + 1) % names.length]); }
+  if (e.code === 'KeyV' && !ridingBike) setAvatar(avatarName ? null : 'kabir');
+  if (e.code === 'KeyC' && !ridingBike) { const names = Object.keys(cast); setAvatar(names[(names.indexOf(avatarName) + 1) % names.length]); }
   if (e.code === 'KeyT') clock.run = !clock.run;
-  if (e.code === 'KeyK') rideTrain();
+  if (e.code === 'KeyK' && !ridingBike) rideTrain();
   if (e.code === 'BracketRight') hours = (hours + 0.5) % 24;
   if (e.code === 'BracketLeft') hours = (hours + 23.5) % 24;
   if (e.code === 'KeyM') amb.toggle();
@@ -252,6 +339,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') setWeather(ORDER[(ORDER.indexOf(weather.name) + 1) % ORDER.length]);
   const d = '123456'.indexOf(e.key); if (d >= 0) setWeather(ORDER[d]);
 });
+$('door').addEventListener('click', useSet);
 addEventListener('keyup', (e) => keys.delete(e.code));
 canvas.addEventListener('click', () => { startAudio(); if (!('ontouchstart' in window)) canvas.requestPointerLock?.()?.catch?.(() => {}); });
 // mouse look: pointer lock when allowed, otherwise drag with the button held
@@ -296,7 +384,7 @@ const train = makeTrain(scene, sounds);
 console.info('train merged', mergeLocal(scene.getObjectByName('train')));
 // everyone's day: jobs, homes, the tapri, cricket, streams (A* over a walk grid sampled from the colliders)
 const nav = makeNav(col);
-const routines = makeRoutines({ scene, nav, cast, train, sounds });
+const routines = makeRoutines({ scene, nav, cast, train, sounds, col });
 // after eleven: sadhus at the dhuni, and visitors over the water
 const ritual = makeRitual({ scene, shrine, sounds });
 const hhmm = (h) => `${String(Math.floor(h % 24)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
@@ -361,14 +449,21 @@ function step(dt) {
     me.p.y += ((keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0)) * sp;
     const g = col.ground(me.p.x, me.p.z, me.p.y + 0.5); return g.y === -Infinity ? 0 : g.y;
   }
-  const target = run ? 4.8 : slow ? 0.9 : 2.0;
+  const target = ridingBike ? (slow?1.4:5.0) : run ? 4.8 : slow ? 0.9 : 2.0;
   const want = new THREE.Vector2((fwd.x * -iz + right.x * ix) * target, (fwd.z * -iz + right.z * ix) * target);
   me.vel.lerp(want, 1 - Math.exp(-dt * (len ? 12 : 16)));
   const dx = me.vel.x * dt, dz = me.vel.y * dt;
   const tryMove = (x, z) => {
     const g = col.ground(x, z, me.p.y + STEP);
     if (g.water || g.y < me.p.y - 3) return false;                  // no walking into the river or off roofs
-    if (col.blocked(x, z, Math.max(me.p.y, g.y))) return false;
+    if (col.blocked(x,z,Math.max(me.p.y,g.y),ridingBike?.32:.26)) return false;
+    if(ridingBike) {
+      if(Math.abs(g.y-me.p.y)>.22) return false;
+      for(const sign of [-1,1]) {
+        const px=x+Math.sin(bike.rotation.y)*sign*.58, pz=z+Math.cos(bike.rotation.y)*sign*.58;
+        if(col.blocked(px,pz,g.y,.23,[.25,.62,.95])||col.ground(px,pz,g.y+.16).water) return false;
+      }
+    }
     me.p.x = x; me.p.z = z; return true;
   };
   if (dx || dz) { if (!tryMove(me.p.x + dx, me.p.z + dz)) { tryMove(me.p.x + dx, me.p.z) || tryMove(me.p.x, me.p.z + dz); } }
@@ -448,6 +543,46 @@ function frame() {
   steamGeo.attributes.aSize.needsUpdate = true;
   steamGeo.attributes.aAlpha.needsUpdate = true;
   const indoor = col.ground(me.p.x, me.p.z, me.p.y + 7).y > me.p.y + 2;
+  const doorButton = $('door');
+  const nearby = nearbyDoor();
+  const canUseBucket=nearChai();
+  const canMoveChair=nearChair();
+  const bikeAction=ridingBike||canMount();
+  const tapAction=!me.fly&&setFx.nearestTap(me.p);
+  doorButton.hidden = !nearby && !canUseBucket && !canMoveChair && !bikeAction && !tapAction;
+  if (nearby || canUseBucket || canMoveChair || bikeAction || tapAction) {
+    const label = ridingBike ? 'Get off bicycle' : nearby ? (nearby.userData.door.target ? 'Close door' : 'Open door')
+      : canUseBucket ? (liftChai ? 'Lower chai' : 'Raise chai')
+        : canMoveChair ? (chairPulled ? 'Push in chair' : 'Pull out chair')
+          : tapAction ? (setFx.tapRunning(tapAction)?'Close tap':'Open tap') : 'Ride bicycle';
+    if (doorButton.textContent !== label) doorButton.textContent = label;
+  }
+  for (const node of doors) {
+    const door=node.userData.door;
+    const previous=door.angle;
+    door.angle=THREE.MathUtils.damp(previous,door.target,13,dt);
+    node.rotation.y=door.angle;
+    node.updateMatrixWorld(true);
+    if(nearby===node && door.target===0 && Math.abs(door.angle-previous)>.001 &&
+       col.blocked(me.p.x,me.p.z,me.p.y,.23)) {
+      node.rotation.y=door.angle=previous;
+      node.updateMatrixWorld(true);
+    }
+  }
+  const chairPrev=studioChair.position.z;
+  const chairNext=THREE.MathUtils.damp(chairPrev,chairPulled?.60:.92,10,dt);
+  studioChair.position.z=chairNext;
+  studioChair.updateMatrixWorld(true);
+  if (canMoveChair && col.blocked(me.p.x,me.p.z,me.p.y)) {
+    studioChair.position.z=chairPrev;
+    studioChair.updateMatrixWorld(true);
+  } else if (Math.abs(chairPrev-chairNext)>.0015 && t>=chairDustAt) {
+    studioChair.localToWorld(chairFeet.set(-.18,.03,-.18));
+    setFx.dustAt(chairFeet.x,chairFeet.y,chairFeet.z,t,.30);
+    chairDustAt=t+.22;
+  }
+  if(studioLight) studioLight.intensity=.36+.025*Math.sin(t*6);
+  updateChai(t,dt);
   const { night } = weather.update(t, dt, hours, camera, gy);
   // look grade on top of weather (window.roam.LOOK adjusts it live)
   { const L = LOOK, u = post.uniforms;
@@ -460,15 +595,43 @@ function frame() {
     detailUniforms.kgSunDir.value.copy(sun.position).sub(sun.target.position).normalize(); detailUniforms.kgSunCol.value.copy(sun.color).multiplyScalar(1.15);
     detailUniforms.kgGlow.value = L.glow * (1 - night);
     u.rays.value *= L.rays; u.accent.value = L.accent; u.lift.value = L.lift; u.liftCol.value.setRGB(...L.liftCol);
-    u.rainK.value = L.rain * weather.state.rain; u.time.value = t;
+    u.rainK.value = indoor ? 0 : L.rain * weather.state.rain; u.time.value = t;
     if (probes) { const gp = hours < 5.5 ? 'night' : hours < 9.5 ? 'morn' : hours < 16 ? 'day' : hours < 19 ? 'gold' : 'night';
       probes.rebake(`${gp}|${weather.name}`); if (++giTick % 6 === 0) probes.step(L.gi); probes.activate(camera.position); }
     swayUniforms.kgT.value = t; swayUniforms.kgWind.value = life.wind ?? 1; }
+  if (lanePaper.paper.position.distanceToSquared(camera.position) < 100) lanePaper.shape(t,.94,.24);
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
+  dressedTown.userData.updateVisibleProps(camera);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
   amb.update(t, { rain: weather.state.rain, wind: weather.state.wind, night, hours, indoor });
   const spd = Math.hypot(me.p.x - me.prev.x, me.p.z - me.prev.z) / Math.max(dt, 1e-3);
-  sounds.update(t, dt, { camera, hours, night, rain: weather.state.rain, indoor, walking: !me.fly && me.grounded && spd > 0.4, speed: spd,
+  if(ridingBike) {
+    const dx=me.p.x-me.prev.x, dz=me.p.z-me.prev.z;
+    bike.position.copy(me.p);
+    if(spd>.15) {
+      const heading=Math.atan2(dx,dz);
+      const yaw=heading-bike.rotation.y;
+      bike.rotation.y+=Math.atan2(Math.sin(yaw),Math.cos(yaw))*Math.min(1,dt*14);
+      for(const wheel of wheels) wheel.rotation.x-=Math.hypot(dx,dz)/.31;
+      const puddle=lanePuddles.some(([x,,z,r])=>Math.hypot(x-me.p.x,z-me.p.z)<r*.52);
+      if(puddle&&weather.state.wet>.34&&t>=lastSpray) {
+        setFx.sprayAt(me.p.x,me.p.y,me.p.z,Math.sin(heading),Math.cos(heading),t);
+        lastSpray=t+.11;
+      }
+    }
+  }
+  if (!ridingBike && !me.fly && me.grounded && spd>.8 && weather.state.wet<.26 && me.p.y<.32 && t>=nextDust) {
+    setFx.dustAt(me.p.x,me.p.y,me.p.z,t);
+    nextDust=t+.37;
+  }
+  const shutterClose=hours>=18 || hours<6;
+  towerShutter.rotation.y=THREE.MathUtils.damp(towerShutter.rotation.y,shutterClose?0:-1.1,3.5,dt);
+  if(shutterClose && !shutterSettled && towerShutter.rotation.y>-.035) {
+    setFx.dustAt(-15.55,11.05,10.6,t,.26);
+    shutterSettled=true;
+  } else if(!shutterClose) shutterSettled=false;
+  setFx.update(t,camera,{rain:weather.state.rain,night,hour:hours});
+  sounds.update(t, dt, { camera, hours, night, rain: weather.state.rain, indoor, walking: !ridingBike && !me.fly && me.grounded && spd > 0.4, speed: spd,
     surface: weather.state.rain > 0.3 && !indoor ? 'foot_water' : me.p.y > 5 ? 'foot_wood' : 'foot_stone' });
   if (flashT && performance.now() > flashT) { $('toast').classList.remove('show'); flashT = 0; }
   post.aimSun(sun, camera);
@@ -497,4 +660,4 @@ function frame() {
 }
 $('load').remove();
 requestAnimationFrame(frame);
-window.roam = { probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };
+window.roam = { get propState() { return { chaiTravel, liftChai, chairPulled, ridingBike }; }, probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

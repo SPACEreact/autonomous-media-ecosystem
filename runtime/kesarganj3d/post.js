@@ -43,7 +43,24 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     vec3 dv3=dof;
     if(dofAuto>0.&&dof.z>0.){ vec2 cc=floor(res*.5); float fd=min(min(lin(cc),lin(cc+vec2(6,4)*rs)),min(lin(cc-vec2(6,4)*rs),lin(cc+vec2(-6,4)*rs)));
       fd=min(fd,60.); dv3=vec3(fd, max(dof.y, fd*1.4), dof.z); }
-    if(dv3.z>0.){ float r=clamp(abs(d0-dv3.x)/dv3.y,0.,1.); r=(dofAuto>0.?r*r:r)*dv3.z; if(r>0.4){ vec3 a=h0; for(int i=0;i<6;i++){ float an=float(i)*1.0472+j; a+=hdr(px+floor(vec2(cos(an),sin(an))*r*rs+.5)); } h0=a/7.; } }
+    if(dv3.z>0.){
+      float r=clamp(abs(d0-dv3.x)/max(.01,dv3.y)*dv3.x/max(.1,d0),0.,1.)*dv3.z;
+      if(r>.4){
+        vec3 sum=h0;
+        float weights=1.;
+        for(int i=0;i<12;i++){
+          float f=float(i);
+          float a=f*2.399963;
+          vec2 samplePx=px+vec2(cos(a),sin(a))*sqrt((f+.5)/12.)*r*rs;
+          float sampleDepth=lin(samplePx);
+          float tolerance=max(.025,d0*.034);
+          float weight=1.-smoothstep(tolerance,tolerance*3.,abs(sampleDepth-d0));
+          sum+=hdr(samplePx)*weight;
+          weights+=weight;
+        }
+        h0=sum/weights;
+      }
+    }
     vec3 c=toneMap(h0);
     // depth AO: darken creases where nearby pixels sit a little closer than this one
     if(!sky && aoK>0.){ float occ=0.; for(int i=0;i<6;i++){ float an=float(i)*1.0472+j; vec2 o=floor(vec2(cos(an),sin(an))*(2.+float(i/3)*2.)*rs+.5);
@@ -79,12 +96,22 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     if(sunVis>0.){ vec2 dv=(sunUV*res-px)/12.; float acc=0.; vec2 p=px+dv*(bayer(px)+0.5); for(int i=0;i<12;i++){ p+=dv; if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break; acc+=step(0.99999,raw(p))*(1.-float(i)/12.); }
       float fall=1.-smoothstep(0.,0.9,length((sunUV-vUv)*vec2(res.x/res.y,1.)));
       c+=sunCol*acc/12.*rays*sunVis*(0.35+0.65*fall)*0.9; }
-    // rain streaks in screen space: slanted, wider at 960px, brighter where the scene behind is bright (lamps)
-    if(rainK>0.){ vec2 q=vUv*vec2(res.x/res.y,1.)*vec2(70.,5.); q.x+=q.y*0.18; float col=floor(q.x);
-      float hsh=fract(sin(col*91.7)*43758.5); float y=fract(q.y*0.7+time*(2.6+hsh*1.4)+hsh*7.);
-      float streak=step(0.62,hsh)*smoothstep(0.0,0.08,y)*(1.-smoothstep(0.08,0.32,y))*(1.-smoothstep(0.05,0.19,abs(fract(q.x)-0.5)));
-      float behind=min(1.,dot(hdr(px+vec2(0.,6.)*rs),vec3(.299,.587,.114)));
-      c+=streak*rainK*(0.12+0.65*behind)*vec3(.85,.92,1.); }
+    // Sparse lens droplets. World rain is drawn in the weather scene.
+    if(rainK>0.){
+      float slot=floor(time/7.4);
+      float seed=fract(sin(slot*91.7+17.1)*43758.5);
+      float age=mod(time,7.4)-1.7-seed*1.8;
+      if(seed<clamp(rainK*.42,0.,.65)&&age>=0.&&age<1.4){
+        vec2 origin=vec2(.12+.76*fract(seed*19.7),.45+.44*fract(seed*34.5));
+        vec2 d=(vUv-origin+vec2(age*.008,age*age*.065))*vec2(res.x/res.y,1.);
+        vec2 shape=d/vec2(.012,.015+age*.013);
+        float edge=length(shape);
+        float cover=(1.-smoothstep(.71,1.05,edge))*smoothstep(0.,.09,age)*(1.-smoothstep(.9,1.4,age));
+        vec3 refracted=toneMap(hdr(px-shape*vec2(3.,5.)*rs));
+        c=mix(c,refracted,cover*.72);
+        c+=cover*smoothstep(.68,.92,edge)*smoothstep(-.4,.8,shape.y)*.075;
+      }
+    }
     c+=flash*vec3(.75,.8,1.);
     // vignette
     vec2 vq=vUv-.5; c*=1.-vig*pow(length(vq*vec2(1.,.8))*1.45,2.6);

@@ -47,6 +47,92 @@ function holedWall(g, w, h, t, hole, material, x, y, z, ry = 0) {
   return wg;
 }
 
+function hingedDoor(parent, name, x, y, z, width, height, swing) {
+  const hinge = group(parent, x - width/2, y, z);
+  hinge.name = name;
+  hinge.userData.keep = true;
+  hinge.userData.door = { swing, target:0, angle:0 };
+  const leaf = box(width-.04,height-.04,.065,woodM(width,height,'#ad7b51','door'),width/2,height/2,0,hinge);
+  leaf.userData.movingCollider = true;
+  for (const side of [-1,1]) {
+    box(.24,height-.30,.018,'#805331',width*.32,height/2,side*.037,hinge);
+    box(.10,.042,.064,'#b99255',width-.11,1.02,side*.075,hinge);
+  }
+  return hinge;
+}
+
+// The stair bay shares the same collision meshes in roam and the shot scene.
+export function buildResidentialCore(g, name, width, depth, top, stories, color) {
+  const wall=plasterM(color,name,width,3.1);
+  const floor=tileM(width,depth,'#ac9680',name);
+  const h=top/stories, halfW=width/2, halfD=depth/2;
+  const lane=1.18, bay=2*lane+.12, split=halfW-bay;
+  const front=halfD-1.16, rear=-halfD+1.16;
+  const stairZ=(front+rear)/2, run=front-rear;
+  const tread=run/9, rise=h/18;
+  const entranceX=split+lane*.5;
+  g.userData.house=name;
+  const route=[[entranceX,0,halfD+.53],[entranceX,0,front+.26]];
+  g.userData.stairRoute=route;
+  holedWall(g,width,top,.18,{x:entranceX,y:0,w:1.08,h:2.26},wall,0,0,halfD);
+  holedWall(g,width,top,.18,null,wall,0,0,-halfD);
+  for (const sign of [-1,1]) holedWall(g,depth,top,.18,null,wall,sign*halfW,0,0,Math.PI/2);
+  hingedDoor(g,name+'-entrance',entranceX,0,halfD,1.08,2.23,1.48);
+  box(1.6,.12,.68,floor,entranceX,.06,halfD+.30,g);
+  box(width,.10,depth,floor,0,-.05,0,g);
+  for (let level=0;level<stories;level++) {
+    const y=level*h;
+    for(let j=0;j<9;j++){
+      const up=front-(j+.5)*tread;
+      const back=rear+(j+.5)*tread;
+      box(lane+.016,.15,tread+.016,floor,split+lane*.5,y+(j+1)*rise-.075,up,g);
+      box(lane+.016,.15,tread+.016,floor,halfW-lane*.5,y+(j+10)*rise-.075,back,g);
+    }
+    for(let j=0;j<9;j++) route.push([entranceX,y+(j+1)*rise,front-(j+.5)*tread]);
+    route.push([entranceX,y+h*.5,rear-.47],[halfW-lane*.5,y+h*.5,rear-.47]);
+    for(let j=0;j<9;j++) route.push([halfW-lane*.5,y+(j+10)*rise,rear+(j+.5)*tread]);
+    route.push([halfW-lane*.5,y+h,front+.43],[entranceX,y+h,front+.43]);
+    box(bay,.16,halfD+rear,floor,split+bay/2,y+h*.5-.08,(rear-halfD)/2,g);
+    box(.08,.85,run,'#987d65',split+bay/2,y+h*.5+.08,stairZ,g);
+    const above=y+h;
+    box(width-bay,.16,depth,floor,-bay/2,above-.08,0,g);
+    box(bay,.16,halfD-front,floor,split+bay/2,above-.08,(halfD+front)/2,g);
+    holedWall(g,depth,h,.12,{x:-front-.42,y:0,w:.91,h:2.13},wall,split,y,0,Math.PI/2);
+    if (level===0) {
+      const roomX=(-halfW+split)/2;
+      // A doorway from the living area into the kitchen; the toilet opens off the kitchen.
+      holedWall(g,width-bay,2.65,.12,{x:.22,y:0,w:.84,h:2.08},wall,roomX,y,-.52);
+      hingedDoor(g,name+'-kitchen',roomX+.22,y,-.52,.84,2.06,1.48);
+      const wcX=-halfW+.66, wcDepth=1.63;
+      holedWall(g,wcDepth,2.65,.12,null,wall,-halfW+1.3,y,-halfD+wcDepth/2,Math.PI/2);
+      holedWall(g,1.3,2.65,.12,{x:0,y:0,w:.77,h:2.07},wall,wcX,y,-halfD+wcDepth);
+      hingedDoor(g,name+'-toilet',wcX,y,-halfD+wcDepth,.77,2.05,-1.48);
+      box(.38,.36,.50,'#ece5d1',wcX,y+.18,-halfD+.42,g);
+      box(.31,.48,.14,'#e2dcc7',wcX,y+.44,-halfD+.19,g);
+      table(g,1.05,.50,.81,split-.67,y,-halfD+.39,'#8c6d51');
+      steelGlass(g,split-.68,y+.81,-halfD+.38);
+      const sink = group(g,split-.68,y+.82,-halfD+.50);
+      box(.34,.035,.28,'#b1b7b6',0,0,0,sink);
+      box(.27,.018,.21,'#667b7d',0,.021,0,sink);
+      cyl(.016,.016,.23,'#b7c0c0',0,.135,-.105,sink,10);
+      box(.035,.036,.126,'#bbc8c5',0,.235,-.054,sink);
+      const tap=group(sink,0,.218,0);
+      tap.name=name+'-kitchen-tap';
+      tap.userData.tap=true;
+
+      table(g,.95,.58,.48,-halfW+.76,y,1.35,'#956e47');
+    } else {
+      box(1.16,.32,1.88,woodM(1.16,1.88,'#9e704c','house-bed'),-halfW+.78,y+.16,-1.18,g);
+      box(1.10,.15,1.84,checksM('#b66d54','#e5d0a9'),-halfW+.78,y+.395,-1.18,g);
+      box(.44,.09,.29,'#e8d9bd',-halfW+.78,y+.51,-1.86,g);
+      box(.74,1.55,.48,woodM(.74,1.55,'#986744','house-almirah'),split-.48,y+.775,-2.7,g);
+    }
+  }
+  // Guard the two open edges at roof level, leaving the top flight and landing open.
+  railing(g,split,-halfD,split,name==='vikram'?front-.44:front,top,.94);
+  railing(g,split,rear,halfW,rear,top,.94);
+}
+
 // Window in a wall plane: frame, iron grill, sill, two shutters swung open
 // to the outside (dir = +1 means outside is +z of the frame group).
 function windowFrame(g, x, y, z, w, h, { ry = 0, shutter = '#4f7a5a', frame = '#6e4a2e', dir = 1, arch = false, swing = 1.25 } = {}) {
@@ -94,10 +180,10 @@ function table(g, w, d, h, x, y, z, color = '#7a5230', ry = 0) {
 }
 function woodChair(g, x, y, z, ry, color = '#6e4a2e') {
   const c = group(g, x, y, z, ry);
-  box(0.44, 0.04, 0.42, color, 0, 0.46, 0, c);
+  box(0.44, 0.04, 0.42, woodM(.44, .42, color, 'chair-seat'), 0, 0.46, 0, c);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.04, 0.46, 0.04, color, sx * 0.19, 0.23, sz * 0.18, c);
   for (const sx of [-1, 1]) box(0.04, 0.5, 0.04, color, sx * 0.19, 0.72, -0.18, c);
-  for (let k = 0; k < 3; k++) box(0.38, 0.05, 0.025, color, 0, 0.62 + k * 0.15, -0.19, c);
+  for (let k = 0; k < 3; k++) box(0.38, 0.05, 0.025, woodM(.38, .05, color, 'chair-back'), 0, 0.62 + k * 0.15, -0.19, c);
   return c;
 }
 function books(g, x, y, z, len, ry = 0, depth = 0.18) {
@@ -143,20 +229,22 @@ function fairyString(g, a, b, n, sag = 0.08, color = '#ffd27a') {
 function vikram(parent) {
   const g = group(parent, 4.5, 0, -9);
   const wall = '#e3b493', P = (w, h, k) => plasterM(wall, k, w, h, 71);
-  box(7, 6.3, 8, P(7, 6.3, 'v1'), 0, 3.15, 0, g);
-  box(7.3, 0.5, 8.3, '#8f6f5a', 0, 0.25, 0, g);
+  buildResidentialCore(g,'vikram',7,8,6.3,2,wall);
   windows(g, 7, 6.3, 8, 2, 1);
   // 2nd floor slab projecting over the tapri, tiled
-  box(7.4, 0.2, 9.8, tileM(7.4, 9.8, '#b9a083', 'v'), 0, 6.2, 0.9, g);
+  box(5.55,.16,2.72,tileM(5.55,2.72,'#b9a083','v'),-.725,6.22,1.62,g);
+
+  box(7.4, 0.2, 1.8, tileM(7.4, 1.8, '#b9a083', 'v'), 0, 6.2, 4.9, g);
   box(7.5, 0.14, 0.14, '#9b6a4a', 0, 6.1, 5.82, g);
-  // back room with door, curtain, window, lantern and switchboard
-  box(7, 3.1, 4.4, P(7, 3.1, 'v2'), 0, 7.85, -1.8, g);
-  const DX = 1.6;                                                                          // door x
-  box(1.15, 2.25, 0.1, '#5a3a22', DX, 7.42, 0.42, g);
-  box(0.95, 2.1, 0.06, woodM(0.95, 2.1, '#8a5a34', 'door'), DX, 7.36, 0.46, g);
-  for (const sx of [-0.24, 0.24]) box(0.36, 1.8, 0.02, '#6e4428', DX + sx, 7.36, 0.5, g);
-  plane(0.62, 1.9, floralM('#efe2c4', '#b8443a', '#5f8a3a'), DX + 0.25, 7.4, 0.55, g).userData.cloth = 'top';
-  box(1.4, 0.04, 0.04, '#3a3a3a', DX, 8.4, 0.55, g);                                     // curtain rod
+  const DX = 1.6;
+  const roomWall = P(7,3.1,'v2');
+  holedWall(g,5.8,3.1,.19,{x:DX+.60,y:0,w:1.08,h:2.21},roomWall,-.60,6.3,.36);
+  holedWall(g,7,3.1,.19,null,roomWall,0,6.3,-4);
+  holedWall(g,4.36,3.1,.19,null,roomWall,-3.5,6.3,-1.82,Math.PI/2);
+  holedWall(g,4.36,3.1,.19,null,roomWall,2.30,6.3,-1.82,Math.PI/2);
+  hingedDoor(g,'vikram-balcony-door',DX,6.3,.36,1.08,2.21,1.48);
+  table(g,1.18,.54,.78,-2.42,6.3,-2.95,'#825736');
+  box(.94,.55,.51,woodM(.94,.55,'#92724d','room-trunk'),2.59,6.575,-3.39,g);
   windowFrame(g, -1.2, 7.2, 0.42, 1.2, 1.3, { dir: 1, shutter: '#5f7d8a', swing: 1.52 });
   box(0.16, 0.12, 0.03, '#efe8da', DX + 0.75, 7.5, 0.42, g);                               // switchboard
   box(0.05, 0.05, 0.25, '#2d2a2a', DX + 0.85, 8.35, 0.55, g);                              // lantern bracket
@@ -217,6 +305,7 @@ function rhea(parent) {
   box(Wd, 0.1, D, tileM(Wd, D, '#a9a49b', 'r'), 0, 0.05, 0, g);
   holedWall(g, Wd + t, H, t, { x: 0.0, y: 0.95, w: 1.3, h: 1.45 }, P(Wd, H, 'r1'), 0, 0, D / 2);
   holedWall(g, Wd + t, H, t, { x: 1.4, y: 0, w: 0.9, h: 2.1 }, P(Wd, H, 'r2'), 0, 0, -D / 2);  // door to the stairs
+  hingedDoor(g,'rhea-studio-door',1.4,.1,-D/2,.90,2.00,-1.45);
   holedWall(g, D, H, t, null, P(D, H, 'r3'), -Wd / 2, 0, 0, Math.PI / 2);
   holedWall(g, D, H, t, { x: 0.3, y: 1.1, w: 0.7, h: 0.8 }, P(D, H, 'r4'), Wd / 2, 0, 0, -Math.PI / 2);
   box(Wd + 0.4, 0.16, D + 0.4, '#9b8a7a', 0, H + 0.08, 0, g);                             // roof slab
@@ -239,6 +328,8 @@ function rhea(parent) {
   const scr = group(lap, 0, 0.02, 0.12, 0); scr.rotation.x = -0.25;
   box(0.36, 0.24, 0.012, '#3a3d42', 0, 0.12, 0, scr);
   plane(0.33, 0.21, new THREE.MeshBasicMaterial({ color: '#a9c8e6' }), 0, 0.12, -0.008, scr, Math.PI);
+  const screenLight=light(lap,'#a8cde7',.38,.52,0,.17,-.06);
+  screenLight.name='rhea-laptop-light';
   const rl = group(desk, 0.38, 0.785, 0.12);
   cyl(0.008, 0.008, 0.42, '#2d2a2a', 0, 0.21, 0, rl, 5);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 6, 20), mat('#fff6e6', glow('#fff2dc', 1.2))); ring.position.y = 0.5; rl.add(ring);
@@ -250,9 +341,13 @@ function rhea(parent) {
   for (let k = 0; k < 4; k++) { const p = cyl(0.004, 0.004, 0.14, qpick(['#c9473a', '#3f5d6e', '#2d2a2a']), -0.6 + (k - 1.5) * 0.012, 0.92, 0.12, desk, 4); p.rotation.z = (k - 1.5) * 0.12; }
   steelGlass(desk, -0.55, 0.785, -0.15);
   // chair with a shawl and a red cushion, pulled out towards camera
-  const ch = woodChair(g, 0.75, 0, D / 2 - 1.05, Math.PI + 0.15);
+  const ch = woodChair(g, 0.75, 0, D / 2 - 1.05, 0);
+  ch.name = 'rhea-desk-chair';
+  ch.userData.keep = true;
   box(0.4, 0.06, 0.38, checksM('#8a2a24', '#c9473a'), 0, 0.5, 0, ch);
   const sh = plane(0.42, 0.75, checksM('#c43a32', '#f1e4c8'), 0, 0.72, -0.22, ch); sh.rotation.x = 0.08;
+  ch.traverse(o=>{if(o.isMesh&&o.geometry.type==='BoxGeometry') o.userData.movingCollider=true;});
+
   // low bookshelf to the left, books and a steel dabba and a plant on top
   const bs = group(g, -1.2, 0, D / 2 - 0.24);
   box(0.7, 0.95, 0.3, '#7a5230', 0, 0.475, 0, bs);
@@ -358,7 +453,9 @@ function aarav(parent) {
   prop(g, 'ph:potted_plant_02', -2.0, 0.06, 1.2, 0.9);
   prop(g, 'ph:wooden_stool_02', 1.9, 0.06, 1.3, 0.42);
   // outside: front door, tulsi chaura, neighbours' walls
-  box(0.9, 2.05, 0.06, woodM(0.9, 2.05, '#7a4a2a', 'adoor'), -1.4, 1.03, D / 2 + 0.12, g).rotation.y = 0.0;
+  hingedDoor(g,'aarav-home-door',-1.4,.06,D/2,1.00,2.08,1.48);
+  box(1.18,.16,.36,'#a98c73',-1.4,-.21,D/2+.77,g);
+  box(1.18,.29,.39,'#a98c73',-1.4,-.15,D/2+.42,g);
   const tc = group(g, 0.8, 0, D / 2 + 1.6);
   box(0.6, 0.7, 0.6, '#e6d5b6', 0, 0.35, 0, tc); box(0.66, 0.06, 0.66, '#c9473a', 0, 0.7, 0, tc);
   tulsi(tc, 0, 0.73, 0, 0.9);
@@ -533,5 +630,13 @@ function chowkDressing(parent) {
 }
 
 export function buildCorners(town) {
-  vikram(town); rhea(town); aarav(town); riverAndMandir(town); platform2(town); chowkDressing(town);
+  vikram(town); rhea(town); aarav(town);
+  const kabirHome=group(town,-5.3,0,-18.9);
+  kabirHome.name='kabir-home';
+  buildResidentialCore(kabirHome,'kabir',6.6,7.8,6.2,2,'#c69c76');
+  const aaravAnnex=group(town,-35.0,0,-26.5);
+  aaravAnnex.name='aarav-family-wing';
+  buildResidentialCore(aaravAnnex,'aarav-family',6.1,7.5,6.2,2,'#cbb399');
+  const stone=TX.texMat('stone','family-path',()=>TX.stone('#ad9d83',23),1,1);
+  for(let i=0;i<11;i++) box(.38,.07,.54,stone,-28.1-i*.55,.04,-22.05-.13*Math.sin(i*.31),town); riverAndMandir(town); platform2(town); chowkDressing(town);
 }

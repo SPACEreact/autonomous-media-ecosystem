@@ -139,8 +139,26 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
   if (roof) for (const m of [rain.material, splash.material]) { m.uniforms.roofMap.value = roof.tex; m.uniforms.roofVP.value = roof.vp; m.uniforms.roofOn.value = 1; }
   // puddles: flat sky-tinted decals that appear as the lane gets wet
   const ptex = puddleTex();
+  const rippleTime={value:0}, rippleRain={value:0};
   const puddles = puddleSpots.map(([x, y, z, s]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s * 0.7), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, opacity: 0, depthWrite: false, color: '#b8c2cc' }));
+    m.material.onBeforeCompile = shader => {
+      shader.uniforms.kgPuddleTime=rippleTime;
+      shader.uniforms.kgPuddleRain=rippleRain;
+      shader.uniforms.kgPuddleSeed={value:x*.39+z*.62};
+      shader.fragmentShader='uniform float kgPuddleTime, kgPuddleRain, kgPuddleSeed;\n'+
+        shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          for(int i=0;i<3;i++){
+            float off=kgPuddleSeed+float(i)*2.13;
+            float phase=fract(kgPuddleTime*1.08+off);
+            float stepId=floor(kgPuddleTime*1.08+off);
+            vec2 hit=vec2(fract(sin(stepId*17.2+off)*5531.54),fract(sin(stepId*7.4+off)*3951.32))*.47+.265;
+            vec2 uv=(vMapUv-hit)*vec2(1.,.7);
+            float ring=1.-smoothstep(.004,.013,abs(length(uv)-phase*.21));
+            diffuseColor.rgb+=vec3(.16,.19,.22)*ring*(1.-phase)*kgPuddleRain;
+          }
+        `);
+    };
     m.rotation.x = -Math.PI / 2; m.rotation.z = (x * 7.3) % 3; m.position.set(x, y + 0.015, z); m.renderOrder = 2; scene.add(m); return m;
   });
   // ground-level materials darken when wet (lane, ground, steps, platforms)
@@ -231,6 +249,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       if (roof && cur.rain > 0.01) roof.update(t, camera);
       for (const [m, c] of wetMats) m.color.copy(c).multiplyScalar(1 - 0.32 * wet);
       detailUniforms.kgWet.value = wet; detailUniforms.kgSky.value.copy(fog.color).lerp(C('#ffffff'), 0.2 * (1 - night));
+      rippleTime.value=t; rippleRain.value=cur.rain;
       for (const p of puddles) { const op = ss(0.3, 0.9, wet) * 0.75; p.visible = wet > 0.3 && op > 0.01; p.material.opacity = op; p.material.color.copy(fog.color).lerp(C('#ffffff'), 0.25); }
 
       // the life layer: wind strength, kites stay in when it rains
