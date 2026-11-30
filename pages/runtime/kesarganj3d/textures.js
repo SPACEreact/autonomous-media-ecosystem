@@ -189,8 +189,9 @@ export function sky(top, mid, bottom, seed = 8) {
 
 const cache = new Map();
 // Return a material whose map repeats to keep ~16 texels per meter.
-let PHOTOS = null, TILE = {};
-export function usePhotos(photos, tile) { PHOTOS = photos; TILE = tile; }
+let PHOTOS = null, TILE = {}, USING_TROMPE = false;
+export function usePhotos(photos, tile, opts = {}) { PHOTOS = photos; TILE = tile; USING_TROMPE = !!opts.trompe; }
+export function hasPhoto(kind) { return Boolean(PHOTOS && PHOTOS[kind] && PHOTOS[kind].length); }
 function hashKey(k) { let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 
 export function texMat(kind, key, maker, w = 2, h = 3.1, opts = {}) {
@@ -199,7 +200,8 @@ export function texMat(kind, key, maker, w = 2, h = 3.1, opts = {}) {
     const t = list[hashKey(key) % list.length].clone(); t.needsUpdate = true;
     const m = TILE[kind] || 2.5;
     t.repeat.set(Math.max(0.5, w / m), Math.max(0.5, h / m));
-    const tint = kind === 'plaster' && key.startsWith('#') ? new THREE.Color(key.slice(0, 7)).lerp(new THREE.Color('#ffffff'), 0.45) : new THREE.Color('#ffffff');
+    const mixW = USING_TROMPE ? 0.68 : 0.45;
+    const tint = kind === 'plaster' && key.startsWith('#') ? new THREE.Color(key.slice(0, 7)).lerp(new THREE.Color('#ffffff'), mixW) : new THREE.Color('#ffffff');
     return new THREE.MeshToonMaterial({ map: t, color: tint, gradientMap: toonRamp(), ...opts });
   }
   const id = kind + key;

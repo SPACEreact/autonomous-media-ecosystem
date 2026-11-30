@@ -1,6 +1,6 @@
 # Visual Iteration & Golden Preset Ledger
 
-Auto-maintained by `vision-trajectory-memory`. Total trajectories: **6** | Approved golden presets: **6**.
+Auto-maintained by `vision-trajectory-memory`. Total trajectories: **7** | Approved golden presets: **7**.
 
 > Always query `python loops/vision_memory/trajectory_store.py recommend ...` before starting any visual generation or render loop so you begin from a proven trajectory instead of wasting quota from zero.
 
@@ -269,6 +269,77 @@ Auto-maintained by `vision-trajectory-memory`. Total trajectories: **6** | Appro
     "card_w": 648,
     "card_h": 836,
     "caption_safe": true
+  }
+}
+```
+
+## Kesarganj World-Taste + Trompe Architecture (`kesarganj_world_taste_trompe_v1`)
+- **Channel:** `02_ai_storytelling` | **Engine:** `kesarganj3d_roam` | **Type:** `threejs_town_world` | **Aspect:** `16:9`
+- **Origin:** `vision_loop` | **Iterations:** 4
+- **Final Verified Visual:** `out/world/world_taste/run4_morning_sheet.png`
+- **Goal:** Apply world-taste art direction and trompe overcast AI-painted architectural albedo textures across Kesarganj without breaking foliage/water/post
+- **How We Reached Final Quality (Iteration Deltas):**
+  - Step 1 (`needs_refinement`): Run 1 baseline: chowk camera clipped by brown wall, wide camera blocked by rooftop tank, HDR unsharp mask sharp=0.18 creates halo fringe around hills and Adiyogi silhouette, plaster/dirt surfaces read noisy and muddy.
+  - Step 2 (`needs_refinement`): Run 2 trompe pass: huge upgrade across bazaar pavers, lime plaster walls, clock tower brick bands, and mandir masonry with zero errors. Still visible: 12px dark sky halo above mountains and Adiyogi caused by skyDome depth (~1200 < far 1600) triggering depth AO, plus slightly dark shadow side on east-facing street buildings.
+    - `ao_fade`: `None` -> `none`
+    - `tile_m.brick`: `1.6` -> `2.0`
+    - `tile_m.clockTower`: `None` -> `3.0`
+    - `tile_m.dirt`: `3.5` -> `4.0`
+    - `tile_m.mandir`: `None` -> `2.8`
+    - `tile_m.plaster`: `2.5` -> `3.2`
+    - `tile_m.shutter`: `2.0` -> `2.2`
+    - `tile_m.stone`: `2.5` -> `2.8`
+  - Step 3 (`approved`): Run 3 verified clean: distant mountain and Adiyogi sky halos completely eliminated, shadow-side masonry readable, zero clip/crush across all 6 cameras, 0.25x motion smooth, zero console/page/HTTP errors.
+    - `ao_fade`: `none` -> `28..70m`
+    - `look.bounce`: `0.55` -> `0.62`
+    - `look.giHemi`: `0.42` -> `0.54`
+    - `look.hemi`: `0.62` -> `0.78`
+    - `look.sat`: `0.7` -> `0.72`
+  - Step 4 (`approved`): Run 4 Morning (7.75h) and Golden Dusk (17.45h) verified with zero console/page/HTTP errors, 0.0-0.01% clip, 0.0% crush: human-scale bazaar flagstones, unified sandstone Shiv Mandir shikhara, deep teal-slate river with sun shimmer, smooth 0.25x motion, and clean horizon.
+    - `tile_m.dirt`: `4.0` -> `2.35`
+    - `tile_m.stone`: `2.8` -> `2.2`
+    - `water.deep`: `None` -> `#19404d`
+    - `water.fresnel_pow`: `None` -> `4.5`
+    - `water.glint_lobes`: `None` -> `[38, 260]`
+    - `water.shallow`: `None` -> `#356d6a`
+    - `water.shore_wet`: `None` -> `0.16`
+- **NEVER DO (Anti-Patterns & Fixes):**
+  - **`kesarganj3d_roam_step_1_pitfall`**: Run 1 baseline: chowk camera clipped by brown wall, wide camera blocked by rooftop tank, HDR unsharp mask sharp=0.18 creates halo fringe around hills and Adiyogi silhouette, plaster/dirt surfaces read noisy and muddy. **Fix:** ao_fade: none -> 28..70m; look.bounce: 0.55 -> 0.62; look.giHemi: 0.42 -> 0.54
+  - **`kesarganj3d_roam_step_2_pitfall`**: Run 2 trompe pass: huge upgrade across bazaar pavers, lime plaster walls, clock tower brick bands, and mandir masonry with zero errors. Still visible: 12px dark sky halo above mountains and Adiyogi caused by skyDome depth (~1200 < far 1600) triggering depth AO, plus slightly dark shadow side on east-facing street buildings. **Fix:** ao_fade: none -> 28..70m; look.bounce: 0.55 -> 0.62; look.giHemi: 0.42 -> 0.54
+- **Golden Preset Snapshot:**
+```json
+{
+  "preset": "hd",
+  "trompe": true,
+  "sharp": 0.18,
+  "ao_fade": "28..70m",
+  "look": {
+    "sun": 1.48,
+    "hemi": 0.78,
+    "bounce": 0.62,
+    "sat": 0.72,
+    "expo": 1.56,
+    "giHemi": 0.54
+  },
+  "tile_m": {
+    "plaster": 3.2,
+    "brick": 2.0,
+    "wood": 1.5,
+    "dirt": 2.35,
+    "stone": 2.2,
+    "shutter": 2.2,
+    "clockTower": 3.0,
+    "mandir": 2.8
+  },
+  "water": {
+    "deep": "#19404d",
+    "shallow": "#356d6a",
+    "fresnel_pow": 4.5,
+    "glint_lobes": [
+      38,
+      260
+    ],
+    "shore_wet": 0.16
   }
 }
 ```

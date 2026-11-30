@@ -6,16 +6,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import * as TX from './textures.js?v=mx32jk6m';
-import { LANDMARKS } from './town.js?v=mx32jk6m';
-import { PROPS } from './corners.js?v=mx32jk6m';
-import { mergeLocal } from './optimize.js?v=mx32jk6m';
+import * as TX from './textures.js?v=mx379oew';
+import { LANDMARKS } from './town.js?v=mx379oew';
+import { PROPS } from './corners.js?v=mx379oew';
+import { mergeLocal } from './optimize.js?v=mx379oew';
 
 const OUT = new URL('../../out/', import.meta.url).href;
 const PH = OUT + 'assets/polyhaven';
 const PF = OUT + 'assets/polyfork/models';
+const TR = OUT + 'world/trompe';
+const USE_TROMPE = new URLSearchParams(location.search).get('trompe') !== '0';
 
-// Surface kinds used by town.js -> Poly Haven texture ids
+// Surface kinds used by town.js -> Poly Haven texture ids (baseline when ?trompe=0)
 const PHOTO = {
   plaster: ['yellow_plaster', 'worn_plaster_wall', 'red_plaster_weathered', 'painted_plaster_wall', 'white_rough_plaster'],
   brick: ['red_brick'],
@@ -24,23 +26,45 @@ const PHOTO = {
   stone: ['sandstone_blocks_05'],
   shutter: ['rusty_metal_shutter'],
 };
+// Painted overcast albedo maps from out/world/trompe/ (default)
+const TROMPE_URLS = {
+  plaster: [
+    `${TR}/plaster_ochre.jpg`,
+    `${TR}/plaster_terracotta.jpg`,
+    `${TR}/plaster_limecream.jpg`,
+    `${TR}/plaster_sandstone_wash.jpg`,
+    `${TR}/plaster_indigo_fade.jpg`,
+  ],
+  brick: [`${TR}/brick_kesarganj.jpg`],
+  dirt: [`${TR}/dirt_bazaar_cobble.jpg`],
+  stone: [`${TR}/stone_ghat_sandstone.jpg`],
+  clockTower: [`${TR}/clock_tower_sandstone.jpg`],
+  mandir: [`${TR}/mandir_carved_sandstone.jpg`],
+};
 // Real-world size (m) one texture tile covers.
-const TILE_M = { plaster: 2.5, brick: 1.6, wood: 1.2, dirt: 3.5, stone: 2.5, shutter: 2.0 };
+const TILE_M = USE_TROMPE
+  ? { plaster: 3.2, brick: 2.0, wood: 1.5, dirt: 2.35, stone: 2.2, shutter: 2.2, clockTower: 3.0, mandir: 2.8 }
+  : { plaster: 2.5, brick: 1.6, wood: 1.2, dirt: 3.5, stone: 2.5, shutter: 2.0 };
 
 export async function preloadPhotos() {
   const loader = new THREE.TextureLoader();
   const out = {};
-  for (const [kind, ids] of Object.entries(PHOTO)) {
+  const kinds = new Set([...Object.keys(PHOTO), ...(USE_TROMPE ? Object.keys(TROMPE_URLS) : [])]);
+  for (const kind of kinds) {
     out[kind] = [];
-    for (const id of ids) {
+    const urls = (USE_TROMPE && TROMPE_URLS[kind])
+      ? TROMPE_URLS[kind]
+      : (PHOTO[kind] || []).map((id) => `${PH}/textures/${id}/${id}_diff_1k.jpg`);
+    for (const url of urls) {
       try {
-        const t = await loader.loadAsync(`${PH}/textures/${id}/${id}_diff_1k.jpg`);
+        const t = await loader.loadAsync(url);
         t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        t.anisotropy = 1; out[kind].push(t);
-      } catch { console.warn('missing texture', id); }
+        t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+        t.generateMipmaps = true; t.anisotropy = USE_TROMPE ? 4 : 1; out[kind].push(t);
+      } catch { console.warn('missing texture', url); }
     }
   }
-  TX.usePhotos(out, TILE_M);
+  TX.usePhotos(out, TILE_M, { trompe: USE_TROMPE });
 }
 
 const gltfCache = new Map();

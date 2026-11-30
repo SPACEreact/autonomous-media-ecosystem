@@ -97,7 +97,7 @@ function awning(parent, x, y, z, w, color) {
 export const steamEmitters = [];
 export const practicalLights = [];
 function lathe(pts, color, x, y, z, parent, seg = 14, opts) {
-  const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg), mat(color, opts));
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg), color.isMaterial ? color : mat(color, opts));
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 function rope(parent, a, b) { return wire(parent, a, b, 0.02, '#b8925a', 0.012); }
@@ -301,8 +301,8 @@ function rheaBuilding(parent) {
 export let clockHands = null;
 function clockTower(parent) {
   const g = new THREE.Group(); g.position.set(...LANDMARKS.clockTower.pos); parent.add(g);
-  box(4.5, 0.6, 4.5, '#b9a58a', 0, 0.3, 0, g);
-  box(2.6, 12, 2.6, '#b2553d', 0, 6.6, 0, g);
+  box(4.5, 0.6, 4.5, TX.hasPhoto('stone') ? TX.texMat('stone', 'ct-base', () => TX.stone('#b9a58a', 41), 4.5, 1.0) : '#b9a58a', 0, 0.3, 0, g);
+  box(2.6, 12, 2.6, TX.hasPhoto('clockTower') ? TX.texMat('clockTower', 'ct', () => TX.brick(41), 5.2, 12) : '#b2553d', 0, 6.6, 0, g);
   for (const y of [3, 6, 9]) box(2.8, 0.2, 2.8, '#e8d7bb', 0, y, 0, g);
   box(3.0, 2.6, 3.0, '#e8d7bb', 0, 13.9, 0, g);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#e8d7bb'));
@@ -365,54 +365,208 @@ export function buildTown(scene) {
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(200, 7), lm);
   lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.01, 0); lane.receiveShadow = true; town.add(lane);
   tapri(town); rheaBuilding(town); clockTower(town); bazaar(town); streetLife(town); skyline(town); chowk(town); buildCorners(town);
-  skyDome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false }));
+  skyDome = makeSkyDome();
   skyDome.position.set(0, -20, -10); scene.add(skyDome);
   return town;
 }
 
-// Time of day drives sun angle, sky color, window lights and practical lights.
-const skyMaps = {};
-export function setTimeOfDay(scene, sun, hemi, hours) {
-  const k = (hours - 6) / 12;                       // 0 at 6am, 1 at 6pm
-  const elev = Math.sin(Math.PI * Math.min(Math.max(k, 0), 1));
-  const az = Math.PI * (1 - k);                     // east to west
-  // real elevation arc (about 62 deg at noon, a few degrees at golden hour))
-  const flat = new THREE.Vector3(Math.cos(az) * 60, 0, 14 + Math.sin(az) * 10).normalize();
-  const el = THREE.MathUtils.degToRad(Math.max(1.5, 62 * elev - 2.5));
-  sun.position.copy(flat.multiplyScalar(Math.cos(el) * 90)).setY(Math.sin(el) * 90);
-  const warm = 1 - elev;
-  sun.color.setRGB(1, 0.9 - warm * 0.22, 0.78 - warm * 0.42);
-  sun.intensity = 2.2 + elev * 1.2;
-  const sky = new THREE.Color().setRGB(0.55 + warm * 0.4, 0.7 - warm * 0.15, 0.85 - warm * 0.35);
-  const dusk0 = hours >= 16.5 || hours < 7;
-  if (skyDome) {                                                    // two cached skies: re-timing never repaints a canvas
-    const k = dusk0 ? 'dusk' : 'day';
-    skyMaps[k] ??= dusk0 ? TX.sky('#4a6fae', '#b4b9c8', '#ffc98e') : TX.sky('#4f8fd8', '#b8d6ee', '#f1e4c8');   // golden hour keeps a blue zenith
-    if (skyDome.material.map !== skyMaps[k]) { skyDome.material.map = skyMaps[k]; skyDome.material.needsUpdate = true; }
+// ---------- Continuous 24h Atmospheric Sky Shader + Sun Orbit ----------
+const SKY_VERT = `varying vec3 vWorldDir;
+  void main() {
+    vWorldDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+
+const SKY_FRAG = `uniform vec3 uSunDir, uZenith, uMid, uHorizon, uSunCol, uCloudLit, uCloudShade;
+  uniform float uGlowAmt, uSunVis, uTime, uDay;
+  varying vec3 vWorldDir;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
   }
-  scene.background = sky; scene.fog = new THREE.Fog(dusk0 ? '#e7b9a4' : '#dfe6e6', 60, 260);
-  hemi.color.set(dusk0 ? '#c7a6c8' : '#c9dcf2'); hemi.groundColor.set('#9a6040'); hemi.intensity = 0.75 + elev * 0.5;
-  const dusk = hours >= 17.3 || hours < 6.3;
-  for (const w of windowLights) w.mat.color.set(dusk && w.on ? '#ffe6a8' : '#2b2230');
-  for (const l of practicalLights) l.intensity = dusk ? 4 : (hours >= 16.5 ? 1.5 : 0);
-  for (const f of fairyLights) f.material.color.set(dusk || hours < 10 ? '#ffd27a' : '#8a7a5a');
-  placeSunDisc(scene, sun, hours);
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i), b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * vnoise(p); p = p * 2.04 + vec2(13.1, 7.7); a *= 0.5; }
+    return v;
+  }
+
+  void main() {
+    vec3 dir = normalize(vWorldDir);
+    float h = clamp(dir.y, -0.1, 1.0);
+
+    // 3-stop smooth vertical sky gradient + horizon haze veil
+    float tLow = smoothstep(-0.02, 0.24, h);
+    float tHigh = smoothstep(0.18, 0.85, h);
+    vec3 sky = mix(uHorizon, uMid, tLow);
+    sky = mix(sky, uZenith, tHigh);
+
+    // Directional horizon dawn/dusk blush toward the rising or setting sun
+    float sunCos = max(dot(dir, normalize(uSunDir)), 0.0);
+    float horizBand = exp(-max(h, 0.0) * 5.4);
+    sky += uSunCol * horizBand * pow(sunCos, 1.6) * (0.24 + 0.72 * uGlowAmt);
+
+    // Mie forward-scattering solar aureole
+    float mie = pow(sunCos, 7.0) * (0.34 + 0.62 * uGlowAmt) + pow(sunCos, 52.0) * 0.75;
+    sky += uSunCol * mie * smoothstep(-0.25, 0.15, dir.y);
+
+    // Drifting painterly cumulus clouds in upper hemisphere, rim-lit on the sun side
+    if (dir.y > 0.025) {
+      vec2 cuv = dir.xz / (dir.y + 0.22);
+      float drift = uTime * 0.008;
+      float n1 = fbm(cuv * 1.15 + vec2(drift, drift * 0.35));
+      float n2 = fbm(cuv * 2.4 - vec2(drift * 0.7, 0.0));
+      float cov = smoothstep(0.49, 0.79, n1 * 0.74 + n2 * 0.26);
+      float elevFade = smoothstep(0.025, 0.20, dir.y) * (1.0 - smoothstep(0.75, 0.98, dir.y));
+      cov *= elevFade * (0.55 + 0.35 * uDay);
+      float sunLit = smoothstep(0.35, 0.78, n1 + 0.28 * pow(sunCos, 2.0));
+      vec3 cCol = mix(uCloudShade, uCloudLit, sunLit);
+      cCol += uSunCol * pow(sunCos, 5.0) * (0.35 + 0.75 * uGlowAmt) * (1.0 - cov * 0.35);
+      sky = mix(sky, cCol, cov * 0.76);
+    }
+
+    // Glowing HDR solar disc + soft inner corona (blooms gently above bloomTh)
+    if (uSunVis > 0.005) {
+      float ang = acos(clamp(dot(dir, normalize(uSunDir)), -1.0, 1.0));
+      float corona = exp(-ang * 24.0) * (0.8 + 1.0 * uGlowAmt);
+      float disc = 1.0 - smoothstep(0.022, 0.036, ang);
+      vec3 sunHdr = uSunCol * (2.6 * disc + corona);
+      sky += sunHdr * uSunVis * smoothstep(-0.04, 0.06, dir.y);
+    }
+
+    gl_FragColor = vec4(max(sky, vec3(0.0)), 1.0);
+  }`;
+
+let skyDome = null, skyUniforms = null;
+function makeSkyDome() {
+  skyUniforms = {
+    uSunDir: { value: new THREE.Vector3(1, 0.2, 0.2).normalize() },
+    uZenith: { value: new THREE.Color('#4f8fd8') },
+    uMid: { value: new THREE.Color('#b8d6ee') },
+    uHorizon: { value: new THREE.Color('#f1e4c8') },
+    uSunCol: { value: new THREE.Color('#fff1d8') },
+    uCloudLit: { value: new THREE.Color('#fff5ea') },
+    uCloudShade: { value: new THREE.Color('#a6bad0') },
+    uGlowAmt: { value: 0.4 },
+    uSunVis: { value: 1.0 },
+    uTime: { value: 0 },
+    uDay: { value: 1.0 },
+  };
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(300, 32, 20),
+    new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      vertexShader: SKY_VERT,
+      fragmentShader: SKY_FRAG,
+      side: THREE.BackSide,
+      fog: false,
+      depthWrite: false,
+    }),
+  );
+}
+
+const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const KCOL = {
+  nightZ: new THREE.Color('#0b132b'), nightM: new THREE.Color('#132040'), nightH: new THREE.Color('#1d2a48'),
+  dawnZ: new THREE.Color('#355698'),  dawnM: new THREE.Color('#d48aa4'),  dawnH: new THREE.Color('#ffad74'),
+  dayZ: new THREE.Color('#3f82d2'),   dayM: new THREE.Color('#a8d0f0'),   dayH: new THREE.Color('#f2e6cf'),
+  duskZ: new THREE.Color('#2c4788'),  duskM: new THREE.Color('#cc7e8c'),  duskH: new THREE.Color('#ff8e4d'),
+  sunNight: new THREE.Color('#788ec8'), sunDawn: new THREE.Color('#ffab66'), sunDay: new THREE.Color('#fff3dc'), sunDusk: new THREE.Color('#ff8342'),
+  hemiNight: new THREE.Color('#2e3e68'), hemiDawn: new THREE.Color('#d2a4bd'), hemiDay: new THREE.Color('#c9dcf2'), hemiDusk: new THREE.Color('#cfa2b8'),
+  gndNight: new THREE.Color('#1c1512'), gndDay: new THREE.Color('#9a6040'), gndGold: new THREE.Color('#b46b42'),
+  clLitNight: new THREE.Color('#253355'), clLitDawn: new THREE.Color('#ffd3b0'), clLitDay: new THREE.Color('#fff9f0'), clLitDusk: new THREE.Color('#ffba80'),
+  clShNight: new THREE.Color('#141c33'),  clShDawn: new THREE.Color('#8e7496'),  clShDay: new THREE.Color('#b6cce0'),  clShDusk: new THREE.Color('#7a6280'),
+  winOff: new THREE.Color('#2b2230'), winOn: new THREE.Color('#ffe6a8'),
+  fairyOff: new THREE.Color('#8a7a5a'), fairyOn: new THREE.Color('#ffd27a'),
+  tmpG: new THREE.Color(), tmpS: new THREE.Color(), tmpF: new THREE.Color(),
+};
+const _sunFlat = new THREE.Vector3();
+
+// Time of day drives continuous 24h sun arc, atmospheric sky, fog, windows & street lamps.
+export function setTimeOfDay(scene, sun, hemi, hours, timeSec = 0) {
+  const hNorm = ((hours % 24) + 24) % 24;
+  // Continuous 24h orbit: 06:00 sunrise East (+X), 12:00 zenith (62 deg +S tilt), 18:00 sunset West (-X), 00:00 nadir
+  const orbit = ((hNorm - 6.0) / 24.0) * Math.PI * 2.0;
+  const az = Math.PI * (1.0 - (hNorm - 6.0) / 12.0);
+  const elRad = Math.sin(orbit) * THREE.MathUtils.degToRad(62.0);
+  const elDeg = THREE.MathUtils.radToDeg(elRad);
+
+  _sunFlat.set(Math.cos(orbit), 0, 0.24 + Math.sin(az) * 0.16).normalize();
+  const skyDirX = _sunFlat.x * Math.cos(elRad);
+  const skyDirY = Math.sin(elRad);
+  const skyDirZ = _sunFlat.z * Math.cos(elRad);
+
+  // Light direction follows the sun while above horizon (smoothly held >= 1.5 deg before cutoff so shadows never invert)
+  const lightElRad = THREE.MathUtils.degToRad(Math.max(1.5, elDeg));
+  sun.position.set(
+    _sunFlat.x * Math.cos(lightElRad) * 90,
+    Math.sin(lightElRad) * 90,
+    _sunFlat.z * Math.cos(lightElRad) * 90,
+  );
+
+  const dayK = ss(-1.5, 11.0, elDeg);                     // 0 at horizon -> 1 clear daytime
+  const horizonGlow = ss(-10.0, 2.0, elDeg) * (1.0 - ss(8.0, 26.0, elDeg));
+  const morningness = 1.0 - ss(10.5, 13.5, hNorm);         // morning rose-apricot vs evening fiery saffron-crimson
+  const skyDay = ss(-9.0, 4.0, elDeg);
+  const highDay = ss(6.0, 26.0, elDeg);
+
+  // Interpolate Zenith / Mid / Horizon seamlessly: night -> gold(morning or dusk) -> midday
+  KCOL.tmpG.copy(KCOL.duskZ).lerp(KCOL.dawnZ, morningness);
+  const uZen = KCOL.nightZ.clone().lerp(KCOL.tmpG, skyDay).lerp(KCOL.dayZ, highDay);
+  KCOL.tmpG.copy(KCOL.duskM).lerp(KCOL.dawnM, morningness);
+  const uMid = KCOL.nightM.clone().lerp(KCOL.tmpG, skyDay).lerp(KCOL.dayM, highDay);
+  KCOL.tmpG.copy(KCOL.duskH).lerp(KCOL.dawnH, morningness);
+  const uHor = KCOL.nightH.clone().lerp(KCOL.tmpG, skyDay).lerp(KCOL.dayH, highDay);
+
+  KCOL.tmpS.copy(KCOL.sunDusk).lerp(KCOL.sunDawn, morningness);
+  const sCol = KCOL.sunNight.clone().lerp(KCOL.tmpS, ss(-6.0, 3.0, elDeg)).lerp(KCOL.sunDay, ss(5.0, 28.0, elDeg));
+  sun.color.copy(sCol);
+  sun.intensity = (1.65 + ss(0.0, 45.0, elDeg) * 1.55) * dayK;
+
+  if (!scene.fog) scene.fog = new THREE.Fog('#dfe6e6', 60, 260);
+  scene.fog.color.copy(uHor);
+  scene.background = scene.fog.color;
+
+  KCOL.tmpG.copy(KCOL.hemiDusk).lerp(KCOL.hemiDawn, morningness);
+  hemi.color.copy(KCOL.hemiNight).lerp(KCOL.tmpG, skyDay).lerp(KCOL.hemiDay, highDay);
+  KCOL.tmpF.copy(KCOL.gndNight).lerp(KCOL.gndGold, skyDay).lerp(KCOL.gndDay, highDay);
+  hemi.groundColor.copy(KCOL.tmpF);
+  hemi.intensity = 0.24 + 0.56 * skyDay + 0.42 * ss(4.0, 50.0, elDeg);
+
+  if (skyUniforms) {
+    skyUniforms.uSunDir.value.set(skyDirX, skyDirY, skyDirZ).normalize();
+    skyUniforms.uZenith.value.copy(uZen);
+    skyUniforms.uMid.value.copy(uMid);
+    skyUniforms.uHorizon.value.copy(uHor);
+    skyUniforms.uSunCol.value.copy(sCol);
+    KCOL.tmpG.copy(KCOL.clLitDusk).lerp(KCOL.clLitDawn, morningness);
+    skyUniforms.uCloudLit.value.copy(KCOL.clLitNight).lerp(KCOL.tmpG, skyDay).lerp(KCOL.clLitDay, highDay);
+    KCOL.tmpG.copy(KCOL.clShDusk).lerp(KCOL.clShDawn, morningness);
+    skyUniforms.uCloudShade.value.copy(KCOL.clShNight).lerp(KCOL.tmpG, skyDay).lerp(KCOL.clShDay, highDay);
+    skyUniforms.uGlowAmt.value = horizonGlow;
+    skyUniforms.uSunVis.value = ss(-2.5, 4.5, elDeg);
+    skyUniforms.uTime.value = timeSec;
+    skyUniforms.uDay.value = skyDay;
+  }
+
+  const lampAmt = 1.0 - ss(1.5, 13.0, elDeg);
+  const fairyAmt = Math.max(lampAmt, morningness * ss(-2.0, 18.0, elDeg) * (1.0 - ss(18.0, 35.0, elDeg)) * 0.85);
+  for (const w of windowLights) w.mat.color.copy(KCOL.winOff).lerp(KCOL.winOn, w.on ? lampAmt : 0);
+  for (const l of practicalLights) l.intensity = 4.0 * lampAmt;
+  for (const f of fairyLights) f.material.color.copy(KCOL.fairyOff).lerp(KCOL.fairyOn, fairyAmt);
+
   if (clockHands) for (const { hour, minute } of clockHands) {
     hour.rotation.z = -((hours % 12) / 12) * Math.PI * 2;
     minute.rotation.z = -((hours % 1)) * Math.PI * 2;
   }
-}
-
-let skyDome = null, sunDisc = null;
-function placeSunDisc(scene, sun, hours) {
-  if (!sunDisc) {
-    sunDisc = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshBasicMaterial({ color: '#ffe0a0', fog: false }));
-    const halo = new THREE.Mesh(new THREE.CircleGeometry(16, 24), new THREE.MeshBasicMaterial({ color: '#ffc890', transparent: true, opacity: 0.35, fog: false, depthWrite: false }));
-    halo.position.z = -0.5; sunDisc.add(halo); scene.add(sunDisc);
-  }
-  const d = sun.position.clone().normalize();
-  sunDisc.position.copy(d.multiplyScalar(270)); sunDisc.lookAt(0, 0, 0);
-  sunDisc.visible = hours >= 16.3 && hours <= 18.6;
 }
 
 function bougainvillea(parent, x, y, z) {

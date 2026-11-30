@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-27T13:08:29+00:00",
-  "total_trajectories": 6,
-  "approved_trajectories": 6,
+  "updated_at": "2026-11-30T11:32:58+00:00",
+  "total_trajectories": 7,
+  "approved_trajectories": 7,
   "trajectories": [
     {
       "trajectory_id": "bhakti_sacred_diya_3d_9x16",
@@ -121,6 +121,24 @@
         "9x16"
       ],
       "updated_at": "2026-11-27T12:03:33+00:00"
+    },
+    {
+      "trajectory_id": "kesarganj_world_taste_trompe_v1",
+      "title": "Kesarganj World-Taste + Trompe Architecture",
+      "channel_id": "02_ai_storytelling",
+      "engine": "kesarganj3d_roam",
+      "visual_type": "threejs_town_world",
+      "aspect_ratio": "16:9",
+      "status": "approved",
+      "iterations_count": 4,
+      "anti_patterns_count": 2,
+      "final_image_path": "out/world/world_taste/run4_morning_sheet.png",
+      "reference_origin": "vision_loop",
+      "tags": [
+        "kesarganj3d_roam",
+        "02_ai_storytelling"
+      ],
+      "updated_at": "2026-11-30T11:32:58+00:00"
     },
     {
       "trajectory_id": "telltale_heart_arsenal_9x16",

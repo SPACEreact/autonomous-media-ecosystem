@@ -3,37 +3,39 @@
 // ambience and teleports to every corner. Built to stay light: renders at the
 // pixel-art resolution, batches static meshes, uses box colliders.
 import * as THREE from 'three';
-import { buildSetFx } from './set_fx.js?v=mx32jk6m';
-import { makeChaiBucket, makeChaiCup, makeTowerShutter } from './chai_props.js?v=mx32jk6m';
-import { makeNewspaper } from './newspaper.js?v=mx32jk6m';
-import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx32jk6m';
-import { dressInteriors } from './decor.js?v=mx32jk6m';
-import { preloadPhotos, dressTown, placePlayerBicycle } from './assets.js?v=mx32jk6m';
-import { buildLife } from './life.js?v=mx32jk6m';
-import { loadVoxelPuppet, voxelPuppetFromDoc } from './voxel.js?v=mx32jk6m';
-import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx32jk6m';
-import { makePost } from './post.js?v=mx32jk6m';
-import { collectColliders, mergeStatic, dedupeMaterials, mergeLocal } from './optimize.js?v=mx32jk6m';
-import { makeWeather, ORDER } from './weather.js?v=mx32jk6m';
-import { makeWater } from './water.js?v=mx32jk6m';
-import { makeAmbience } from './audio.js?v=mx32jk6m';
-import { patchDetail, detailUniforms } from './detail.js?v=mx32jk6m';
-import { makeSoundscape } from './soundscape.js?v=mx32jk6m';
-import { makeHorizon, widenSky } from './horizon.js?v=mx32jk6m';
-import { buildShrine } from './shrine.js?v=mx32jk6m';
-import { buildLine, makeTrain } from './train.js?v=mx32jk6m';
-import { makeNav } from './nav.js?v=mx32jk6m';
-import { makeRoutines } from './routine.js?v=mx32jk6m';
-import { makeRitual } from './ritual.js?v=mx32jk6m';
-import { makeMist, makeGlow } from './atmos.js?v=mx32jk6m';
-import { loadCastPuppet } from './cast3d.js?v=mx32jk6m';
-import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx32jk6m';
-import { makeProbes } from './probes.js?v=mx32jk6m';
-import { buildPixelFxWorld } from './pixelfx_world.js?v=mx32jk6m';
-import { buildAnimals } from './animals.js?v=mx32jk6m';
-import { buildGrass } from './grass.js?v=mx32jk6m';
+import { buildSetFx } from './set_fx.js?v=mx379oew';
+import { makeChaiBucket, makeChaiCup, makeTowerShutter } from './chai_props.js?v=mx379oew';
+import { makeNewspaper } from './newspaper.js?v=mx379oew';
+import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx379oew';
+import { dressInteriors } from './decor.js?v=mx379oew';
+import { preloadPhotos, dressTown, placePlayerBicycle } from './assets.js?v=mx379oew';
+import { buildLife } from './life.js?v=mx379oew';
+import { loadVoxelPuppet, voxelPuppetFromDoc } from './voxel.js?v=mx379oew';
+import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx379oew';
+import { makePost } from './post.js?v=mx379oew';
+import { collectColliders, mergeStatic, dedupeMaterials, mergeLocal } from './optimize.js?v=mx379oew';
+import { makeWeather, ORDER } from './weather.js?v=mx379oew';
+import { makeWater } from './water.js?v=mx379oew';
+import { makeAmbience } from './audio.js?v=mx379oew';
+import { patchDetail, detailUniforms } from './detail.js?v=mx379oew';
+import { makeSoundscape } from './soundscape.js?v=mx379oew';
+import { makeHorizon, widenSky } from './horizon.js?v=mx379oew';
+import { buildShrine } from './shrine.js?v=mx379oew';
+import { buildLine, makeTrain } from './train.js?v=mx379oew';
+import { makeNav } from './nav.js?v=mx379oew';
+import { makeRoutines } from './routine.js?v=mx379oew';
+import { makeRitual } from './ritual.js?v=mx379oew';
+import { makeMist, makeGlow } from './atmos.js?v=mx379oew';
+import { loadCastPuppet } from './cast3d.js?v=mx379oew';
+import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx379oew';
+import { makeProbes } from './probes.js?v=mx379oew';
+import { buildPixelFxWorld } from './pixelfx_world.js?v=mx379oew';
+import { buildAnimals } from './animals.js?v=mx379oew';
+import { buildGrass } from './grass.js?v=mx379oew';
+import { installWorldTaste } from './world-taste-hook.js?v=mx379oew';
 
 const Q = new URLSearchParams(location.search);
+if (Q.get('hud') === '0') document.body.classList.add('photo');
 const $ = (id) => document.getElementById(id);
 // ---------- settings: quality preset, pixel size, view, sensitivity (saved locally) ----------
 const PRESETS = {
@@ -173,11 +175,11 @@ function toggleBike() {
 status('raising the statue');
 const shrine = buildShrine(scene);
 buildLine(scene);
-let hours = Number(Q.get('t') || 7.2), lastTod = -1;
+let hours = Number(Q.get('t') || 6.55);
 // haze reaches past the plain now: fields fade out by ~460 m, the ridges are blended to it
 // and takes some of the sun's colour, so distance reads warm at golden hour
-const stretchFog = () => { if (scene.fog) { scene.fog.near = 70; scene.fog.far = 460; scene.fog.color.lerp(sun.color, 0.2); } };
-setTimeOfDay(scene, sun, hemi, hours); stretchFog();
+const stretchFog = () => { if (scene.fog) { scene.fog.near = 70; scene.fog.far = 460; scene.fog.color.lerp(sun.color, 0.22); } };
+setTimeOfDay(scene, sun, hemi, hours, 0); stretchFog();
 
 // the cast at home; they turn to you and talk when you come close
 status('waking the cast');
@@ -259,8 +261,8 @@ console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
 // starting grade from Antigravity + Claude look rounds 1-10 (with GI + wet glint + rain polish)
-const LOOK = { sun: 1.48, hemi: 0.62, bounce: 0.55, sat: 0.70, bloom: 0.55, grade: new THREE.Vector3(0.91, 0.99, 1.12),
-  fog: 1.2, expo: 1.56, nightExpo: 0.66, gloss: 2.4, accent: 0.16, lift: 0.54, liftCol: [0.075, 0.095, 0.135], glow: 1.05, rain: 2.6, rays: 2.1, gi: 1.0, giHemi: 0.42 };
+const LOOK = { sun: 1.48, hemi: 0.78, bounce: 0.62, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.91, 0.99, 1.12),
+  fog: 1.2, expo: 1.56, nightExpo: 0.66, gloss: 2.4, accent: 0.16, lift: 0.56, liftCol: [0.075, 0.095, 0.135], glow: 1.05, rain: 2.6, rays: 2.1, gi: 1.0, giHemi: 0.54 };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
@@ -302,7 +304,9 @@ const PLACES = [
 const me = { p: new THREE.Vector3(...PLACES[0][1]), vy: 0, yaw: 0, pitch: 0, mode: 'fp', avatar: null, dist: 0, prev: new THREE.Vector3(), vel: new THREE.Vector2(), fly: false, tpDist: 3.0, zoom: 1, grounded: true };
 const faceTo = ([dx, dz]) => Math.atan2(-dx, -dz);
 me.yaw = faceTo(PLACES[0][2]);
+let timeScale = 1, wtLocked = false;
 function goTo(i) {
+  wtLocked = false;
   if(ridingBike) toggleBike();
   const [, pos, dir] = PLACES[i]; me.p.set(pos[0], pos[1] + 0.4, pos[2]); me.vy = 0; me.yaw = faceTo(dir); me.pitch = 0;
   $('place').value = String(i);
@@ -439,6 +443,28 @@ applyQuality();
 setWeather(Q.get('w') || 'clear');
 goTo(Number(Q.get('at') || 0));
 
+const WT_CAMERAS = {
+  hero:   { position: [1.8, 1.65, 3.8],   target: [-0.6, 1.5, -3.5] },
+  ghat:   { position: [-3.2, 2.2, -33.5], target: [-12.5, 1.4, -44.0] },
+  chowk:  { position: [-10.2, 2.1, 4.8],  target: [-15.0, 5.2, 12.0] },
+  away:   { position: [-11.0, 1.8, -1.5], target: [6.0, 2.6, 1.5] },
+  wide:   { position: [21.5, 17.5, 16.5], target: [-11.0, 2.8, -18.0] },
+  motion: { position: [-6.5, 1.9, -35.5], target: [-11.0, 1.1, -42.5] },
+};
+const wtTarget = new THREE.Vector3();
+installWorldTaste({
+  camera,
+  cameras: WT_CAMERAS,
+  setTimeScale: (s) => { timeScale = s; },
+  beforeShot: (name) => {
+    wtLocked = true;
+    clock.run = false;
+    const c = WT_CAMERAS[name];
+    if (c) wtTarget.set(...c.target);
+    renderer.shadowMap.needsUpdate = true;
+  },
+});
+
 // ---------- loop ----------
 const tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3();
 let last = performance.now() / 1000, t = 0, fpsT = 0, frames = 0, nightV = 0, lastClock = '';
@@ -487,7 +513,7 @@ function step(dt) {
 function frame() {
   const now = performance.now() / 1000;
   const elapsed = now - last;
-  const dt = Math.min(0.05, elapsed);
+  const dt = Math.min(0.05, elapsed) * timeScale;
   last = now;
   t += dt;
   if (clock.run) hours = (hours + dt * clock.speed) % 24;
@@ -498,41 +524,40 @@ function frame() {
   if (me.ride) { me.prev.copy(me.p); train.cab(me.p); me.vy = 0; if (train.state?.phase === 'dwell') endRide(); }
   const gy = me.ride ? 1.0 : step(dt);
 
-  // time of day (throttled; town.js caches the two sky textures)
-  const todH = THREE.MathUtils.clamp(hours, 5.5, 18.95);
-  if (Math.abs(todH - lastTod) > 0.03) {
-    sun.target.position.set(0, 0, 0);
-    setTimeOfDay(scene, sun, hemi, todH); stretchFog(); glow.capture(); lastTod = todH;
-    // bounce comes back off the sunlit ground and walls, opposite the sun
-    bounce.position.set(-sun.position.x, Math.max(2, sun.position.y * 0.15), -sun.position.z).normalize().multiplyScalar(10);
-    weather.capture();
-  }
-  // shadows follow the player
+  // continuous sun arc every frame (smooth sky shader, shadows & lamps with zero stepped jumps)
+  sun.target.position.set(0, 0, 0);
+  setTimeOfDay(scene, sun, hemi, hours, t); stretchFog(); glow.capture();
+  bounce.position.set(-sun.position.x, Math.max(2, sun.position.y * 0.15), -sun.position.z).normalize().multiplyScalar(10);
+  weather.capture();
+  // shadows follow the player (or active world-taste camera target)
   // snapped to shadow texels so edges do not crawl as you walk
-  { const tx = 40 / sun.shadow.mapSize.x * 4; sun.target.position.set(Math.round(me.p.x / tx) * tx, 0, Math.round(me.p.z / tx) * tx); }
+  { const sx = wtLocked ? wtTarget.x : me.p.x, sz = wtLocked ? wtTarget.z : me.p.z;
+    const tx = 40 / sun.shadow.mapSize.x * 4; sun.target.position.set(Math.round(sx / tx) * tx, 0, Math.round(sz / tx) * tx); }
 
-  // camera: first person at eye height, or behind the avatar
-  const head = tmp.set(me.p.x, me.p.y + EYE, me.p.z);
-  const look = new THREE.Vector3(-Math.sin(me.yaw) * Math.cos(me.pitch), Math.sin(me.pitch), -Math.cos(me.yaw) * Math.cos(me.pitch));
-  const fovT = S.fov * (zoomHold ? 0.42 : me.zoom) * (me.fly ? 1 : 1 + Math.min(0.08, Math.hypot(me.vel.x, me.vel.y) / 60));
-  if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * (1 - Math.exp(-dt * 12)); camera.updateProjectionMatrix(); }
-  if (me.mode === 'tp' && me.avatar && !me.fly) {
-    const a = me.avatar, moved = Math.hypot(me.p.x - me.prev.x, me.p.z - me.prev.z);
-    me.dist += moved;
-    // drive the rig's own distance-based gait with a two-point path
-    a.path = [{ t: t - dt, pos: [me.prev.x, me.prev.z], d0: me.dist - moved }, { t: t + 1e-4, pos: [me.p.x, me.p.z] }]; a.path._d = true; a.linear = true;
-    if (moved > 1e-4) a.face = Math.atan2(me.p.x - me.prev.x, me.p.z - me.prev.z);
-    a.root.position.y = me.p.y;
-    let d = me.tpDist; const back = look.clone().multiplyScalar(-1);
-    for (let s = 0.4; s <= me.tpDist; s += 0.2) { const q = head.clone().addScaledVector(back, s); if (col.blocked(q.x, q.z, q.y - 1.0, 0.12, [1.0])) { d = Math.max(0.5, s - 0.3); break; } }
-    camera.position.copy(head).addScaledVector(back, d).add(new THREE.Vector3(0, 0.25, 0));
-    camera.lookAt(head.x + look.x, head.y + look.y * 0.8 + 0.05, head.z + look.z);
-    a.update(t, camera);
-  } else {
-    // a gentle head bob while walking
-    const bob = me.fly ? 0 : Math.sin(t * 9) * 0.025 * Math.min(1, Math.hypot(me.p.x - me.prev.x, me.p.z - me.prev.z) / dt / 1.4);
-    camera.position.set(head.x, head.y + bob, head.z);
-    camera.lookAt(head.x + look.x, head.y + bob + look.y, head.z + look.z);
+  if (!wtLocked) {
+    // camera: first person at eye height, or behind the avatar
+    const head = tmp.set(me.p.x, me.p.y + EYE, me.p.z);
+    const look = new THREE.Vector3(-Math.sin(me.yaw) * Math.cos(me.pitch), Math.sin(me.pitch), -Math.cos(me.yaw) * Math.cos(me.pitch));
+    const fovT = S.fov * (zoomHold ? 0.42 : me.zoom) * (me.fly ? 1 : 1 + Math.min(0.08, Math.hypot(me.vel.x, me.vel.y) / 60));
+    if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * (1 - Math.exp(-dt * 12)); camera.updateProjectionMatrix(); }
+    if (me.mode === 'tp' && me.avatar && !me.fly) {
+      const a = me.avatar, moved = Math.hypot(me.p.x - me.prev.x, me.p.z - me.prev.z);
+      me.dist += moved;
+      // drive the rig's own distance-based gait with a two-point path
+      a.path = [{ t: t - dt, pos: [me.prev.x, me.prev.z], d0: me.dist - moved }, { t: t + 1e-4, pos: [me.p.x, me.p.z] }]; a.path._d = true; a.linear = true;
+      if (moved > 1e-4) a.face = Math.atan2(me.p.x - me.prev.x, me.p.z - me.prev.z);
+      a.root.position.y = me.p.y;
+      let d = me.tpDist; const back = look.clone().multiplyScalar(-1);
+      for (let s = 0.4; s <= me.tpDist; s += 0.2) { const q = head.clone().addScaledVector(back, s); if (col.blocked(q.x, q.z, q.y - 1.0, 0.12, [1.0])) { d = Math.max(0.5, s - 0.3); break; } }
+      camera.position.copy(head).addScaledVector(back, d).add(new THREE.Vector3(0, 0.25, 0));
+      camera.lookAt(head.x + look.x, head.y + look.y * 0.8 + 0.05, head.z + look.z);
+      a.update(t, camera);
+    } else {
+      // a gentle head bob while walking
+      const bob = me.fly ? 0 : Math.sin(t * 9) * 0.025 * Math.min(1, Math.hypot(me.p.x - me.prev.x, me.p.z - me.prev.z) / Math.max(dt, 1e-4) / 1.4);
+      camera.position.set(head.x, head.y + bob, head.z);
+      camera.lookAt(head.x + look.x, head.y + bob + look.y, head.z + look.z);
+    }
   }
 
   // cast and townsfolk: the day's timetable, stories at the tapri, cricket, streams
@@ -647,7 +672,8 @@ function frame() {
     surface: weather.state.rain > 0.3 && !indoor ? 'foot_water' : me.p.y > 5 ? 'foot_wood' : 'foot_stone' });
   if (flashT && performance.now() > flashT) { $('toast').classList.remove('show'); flashT = 0; }
   post.aimSun(sun, camera);
-  if (night > 0.5) post.uniforms.sunVis.value = 0;
+  const sunUp = THREE.MathUtils.smoothstep(sun.position.y - sun.target.position.y, -2, 10);
+  post.uniforms.sunVis.value *= sunUp * (1 - night);
   // shadows every 4th frame (or on large movement / train ride)
   { shadowTick = (shadowTick + 1) % 4;
     const drawShadow = shadowTick === 0 || me.p.distanceToSquared(lastShadowPos) > 0.1225 || me.ride;
@@ -672,4 +698,4 @@ function frame() {
 }
 $('load').remove();
 requestAnimationFrame(frame);
-window.roam = { get propState() { return { chaiTravel, liftChai, chairPulled, ridingBike }; }, beauty: { grass, animals, pixelfx }, probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };
+window.roam = { wtUnlock: () => { wtLocked = false; }, get propState() { return { chaiTravel, liftChai, chairPulled, ridingBike }; }, beauty: { grass, animals, pixelfx }, probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

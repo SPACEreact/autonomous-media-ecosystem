@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { makeNewspaper } from './newspaper.js?v=mx32jk6m';
-import { makeChaiBucket, makeChaiCup, makeTowerShutter } from './chai_props.js?v=mx32jk6m';
-import { POSES3D } from './voxel.js?v=mx32jk6m';
+import { makeNewspaper } from './newspaper.js?v=mx379oew';
+import { makeChaiBucket, makeChaiCup, makeTowerShutter } from './chai_props.js?v=mx379oew';
+import { POSES3D } from './voxel.js?v=mx379oew';
 
 const clamp = x => THREE.MathUtils.clamp(x, 0, 1);
 const ease = x => THREE.MathUtils.smoothstep(x, 0, 1);

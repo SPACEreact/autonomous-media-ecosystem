@@ -45,21 +45,25 @@ const FRAG = `uniform float time, flow, rain, night, shoreZ; uniform vec3 deep, 
       vec2 c=vec2(h(id+3.),h(id+9.))-.5; float d=length(f-c*0.45); ring=smoothstep(0.035,0.0,abs(d-ph*0.42))*(1.-ph)*step(h(id+1.),rain)*0.65; }
     vec3 N=normalize(vec3(-gx*1.25-ring*0.4, 1., -gz*1.25));
     vec3 V=normalize(cameraPosition-vW);
-    float fres=pow(1.-max(dot(N,V),0.),4.)*0.62+0.05;
+    float fres=pow(1.-max(dot(N,V),0.),4.5)*0.52+0.04;
     vec3 base=mix(shallow,deep,smoothstep(0.,14.,shoreZ-vW.z));
     vec3 col=mix(base,skyCol,fres);
     // the far bank's trees darken the water band beneath them
-    col*=1.-0.32*smoothstep(-70.,-84.,vW.z)*(1.-night);
-    // glint: delicate sun/moon shimmer on the fine ripples
-    vec3 Hh=normalize(sunDir+V); float sp=pow(max(dot(N,Hh),0.),220.);
-    col+=sunCol*smoothstep(0.08,0.85,sp)*1.15;
+    col*=1.-0.36*smoothstep(-66.,-86.,vW.z)*(1.-night);
+    // dual-lobe glint: warm sun shimmer path leading across fine ripples + crisp sparkle
+    vec3 Hh=normalize(sunDir+V);
+    float ndh=max(dot(N,Hh),0.);
+    float broadGlint=pow(ndh,38.)*0.20;
+    float tightGlint=smoothstep(0.08,0.85,pow(ndh,260.))*1.45;
+    col+=sunCol*(broadGlint+tightGlint);
     // delicate current sheen tinted uniformly from river & sky palette
     vec3 foamTint=mix(mix(shallow,skyCol,0.52),vec3(0.88,0.87,0.83),0.22*(1.-night));
     float streak=n(p*vec2(0.28,2.6)-vec2(fl*0.85,0.))*n(p*vec2(0.75,4.2)-vec2(fl*1.35,0.08));
     float flowLine=smoothstep(0.40,0.68,streak)*(0.14+0.08*rain);
     col=mix(col,foamTint,flowLine*(1.-night*0.65));
-    // soft feathered shoreline lap & subtle eddies around boats and causeway
+    // subtle wet-bank darkening + soft feathered shoreline lap & eddies around boats and causeway
     float sh=shoreZ-vW.z;
+    col*=1.-0.16*smoothstep(0.9,0.,sh);
     float shore=smoothstep(0.75,0.,sh)*smoothstep(0.42,0.78,n(p*vec2(2.6,5.8)-vec2(fl*0.9,0.)))*0.45;
     float obs=obstacleFoam(p,vec2(-13.,-49.),vec2(1.45,0.9))+obstacleFoam(p,vec2(-5.,-48.),vec2(1.45,0.9))+obstacleFoam(p,vec2(3.,-52.),vec2(1.45,0.9));
     float causeway=smoothstep(1.3,0.35,abs(p.x-14.-sin(-p.y*0.35)*0.9))*step(-85.,p.y)*step(p.y,-43.)*smoothstep(0.44,0.76,n(p*vec2(1.8,3.8)-vec2(fl*0.95,0.)))*0.28;
@@ -100,13 +104,16 @@ function buildDiyas(parent) {
     spd: 0.26 + (i % 4) * 0.05,
   }));
   if (parent) parent.add(g);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new THREE.Vector3(1, 1, 1), sf = new THREE.Vector3(), pos = new THREE.Vector3();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), sf = new THREE.Vector3(), pos = new THREE.Vector3();
+  const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   return {
     group: g,
     update(t, flow, hours, night) {
-      const show = night > 0.12 || hours >= 16.6 || hours < 6.2;
-      g.visible = show;
-      if (!show) return;
+      const visK = Math.max(ss(16.2, 17.2, hours), 1 - ss(5.6, 6.6, hours), night);
+      g.visible = visK > 0.01;
+      if (!g.visible) return;
+      flame.material.opacity = 0.95 * visK;
+      sc.setScalar(visK);
       for (let i = 0; i < N; i++) {
         const d = seeds[i];
         const x = ((d.x0 + t * d.spd * flow + 36) % 72) - 36;
@@ -114,10 +121,10 @@ function buildDiyas(parent) {
         const y = -1.09 + Math.sin(x * 0.26 - t * 0.42 * flow) * 0.018 + Math.sin(z * 0.42 - t * 0.54 + x * 0.14) * 0.012;
         q.setFromEuler(new THREE.Euler(Math.sin(t * 1.3 + d.ph) * 0.05, t * 0.2 + d.ph, Math.cos(t * 1.1 + d.ph) * 0.05));
         pos.set(x, y, z);
-        m4.compose(pos, q, s1); leaf.setMatrixAt(i, m4);
-        pos.set(x, y + 0.025, z); m4.compose(pos, q, s1); bowl.setMatrixAt(i, m4);
-        const fH = 0.85 + 0.3 * Math.sin(t * 14 + d.ph * 2);
-        pos.set(x, y + 0.075, z); sf.set(1, fH, 1); m4.compose(pos, q, sf); flame.setMatrixAt(i, m4);
+        m4.compose(pos, q, sc); leaf.setMatrixAt(i, m4);
+        pos.set(x, y + 0.025 * visK, z); m4.compose(pos, q, sc); bowl.setMatrixAt(i, m4);
+        const fH = (0.85 + 0.3 * Math.sin(t * 14 + d.ph * 2)) * visK;
+        pos.set(x, y + 0.075 * visK, z); sf.set(visK, fH, visK); m4.compose(pos, q, sf); flame.setMatrixAt(i, m4);
       }
       leaf.instanceMatrix.needsUpdate = true;
       bowl.instanceMatrix.needsUpdate = true;
@@ -125,6 +132,10 @@ function buildDiyas(parent) {
     },
   };
 }
+
+const WATER_NIGHT_DEEP = new THREE.Color('#0d1924');
+const WATER_NIGHT_SHALLOW = new THREE.Color('#182830');
+const WATER_RAIN_TINT = new THREE.Color('#3e4e4a');
 
 export function makeWater(old, scene = null) {
   const mat = new THREE.ShaderMaterial({
@@ -154,8 +165,8 @@ export function makeWater(old, scene = null) {
       u.sunCol.value.copy(sun.color).multiplyScalar(Math.min(1.2, sun.intensity / 2.5));
       if (sc?.fog) { u.fogColor.value.copy(sc.fog.color); u.fogNear.value = sc.fog.near; u.fogFar.value = sc.fog.far; }
       if (sky) u.skyCol.value.copy(sky);
-      u.deep.value.set(night > 0.5 ? '#0f1a26' : '#24525a').lerp(new THREE.Color('#4a5a56'), rain * 0.5);
-      u.shallow.value.set(night > 0.5 ? '#1c2a30' : '#4f8a7e');
+      u.deep.value.set('#19404d').lerp(WATER_NIGHT_DEEP, night).lerp(WATER_RAIN_TINT, rain * 0.5);
+      u.shallow.value.set('#356d6a').lerp(WATER_NIGHT_SHALLOW, night);
       diyas.update(t, flow, hours, night);
     },
   };

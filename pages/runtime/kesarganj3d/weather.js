@@ -3,7 +3,7 @@
 // moon. Presets blend smoothly (about 6 s); time of day is layered on top of
 // town.js setTimeOfDay so the painted dusk palette stays the same.
 import * as THREE from 'three';
-import { detailUniforms } from './detail.js?v=mx32jk6m';
+import { detailUniforms } from './detail.js?v=mx379oew';
 
 export const PRESETS = {
   clear:   { cloud: 0.05, rain: 0, fog: 0, haze: 0, wind: 1.0, storm: 0 },
@@ -193,7 +193,8 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       const k = Math.min(1, dt / 6);
       for (const key in cur) cur[key] += (tgt[key] - cur[key]) * k;
       wet = Math.min(1, Math.max(0, wet + (cur.rain > 0.1 ? dt * 0.08 * cur.rain : -dt * 0.012)));
-      const night = Math.max(ss(18.7, 19.9, hours), 1 - ss(4.6, 5.7, hours));
+      const night = Math.max(ss(18.25, 19.35, hours), 1 - ss(4.75, 5.85, hours));
+      const moonOn = Math.max(ss(18.55, 19.6, hours), 1 - ss(4.5, 5.5, hours));
 
       // restore the time-of-day base, then layer weather and night on it
       const fog = scene.fog;
@@ -201,12 +202,12 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       sun.intensity = base.sunI; sun.color.copy(base.sunC); sun.position.copy(base.sunP).add(sun.target.position);   // sunP is captured with the target at the origin
       hemi.intensity = base.hemiI; hemi.color.copy(base.hemiC); hemi.groundColor.copy(base.hemiG);
       const overcast = C('#8e959c').lerp(C('#585c62'), cur.storm * 0.65);
-      fog.color.lerp(overcast, cur.cloud * 0.6).lerp(C('#cfd3d6'), cur.fog * 0.8).lerp(C('#d9b47e'), cur.haze * 0.5).lerp(C('#141a2e'), night * 0.92);
+      fog.color.lerp(overcast, cur.cloud * 0.6).lerp(C('#cfd3d6'), cur.fog * 0.8).lerp(C('#d9b47e'), cur.haze * 0.5).lerp(C('#141a2e'), night * 0.72);
       fog.near = THREE.MathUtils.lerp(fog.near, 3, Math.max(cur.fog, cur.rain * 0.6));
       fog.far = THREE.MathUtils.lerp(fog.far, 38, Math.max(cur.fog, cur.rain * 0.55, cur.haze * 0.4));
       scene.background = fog.color;
       shell.material.color.copy(overcast).lerp(C('#1a2033'), night);
-      shell.material.opacity = Math.min(0.92, cur.cloud * 0.85 + cur.fog * 0.3 + cur.haze * 0.25 + night * 0.85);
+      shell.material.opacity = Math.min(0.88, cur.cloud * 0.80 + cur.fog * 0.30 + cur.haze * 0.24);
       shell.visible = shell.material.opacity > 0.01;
       if (cur.haze > 0.01) shell.material.color.lerp(C('#e2c08a'), cur.haze * (1 - night));
       stars.material.opacity = night * (1 - cur.cloud * 0.95) * (1 - cur.fog * 0.8);
@@ -217,10 +218,16 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       moon.visible = moon.material.opacity > 0.01;
       moon.position.set(camera.position.x - 120, camera.position.y + 150, camera.position.z - 140); moon.lookAt(camera.position);
 
-      // light
+      // light: only shift directional position to moon after daylight sun intensity fades out
       const cloudDim = 1 - 0.78 * cur.cloud - 0.35 * cur.fog;
-      sun.intensity *= Math.max(0.12, cloudDim) * (1 - night) + night * 0.35;
-      if (night > 0) { sun.color.lerp(C('#8fa4e0'), night); sun.position.lerp(sun.target.position.clone().add(new THREE.Vector3(-40, 70, -30)), night); }
+      sun.intensity *= Math.max(0.12, cloudDim) * (1 - night);
+      sun.intensity += moonOn * 0.36 * (1 - cur.cloud * 0.7);
+      if (moonOn > 0.01) {
+        sun.color.lerp(C('#8fa4e0'), moonOn);
+        if (base.sunI < 0.02 || moonOn > 0.35) {
+          sun.position.copy(sun.target.position).add(new THREE.Vector3(-40, 70, -30));
+        }
+      }
       hemi.intensity *= (1 + 0.3 * cur.cloud) * (1 - night * 0.5);           // night keeps a dark-slate floor
       hemi.color.lerp(C('#a9b0b8'), cur.cloud * 0.7).lerp(C('#2e3d6e'), night);
       hemi.groundColor.lerp(C('#1c1410'), night * 0.8);

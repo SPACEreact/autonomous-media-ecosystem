@@ -3,7 +3,7 @@
 // durrie, crochet) painted on tiny canvases so it all stays light. Posters,
 // calendars and wall ads are original paintings with no readable text.
 import * as THREE from 'three';
-import * as TX from './textures.js?v=mx32jk6m';
+import * as TX from './textures.js?v=mx379oew';
 
 // ---------- canvas helpers ----------
 const texCache = new Map();

@@ -94,6 +94,8 @@ export function makeHorizon(scene, { sky } = {}) {
     fragmentShader: `uniform vec3 horizon, base, top; uniform float haze, snow; varying float vH; varying vec3 vW;
       void main(){ vec3 c=mix(base, top, smoothstep(0.,1.,vH));
         if(snow>0.){ float n=fract(sin(dot(floor(vW.xz*0.08),vec2(12.9,78.2)))*43758.5); c=mix(c, vec3(0.96,0.95,0.98), step(1.-snow*(0.75+0.25*n), vH)); }
+        float skyBri=clamp(dot(horizon,vec3(0.299,0.587,0.114))*2.3, 0.06, 1.0);
+        c*=skyBri;
         float h=haze*(1.-0.35*vH); gl_FragColor=vec4(mix(c, horizon, h),1.);
         #include <colorspace_fragment>
       }`,

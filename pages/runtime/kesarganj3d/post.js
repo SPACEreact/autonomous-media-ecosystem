@@ -36,9 +36,9 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
     vec2 px=floor(vUv*res);
     // sharpen and depth of field work on the HDR source; the tone curve then runs once per pixel
     vec3 h0=hdr(px);
-    // clarity: unsharp mask so detail survives at finer pixel sizes
-    if(sharp>0.){ vec3 nb=(hdr(px+vec2(1,0))+hdr(px-vec2(1,0))+hdr(px+vec2(0,1))+hdr(px-vec2(0,1)))*.25; h0=max(h0+(h0-nb)*sharp,0.); }
-    float d0=lin(px); bool sky=raw(px)>0.99999; float j=bayer(px)*6.2832;
+    float d0=lin(px); bool sky=raw(px)>0.99999 || d0>1050.; float j=bayer(px)*6.2832;
+    // clarity: unsharp mask kept inside foreground/midground so distant sky silhouettes never ring
+    if(sharp>0. && !sky && d0<120.){ vec3 nb=(hdr(px+vec2(1,0))+hdr(px-vec2(1,0))+hdr(px+vec2(0,1))+hdr(px-vec2(0,1)))*.25; h0=max(h0+(h0-nb)*sharp,0.); }
     // tilt-shift / depth of field (dof = focus distance, range, max radius px)
     vec3 dv3=dof;
     if(dofAuto>0.&&dof.z>0.){ vec2 cc=floor(res*.5); float fd=min(min(lin(cc),lin(cc+vec2(6,4)*rs)),min(lin(cc-vec2(6,4)*rs),lin(cc+vec2(-6,4)*rs)));
@@ -62,10 +62,11 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
       }
     }
     vec3 c=toneMap(h0);
-    // depth AO: darken creases where nearby pixels sit a little closer than this one
-    if(!sky && aoK>0.){ float occ=0.; for(int i=0;i<6;i++){ float an=float(i)*1.0472+j; vec2 o=floor(vec2(cos(an),sin(an))*(2.+float(i/3)*2.)*rs+.5);
+    // depth AO: darken creases where nearby pixels sit a little closer than this one (fade out past 28..70m so sky/ridges never halo)
+    float aoFade=1.-smoothstep(28., 70., d0);
+    if(!sky && aoK>0. && aoFade>0.01){ float occ=0.; for(int i=0;i<6;i++){ float an=float(i)*1.0472+j; vec2 o=floor(vec2(cos(an),sin(an))*(2.+float(i/3)*2.)*rs+.5);
       float df=d0-lin(px+o); float s=0.12+0.04*d0; occ+=clamp(df/s,0.,1.)*(1.-smoothstep(s*3.,s*7.,df)); }
-      c*=1.-aoK*0.45*occ/6.; }
+      c*=1.-aoK*aoFade*0.45*occ/6.; }
     float L=dot(c,vec3(.299,.587,.114)); c=mix(vec3(L),c,sat); c*=grade;
     // split toning: complementary cool shadows and warm highlights
     // painterly grade: muted ground, saturated red/saffron accents, shadows tinted by the air, not crushed
@@ -93,7 +94,7 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
         gl+=max(hdr(px+floor(vec2(cos(an),sin(an))*rr+.5))-bloomTh,0.)*exp(-fi*0.18); }
       gl=gl/5.5; c+=srgb(gl/(1.+gl))*bloom*0.9*vec3(1.,.9,.78); }
     // god rays: march toward the sun through open sky
-    if(sunVis>0.){ vec2 dv=(sunUV*res-px)/12.; float acc=0.; vec2 p=px+dv*(bayer(px)+0.5); for(int i=0;i<12;i++){ p+=dv; if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break; acc+=step(0.99999,raw(p))*(1.-float(i)/12.); }
+    if(sunVis>0.){ vec2 dv=(sunUV*res-px)/12.; float acc=0.; vec2 p=px+dv*(bayer(px)+0.5); for(int i=0;i<12;i++){ p+=dv; if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break; acc+=(raw(p)>0.99999 || lin(p)>1050. ? 1. : 0.)*(1.-float(i)/12.); }
       float fall=1.-smoothstep(0.,0.9,length((sunUV-vUv)*vec2(res.x/res.y,1.)));
       c+=sunCol*acc/12.*rays*sunVis*(0.35+0.65*fall)*0.9; }
     // Sparse lens droplets. World rain is drawn in the weather scene.

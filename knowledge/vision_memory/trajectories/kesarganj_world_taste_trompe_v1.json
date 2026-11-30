@@ -1,0 +1,346 @@
+{
+  "trajectory_id": "kesarganj_world_taste_trompe_v1",
+  "title": "Kesarganj World-Taste + Trompe Architecture",
+  "channel_id": "02_ai_storytelling",
+  "engine": "kesarganj3d_roam",
+  "visual_type": "threejs_town_world",
+  "aspect_ratio": "16:9",
+  "goal_summary": "Apply world-taste art direction and trompe overcast AI-painted architectural albedo textures across Kesarganj without breaking foliage/water/post",
+  "status": "approved",
+  "reference_origin": "vision_loop",
+  "tags": [
+    "kesarganj3d_roam",
+    "02_ai_storytelling"
+  ],
+  "iterations": [
+    {
+      "step": 1,
+      "timestamp": "2026-11-30T11:10:23+00:00",
+      "parameters": {
+        "preset": "hd",
+        "trompe": false,
+        "sharp": 0.18,
+        "look": {
+          "sun": 1.48,
+          "hemi": 0.62,
+          "bounce": 0.55,
+          "sat": 0.7,
+          "expo": 1.56,
+          "giHemi": 0.42
+        },
+        "tile_m": {
+          "plaster": 2.5,
+          "brick": 1.6,
+          "wood": 1.2,
+          "dirt": 3.5,
+          "stone": 2.5,
+          "shutter": 2.0
+        }
+      },
+      "parameter_deltas": [],
+      "vision_critique": "Run 1 baseline: chowk camera clipped by brown wall, wide camera blocked by rooftop tank, HDR unsharp mask sharp=0.18 creates halo fringe around hills and Adiyogi silhouette, plaster/dirt surfaces read noisy and muddy.",
+      "verdict": "needs_refinement",
+      "image_path": "out/world/world_taste/run1_baseline_sheet.png",
+      "quota_cost_units": 1
+    },
+    {
+      "step": 2,
+      "timestamp": "2026-11-30T11:23:03+00:00",
+      "parameters": {
+        "preset": "hd",
+        "trompe": true,
+        "sharp": 0.18,
+        "ao_fade": "none",
+        "look": {
+          "sun": 1.48,
+          "hemi": 0.62,
+          "bounce": 0.55,
+          "sat": 0.7,
+          "expo": 1.56,
+          "giHemi": 0.42
+        },
+        "tile_m": {
+          "plaster": 3.2,
+          "brick": 2.0,
+          "wood": 1.5,
+          "dirt": 4.0,
+          "stone": 2.8,
+          "shutter": 2.2,
+          "clockTower": 3.0,
+          "mandir": 2.8
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "ao_fade",
+          "from": null,
+          "to": "none",
+          "reason": ""
+        },
+        {
+          "param": "tile_m.brick",
+          "from": 1.6,
+          "to": 2.0,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.clockTower",
+          "from": null,
+          "to": 3.0,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.dirt",
+          "from": 3.5,
+          "to": 4.0,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.mandir",
+          "from": null,
+          "to": 2.8,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.plaster",
+          "from": 2.5,
+          "to": 3.2,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.shutter",
+          "from": 2.0,
+          "to": 2.2,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.stone",
+          "from": 2.5,
+          "to": 2.8,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.wood",
+          "from": 1.2,
+          "to": 1.5,
+          "reason": ""
+        },
+        {
+          "param": "trompe",
+          "from": false,
+          "to": true,
+          "reason": ""
+        }
+      ],
+      "vision_critique": "Run 2 trompe pass: huge upgrade across bazaar pavers, lime plaster walls, clock tower brick bands, and mandir masonry with zero errors. Still visible: 12px dark sky halo above mountains and Adiyogi caused by skyDome depth (~1200 < far 1600) triggering depth AO, plus slightly dark shadow side on east-facing street buildings.",
+      "verdict": "needs_refinement",
+      "image_path": "out/world/world_taste/run2_trompe_sheet.png",
+      "quota_cost_units": 1.0
+    },
+    {
+      "step": 3,
+      "timestamp": "2026-11-30T11:24:30+00:00",
+      "parameters": {
+        "preset": "hd",
+        "trompe": true,
+        "sharp": 0.18,
+        "ao_fade": "28..70m",
+        "look": {
+          "sun": 1.48,
+          "hemi": 0.78,
+          "bounce": 0.62,
+          "sat": 0.72,
+          "expo": 1.56,
+          "giHemi": 0.54
+        },
+        "tile_m": {
+          "plaster": 3.2,
+          "brick": 2.0,
+          "wood": 1.5,
+          "dirt": 4.0,
+          "stone": 2.8,
+          "shutter": 2.2,
+          "clockTower": 3.0,
+          "mandir": 2.8
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "ao_fade",
+          "from": "none",
+          "to": "28..70m",
+          "reason": ""
+        },
+        {
+          "param": "look.bounce",
+          "from": 0.55,
+          "to": 0.62,
+          "reason": ""
+        },
+        {
+          "param": "look.giHemi",
+          "from": 0.42,
+          "to": 0.54,
+          "reason": ""
+        },
+        {
+          "param": "look.hemi",
+          "from": 0.62,
+          "to": 0.78,
+          "reason": ""
+        },
+        {
+          "param": "look.sat",
+          "from": 0.7,
+          "to": 0.72,
+          "reason": ""
+        }
+      ],
+      "vision_critique": "Run 3 verified clean: distant mountain and Adiyogi sky halos completely eliminated, shadow-side masonry readable, zero clip/crush across all 6 cameras, 0.25x motion smooth, zero console/page/HTTP errors.",
+      "verdict": "approved",
+      "image_path": "out/world/world_taste/run3_final_sheet.png",
+      "quota_cost_units": 1.0
+    },
+    {
+      "step": 4,
+      "timestamp": "2026-11-30T11:32:58+00:00",
+      "parameters": {
+        "preset": "hd",
+        "trompe": true,
+        "sharp": 0.18,
+        "ao_fade": "28..70m",
+        "look": {
+          "sun": 1.48,
+          "hemi": 0.78,
+          "bounce": 0.62,
+          "sat": 0.72,
+          "expo": 1.56,
+          "giHemi": 0.54
+        },
+        "tile_m": {
+          "plaster": 3.2,
+          "brick": 2.0,
+          "wood": 1.5,
+          "dirt": 2.35,
+          "stone": 2.2,
+          "shutter": 2.2,
+          "clockTower": 3.0,
+          "mandir": 2.8
+        },
+        "water": {
+          "deep": "#19404d",
+          "shallow": "#356d6a",
+          "fresnel_pow": 4.5,
+          "glint_lobes": [
+            38,
+            260
+          ],
+          "shore_wet": 0.16
+        }
+      },
+      "parameter_deltas": [
+        {
+          "param": "tile_m.dirt",
+          "from": 4.0,
+          "to": 2.35,
+          "reason": ""
+        },
+        {
+          "param": "tile_m.stone",
+          "from": 2.8,
+          "to": 2.2,
+          "reason": ""
+        },
+        {
+          "param": "water.deep",
+          "from": null,
+          "to": "#19404d",
+          "reason": ""
+        },
+        {
+          "param": "water.fresnel_pow",
+          "from": null,
+          "to": 4.5,
+          "reason": ""
+        },
+        {
+          "param": "water.glint_lobes",
+          "from": null,
+          "to": [
+            38,
+            260
+          ],
+          "reason": ""
+        },
+        {
+          "param": "water.shallow",
+          "from": null,
+          "to": "#356d6a",
+          "reason": ""
+        },
+        {
+          "param": "water.shore_wet",
+          "from": null,
+          "to": 0.16,
+          "reason": ""
+        }
+      ],
+      "vision_critique": "Run 4 Morning (7.75h) and Golden Dusk (17.45h) verified with zero console/page/HTTP errors, 0.0-0.01% clip, 0.0% crush: human-scale bazaar flagstones, unified sandstone Shiv Mandir shikhara, deep teal-slate river with sun shimmer, smooth 0.25x motion, and clean horizon.",
+      "verdict": "approved",
+      "image_path": "out/world/world_taste/run4_morning_sheet.png",
+      "quota_cost_units": 1.0
+    }
+  ],
+  "golden_preset": {
+    "preset": "hd",
+    "trompe": true,
+    "sharp": 0.18,
+    "ao_fade": "28..70m",
+    "look": {
+      "sun": 1.48,
+      "hemi": 0.78,
+      "bounce": 0.62,
+      "sat": 0.72,
+      "expo": 1.56,
+      "giHemi": 0.54
+    },
+    "tile_m": {
+      "plaster": 3.2,
+      "brick": 2.0,
+      "wood": 1.5,
+      "dirt": 2.35,
+      "stone": 2.2,
+      "shutter": 2.2,
+      "clockTower": 3.0,
+      "mandir": 2.8
+    },
+    "water": {
+      "deep": "#19404d",
+      "shallow": "#356d6a",
+      "fresnel_pow": 4.5,
+      "glint_lobes": [
+        38,
+        260
+      ],
+      "shore_wet": 0.16
+    }
+  },
+  "anti_patterns": [
+    {
+      "anti_pattern": "kesarganj3d_roam_step_1_pitfall",
+      "symptom": "Run 1 baseline: chowk camera clipped by brown wall, wide camera blocked by rooftop tank, HDR unsharp mask sharp=0.18 creates halo fringe around hills and Adiyogi silhouette, plaster/dirt surfaces read noisy and muddy.",
+      "fix": "ao_fade: none -> 28..70m; look.bounce: 0.55 -> 0.62; look.giHemi: 0.42 -> 0.54"
+    },
+    {
+      "anti_pattern": "kesarganj3d_roam_step_2_pitfall",
+      "symptom": "Run 2 trompe pass: huge upgrade across bazaar pavers, lime plaster walls, clock tower brick bands, and mandir masonry with zero errors. Still visible: 12px dark sky halo above mountains and Adiyogi caused by skyDome depth (~1200 < far 1600) triggering depth AO, plus slightly dark shadow side on east-facing street buildings.",
+      "fix": "ao_fade: none -> 28..70m; look.bounce: 0.55 -> 0.62; look.giHemi: 0.42 -> 0.54"
+    }
+  ],
+  "final_image_path": "out/world/world_taste/run4_morning_sheet.png",
+  "source_artifact_path": "",
+  "quota_cost_total": 4.0,
+  "notes": "",
+  "created_at": "2026-11-30T11:10:23+00:00",
+  "updated_at": "2026-11-30T11:32:58+00:00"
+}

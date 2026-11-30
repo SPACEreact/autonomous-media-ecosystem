@@ -4,8 +4,8 @@
 // enters through the window. Props that come from Polyfork / Poly Haven are
 // pushed into PROPS (world coords) and placed by assets.js.
 import * as THREE from 'three';
-import * as TX from './textures.js?v=mx32jk6m';
-import { LANDMARKS, mat, box, cyl, lathe, wire, rope, canopy, windows, building, practicalLights, fairyLights } from './town.js?v=mx32jk6m';
+import * as TX from './textures.js?v=mx379oew';
+import { LANDMARKS, mat, box, cyl, lathe, wire, rope, canopy, windows, building, practicalLights, fairyLights } from './town.js?v=mx379oew';
 
 export const PROPS = [];          // [ 'pf:id' | 'ph:id', [x,y,z], height, rotY ]
 function rng(seed) { return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296); }
@@ -469,7 +469,10 @@ function shikhara(g, x, y, z, s = 1) {
   const prof = (h) => 1.95 * (1 - Math.pow(h / 5.6, 1.6) * 0.72);
   for (let i = 0; i < 9; i++) {
     const h0 = i * 0.6, h1 = h0 + 0.6;
-    lathe([[0, h0], [prof(h0), h0], [prof(h0) + 0.07, h0 + 0.08], [prof(h1), h1 - 0.02], [0, h1]], i % 2 ? '#e8d7bb' : '#dcc39a', 0, 0, 0, sg, 8);
+    const tierMat = TX.hasPhoto('mandir')
+      ? TX.texMat('stone', 'shik' + (i % 2), () => TX.stone('#dcc39a', 84), 3.2, 0.9, { color: i % 2 ? '#f5e8d0' : '#e5cea8' })
+      : (i % 2 ? '#e8d7bb' : '#dcc39a');
+    lathe([[0, h0], [prof(h0), h0], [prof(h0) + 0.07, h0 + 0.08], [prof(h1), h1 - 0.02], [0, h1]], tierMat, 0, 0, 0, sg, 8);
   }
   const am = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.2, 6, 16), mat('#dcc39a')); am.rotation.x = Math.PI / 2; am.position.y = 5.5; am.scale.z = 0.7; sg.add(am);
   lathe([[0, 0], [0.22, 0], [0.26, 0.15], [0.12, 0.32], [0.08, 0.36], [0.12, 0.4], [0, 0.5]], '#d9a441', 0, 5.6, 0, sg, 10, { emissive: '#6a4a10', emissiveIntensity: 0.4 });
@@ -492,9 +495,11 @@ function riverAndMandir(parent) {
   for (let i = 0; i < 7; i++) { const top = -0.2 * (i + 1); box(22, top + 1.8, 0.7, st, gx, (top - 1.8) / 2, -42.95 - i * 0.7, parent); }
   for (const cx of [gx - 10, gx + 10]) {
     const c = group(parent, cx, 0.1, -38.2);
-    box(2.4, 0.5, 2.4, '#d6c2a2', 0, 0.25, 0, c);
+    const chBase = TX.hasPhoto('stone') ? TX.texMat('stone', 'ch-base', () => TX.stone('#d6c2a2', 82), 2.4, 0.5) : '#d6c2a2';
+    const chLint = TX.hasPhoto('stone') ? TX.texMat('stone', 'ch-lint', () => TX.stone('#d6c2a2', 82), 2.6, 0.25) : '#d6c2a2';
+    box(2.4, 0.5, 2.4, chBase, 0, 0.25, 0, c);
     for (const sx of [-0.95, 0.95]) for (const sz of [-0.95, 0.95]) cyl(0.11, 0.13, 2.2, '#e3cfa8', sx, 1.6, sz, c, 8);
-    box(2.6, 0.22, 2.6, '#d6c2a2', 0, 2.8, 0, c);
+    box(2.6, 0.22, 2.6, chLint, 0, 2.8, 0, c);
     const d = new THREE.Mesh(new THREE.SphereGeometry(1.0, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#e8d7bb')); d.position.y = 2.9; d.castShadow = true; c.add(d);
     lathe([[0, 0], [0.12, 0], [0.15, 0.12], [0.06, 0.25], [0, 0.32]], '#d9a441', 0, 3.85, 0, c, 8);
     for (let k = 0; k < 9; k++) { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), mat(k % 2 ? '#f08c1a' : '#f2c01a')); f.position.set(-1.0 + k * 0.25, 2.55 - Math.sin(k / 8 * Math.PI) * 0.25, 1.1); c.add(f); }
@@ -519,12 +524,12 @@ function riverAndMandir(parent) {
 
   // the old Shiv mandir on a tall stone plinth rising from the water
   const m = group(parent, ...LANDMARKS.mandir.pos);
-  const sand = (w, h, k) => TX.texMat('stone', 'mandir' + k, () => TX.stone('#dcc8a6', 84), w, h);
+  const sand = (w, h, k) => TX.texMat(TX.hasPhoto('mandir') ? 'mandir' : 'stone', 'mandir' + k, () => TX.stone('#dcc8a6', 84), w, h);
   box(8.4, 2.6, 8.4, sand(8.4, 2.6, 1), 0, 0.1, 0, m);
   box(8.8, 0.18, 8.8, '#c9b48e', 0, 1.45, 0, m);
   for (let i = 0; i < 5; i++) box(2.6, 0.28, 0.45, sand(2.6, 0.3, 2), 0, 0.14 + i * 0.28, 5.3 - i * 0.45, m);   // steps up from the town side
   // sanctum with a sindoor door frame, bell, and urushringas
-  box(3.6, 3.2, 3.6, '#e8d7bb', 0, 3.14, -0.8, m);
+  box(3.6, 3.2, 3.6, TX.hasPhoto('mandir') ? sand(3.6, 3.2, 3) : '#e8d7bb', 0, 3.14, -0.8, m);
   for (const y of [1.7, 4.6]) box(3.9, 0.2, 3.9, '#d9c49f', 0, y, -0.8, m);
   box(1.3, 2.1, 0.08, '#c95a2a', 0, 2.6, 1.02, m); box(0.95, 1.85, 0.08, '#2a1d18', 0, 2.52, 1.05, m);
   shikhara(m, 0, 4.7, -0.8, 0.9);
@@ -533,7 +538,12 @@ function riverAndMandir(parent) {
   for (const sx of [-1.3, 1.3]) for (const sz of [1.6, 3.4]) {
     cyl(0.16, 0.18, 2.3, '#e3cfa8', sx, 2.7, sz, m, 8); box(0.5, 0.18, 0.5, '#d9c49f', sx, 3.9, sz, m); box(0.45, 0.15, 0.45, '#d9c49f', sx, 1.62, sz, m);
   }
-  for (let i = 0; i < 4; i++) box(3.4 - i * 0.6, 0.3, 2.6 - i * 0.5, i % 2 ? '#e8d7bb' : '#d9c49f', 0, 4.12 + i * 0.3, 2.5, m);
+  for (let i = 0; i < 4; i++) {
+    const porchMat = TX.hasPhoto('stone')
+      ? TX.texMat('stone', 'porch' + (i % 2), () => TX.stone('#e8d7bb', 84), 3.4 - i * 0.6, 0.35, { color: i % 2 ? '#f4e6ce' : '#e3ceb0' })
+      : (i % 2 ? '#e8d7bb' : '#d9c49f');
+    box(3.4 - i * 0.6, 0.3, 2.6 - i * 0.5, porchMat, 0, 4.12 + i * 0.3, 2.5, m);
+  }
   const bell = group(m, 0, 3.95, 2.5);
   wire(parent, W(m, 0, 3.95, 2.5), W(m, 0, 3.4, 2.5), 0, '#5a4a3a', 0.01);
   lathe([[0, 0], [0.16, 0], [0.15, 0.05], [0.1, 0.22], [0.04, 0.27], [0, 0.27]], '#c99a3a', 0, -0.85, 0, bell, 12);
