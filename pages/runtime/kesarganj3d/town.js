@@ -2,8 +2,8 @@
 // Units are meters. +x east, +z toward the default camera (south), +y up.
 // The bazaar lane runs east-west along z = 0. Every landmark has a fixed position.
 import * as THREE from 'three';
-import * as TX from './textures.js?v=mx1whenc';
-import { buildCorners } from './corners.js?v=mx1whenc';
+import * as TX from './textures.js?v=mx30gbbo';
+import { buildResidentialCore, buildCorners } from './corners.js?v=mx30gbbo';
 
 export const LANDMARKS = {
   tapri:       { pos: [0, 0, -3.2],   note: "Kabir's chai tapri, north side of bazaar lane" },
@@ -216,7 +216,7 @@ function tapri(parent) {
 
   // three glass jars: rusk, round biscuits, cookies
   const glass = { transparent: true, opacity: 0.18, depthWrite: false };
-  const jars = [[0.25, '#d9953e'], [0.58, '#c98a3a'], [0.9, '#e3b464']];
+  const jars = [[-.71, '#d9953e'], [-.43, '#c98a3a'], [-.15, '#e3b464']];
   jars.forEach(([jx, fill], j) => {
     lathe([[0, 0], [0.13, 0], [0.14, 0.03], [0.14, 0.3], [0.11, 0.34], [0.1, 0.36]], '#e8f0f2', jx, 1.09, 0.02, g, 16, glass).castShadow = false;
     lathe([[0, 0], [0.115, 0], [0.115, 0.05], [0, 0.05]], '#b9bdc2', jx, 1.45, 0.02, g, 16);
@@ -256,7 +256,7 @@ function tapri(parent) {
     box(0.05, 0.05, 0.28, '#5a3f28', 2.35 + s, 0.18, 1.42, g);
   }
   box(1.38, 0.045, 0.05, '#5a3f28', 2.35, 0.18, 1.42, g);
-  lathe([[0, 0], [0.19, 0], [0.2, 0.05], [0.2, 0.42], [0.12, 0.52], [0.09, 0.6], [0.11, 0.62], [0, 0.62]], '#b4b9be', 1.48, 0, 0.25, g, 16);
+  lathe([[0, 0], [0.19, 0], [0.2, 0.05], [0.2, 0.42], [0.12, 0.52], [0.09, 0.6], [0.11, 0.62], [0, 0.62]], '#b4b9be', 1.0, 0, 0.25, g, 16);
   // small woven basket of fresh terracotta kulhad cups beside the milk can
   lathe([[0, 0], [0.15, 0], [0.19, 0.16], [0.18, 0.18]], '#9e7544', 1.05, 0, 0.56, g, 12);
   for (const [kx, kz] of [[-0.05, -0.04], [0.05, -0.04], [0, 0.05]]) {
@@ -278,10 +278,16 @@ function tapri(parent) {
 // ---------- Rhea's terrace room ----------
 export const fairyLights = [];
 function rheaBuilding(parent) {
-  const b = building(parent, -15, -7, 8, 8, 3, { face: 1, tank: false });
+  const b = { group:new THREE.Group(), height:9.7 };
+  b.group.position.set(-15,0,-7);
+  parent.add(b.group);
+  buildResidentialCore(b.group,'rhea',8,8,9.7,3,'#ccb495');
+  windows(b.group,8,b.height,8,3,1);
+  box(8,.48,.14,'#ccb495',0,b.height+.24,3.94,b.group);
+  box(8,.48,.14,'#ccb495',0,b.height+.24,-3.94,b.group);
   const g = b.group;
   // kirana shop shutter and awning on ground floor
-  box(3, 2.4, 0.1, '#6c7c86', 0, 1.2, 4.05, g);
+  box(2.35, 2.4, 0.1, '#6c7c86', -2.1, 1.2, 4.05, g);
   awning(parent, -15, 2.8, -2.6, 4, '#c9473a');
   // fairy lights along the parapet
   for (let i = 0; i < 18; i++) {
@@ -334,7 +340,7 @@ function bazaar(parent) {
   }
   for (let i = 0; i < 6; i++) awning(parent, -10 + i * 5.5, 2.6, -4.4, 3, pick(['#c9473a', '#2f8a7a', '#d9a441', '#7a4fa0']));
   // Aarav's neighbours (his own house is built in corners.js)
-  for (const [x, z, w, f, face] of [[-33.5, -25, 6, 1, 1], [-18.5, -25.5, 6, 2, 1], [-26, -18.5, 8, 2, -1]]) building(parent, x, z, w, 6, f, { face, tank: f > 1 });
+  for (const [x, z, w, f, face] of [[-18.5, -25.5, 6, 2, 1], [-26, -18.5, 8, 2, -1]]) building(parent, x, z, w, 6, f, { face, tank: f > 1 });
   // street lamps
   for (let i = 0; i < 6; i++) {
     const x = -20 + i * 8;

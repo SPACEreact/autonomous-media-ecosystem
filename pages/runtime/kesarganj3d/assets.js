@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import * as TX from './textures.js?v=mx1whenc';
-import { LANDMARKS } from './town.js?v=mx1whenc';
-import { PROPS } from './corners.js?v=mx1whenc';
-import { mergeLocal } from './optimize.js?v=mx1whenc';
+import * as TX from './textures.js?v=mx30gbbo';
+import { LANDMARKS } from './town.js?v=mx30gbbo';
+import { PROPS } from './corners.js?v=mx30gbbo';
+import { mergeLocal } from './optimize.js?v=mx30gbbo';
 
 const OUT = new URL('../../out/', import.meta.url).href;
 const PH = OUT + 'assets/polyhaven';
@@ -149,14 +149,14 @@ const pf = (id) => `${PF}/${id}.glb`;
 const ph = (id) => `${PH}/models/${id}/${id}_1k.gltf`;
 
 // Every prop has a fixed home, like the town itself.
-export async function dressTown(scene) {
+export async function dressTown(scene, { stream = false } = {}) {
   const g = new THREE.Group(); scene.add(g);
   const T = LANDMARKS.tapri.pos;
   const at = (dx, dy, dz) => [T[0] + dx, T[1] + dy, T[2] + dz];
   const jobs = [
     // Kabir's tapri
     [pf('clay-storage-pot-626452'), at(-1.95, 0, 0.55), 0.62, 0.3],
-    [pf('plastic-drum-da992f'), at(1.95, 0, -0.45), 0.85, 0],
+    [pf('plastic-drum-da992f'), at(2.63, 0, -0.62), 0.85, 0],
     [pf('feed-sack-c84641'), at(-2.3, 0, -0.2), 0.5, 0.6],
     [pf('cargo-crate-696892'), at(-2.35, 0, -0.75), 0.45, 0.2],
     [ph('wooden_stool_02'), at(3.4, 0, 0.6), 0.45, 0.4],
@@ -190,7 +190,7 @@ export async function dressTown(scene) {
   ];
   for (const [id, p, h, r] of PROPS) jobs.push([id.startsWith('pf:') ? pf(id.slice(3)) : ph(id.slice(3)), p, h, r]);
   let pots = 0;
-  await Promise.all(jobs.map(async ([u, p, h, r]) => {
+  const load = async ([u, p, h, r]) => {
     if (/potted_plant|street_lamp_01|wicker_basket_01|metal_jerrycan/.test(u)) {
       const pv = new THREE.Group(); pv.position.set(p[0], 0, p[2]); pv.rotation.y = r;
       const obj = /potted_plant/.test(u) ? (pv.userData.sway = 0.035, potPlant(h, pots++))
@@ -199,7 +199,7 @@ export async function dressTown(scene) {
       obj.position.y = p[1]; pv.add(obj); g.add(pv); return;
     }
     const o = await place(g, u, p, h, r);
-    if (!o) return;
+    if (!o) return null;
     if (/tree|banana|bougainvillea|plant|palm|boat|cow|goat/.test(u)) {
       const leafyMats = new Set();
       o.traverse((m) => { if (m.isMesh && /crown|sway|foliage|canopy|leaves|bougainvillea-body|plant/.test(m.name)) leafyMats.add(m.material.uuid); });
@@ -210,7 +210,47 @@ export async function dressTown(scene) {
     if (/tree|banana|bougainvillea|plant|palm/.test(u)) o.userData.sway = h > 3 ? 0.012 : 0.035;   // whole-plant lean in the wind
     if (/boat/.test(u)) o.userData.bob = true;
     if (/cow|goat/.test(u)) o.userData.graze = true;
+    return o;
+  };
+  const deferred = [];
+  const proxyMaterial = new THREE.MeshToonMaterial({color:'#827b71'});
+  const canStream = /city-bicycle|moped|scooter|sidecar|red-post-box|rooftop-(?:ac-unit|water-tank)|feed-sack|plastic-drum|cargo-crate/;
+  await Promise.all(jobs.map(async job => {
+    if (!stream || !canStream.test(job[0])) return load(job);
+    const [, [x,y,z],h,r] = job;
+    const vehicle = /bicycle|moped|scooter|sidecar/.test(job[0]);
+    const bounds = new THREE.BoxGeometry(vehicle ? h*1.45 : h*.74,h,vehicle ? h*.41 : h*.74);
+    const proxy = new THREE.Mesh(bounds,proxyMaterial);
+    proxy.name='streaming collision proxy';
+    proxy.position.set(x,y+h/2,z);
+    proxy.rotation.y=r;
+    // Solid from startup, including for NPC navigation. Rendered detail is loaded separately.
+    proxy.userData.staticCollision = true;
+    proxy.castShadow=true;
+    g.add(proxy);
+    deferred.push({job,proxy,bounds:new THREE.Sphere(proxy.position.clone(),Math.max(h*1.7,1.25)), pending:false});
   }));
+  const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
+  g.userData.updateVisibleProps = camera => {
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const item of deferred) {
+      const visible=frustum.intersectsSphere(item.bounds);
+      const near=item.bounds.center.distanceToSquared(camera.position)<64;
+      if(item.model) {
+        item.model.visible=visible||near;
+        continue;
+      }
+      if(item.pending||!(visible||near)) continue;
+      if(item.bounds.center.distanceToSquared(camera.position)>4225) continue;
+      item.pending=true;
+      void load(item.job).then(model=>{
+        if(!model) return;
+        item.model=model;
+        item.proxy.visible=false;
+      });
+    }
+  };
   // Biscuit, the tapri dog: a keyed 2D sprite asleep under the listener bench
   try {
     const t = await new THREE.TextureLoader().loadAsync(OUT + 'world/rig/dog_sleep_key.png');
@@ -223,4 +263,13 @@ export async function dressTown(scene) {
     blob.rotation.x = -Math.PI / 2; blob.scale.set(1, 0.35, 1); blob.position.set(...at(2.35, 0.012, 1.44)); g.add(blob);
   } catch { console.warn('missing dog sprite'); }
   return g;
+}
+
+export async function placePlayerBicycle(scene) {
+  const bike=await place(scene,pf('city-bicycle-5b67d1'),[-4.3,.01,2.36],1.08,Math.PI/2);
+  if (bike) {
+    bike.name='player-bicycle';
+    bike.userData.keep=true;
+  }
+  return bike;
 }

@@ -61,6 +61,7 @@
   <span class="sep"></span>
   <select id="place" title="Go to (P)"></select>
   <select id="who" title="Walk as (C, V)"></select>
+  <button id="door" hidden title="Use nearby prop (E)">Door</button>
   <button id="snd" title="Sound (M)">♪</button>
   <button id="gear" title="Look and controls (,)">⚙</button>
   <span id="fps"></span>
@@ -70,7 +71,7 @@
   Wheel zoom (third person: distance) · right mouse hold to zoom · G free camera (Q/E down/up, wheel speed)<br>
   Q look: crisp / HD / pixel art · , settings · O photo mode (hides all UI) · N score: two tracks or off<br>
   P next place · C walk as the cast · V first person / third person · K ride the next train in<br>
-  1–6 weather · F next weather · [ ] time · T clock on/off · M sound · H help<br>
+  E doors and chai · 1–6 weather · F next weather · [ ] time · T clock on/off · M sound · H help<br>
   Phone: left thumb walks, right thumb looks<br>
   <span style="opacity:.6">?q=low for older devices · ?q=pixel the shot look · ?t=19.5 start at night · ?w=monsoon</span>
 </div>
@@ -108,7 +109,7 @@
   canvas.addEventListener('webglcontextcreationerror', () => { contextFailed = true; });
 
   try {
-    await import('./roam.js?v=mx1whenc');
+    await import('./roam.js?v=mx30gbbo');
   } catch (error) {
     console.error('Kesarganj startup failed', error);
     const params = new URLSearchParams(location.search);

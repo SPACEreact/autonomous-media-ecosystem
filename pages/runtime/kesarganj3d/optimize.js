@@ -22,14 +22,22 @@ function isDynamic(o, keep) {
 export function collectColliders(root, keep = new Set()) {
   root.updateMatrixWorld(true);
   const list = [];
+  const moving = [];
   const wb = new THREE.Box3();
   root.traverse((m) => {
     if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !m.visible) return;
     const mat = Array.isArray(m.material) ? m.material[0] : m.material;
     if (!mat || mat.fog === false) return;                         // sky dome, sun disc
     const water = !!m.userData.water;
+    if (m.userData.movingCollider) {
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      moving.push(m);
+      return;
+    }
     if (!water && isDynamic(m, keep)) return;
-    const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    const g = m.geometry;
+    if (g.type === 'TubeGeometry' && g.parameters.radius < .035) return;
+    if (!g.boundingBox) g.computeBoundingBox();
     wb.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
     const s = wb.getSize(new THREE.Vector3());
     if (!water && Math.max(s.x, s.y, s.z) < 0.12) return;          // crumbs, buttons, leaves
@@ -47,10 +55,11 @@ export function collectColliders(root, keep = new Set()) {
       }
   });
   const near = (x, z) => grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) || [];
+  const mInv = new THREE.Matrix4();
   const p = new THREE.Vector3(), o = new THREE.Vector3(), d = new THREE.Vector3();
 
   return {
-    count: list.length,
+    count: list.length + moving.length,
     // highest surface under (x, z) at or below y; returns {y, water}
     ground(x, z, y) {
       let best = -Infinity, wat = false;
@@ -71,6 +80,18 @@ export function collectColliders(root, keep = new Set()) {
     },
     // is a body of radius r standing at (x, feet, z) overlapping something solid?
     blocked(x, z, feet, r = 0.26, heights = [0.5, 1.0, 1.5]) {
+      for (const mesh of moving) {
+        if (Math.abs(mesh.matrixWorld.elements[12]-x)>2 || Math.abs(mesh.matrixWorld.elements[14]-z)>2) continue;
+        mesh.updateWorldMatrix(true,false);
+        const inv = mInv.copy(mesh.matrixWorld).invert();
+        const box = mesh.geometry.boundingBox;
+        for (const h of heights) {
+          p.set(x,feet+h,z).applyMatrix4(inv);
+          if (p.y>=box.min.y && p.y<=box.max.y &&
+              p.x>=box.min.x-r && p.x<=box.max.x+r &&
+              p.z>=box.min.z-r && p.z<=box.max.z+r) return true;
+        }
+      }
       for (const i of near(x, z)) {
         const c = list[i];
         if (c.water || x < c.wmin.x - r || x > c.wmax.x + r || z < c.wmin.z - r || z > c.wmax.z + r) continue;
@@ -78,7 +99,9 @@ export function collectColliders(root, keep = new Set()) {
         for (const h of heights) {
           const y = feet + h; if (y < c.wmin.y || y > c.wmax.y) continue;
           p.set(x, y, z).applyMatrix4(c.inv);
-          if (p.x > c.min.x - rl && p.x < c.max.x + rl && p.y > c.min.y - rl && p.y < c.max.y + rl && p.z > c.min.z - rl && p.z < c.max.z + rl) return true;
+          if (p.x > c.min.x - rl && p.x < c.max.x + rl && p.y > c.min.y - rl && p.y < c.max.y + rl && p.z > c.min.z - rl && p.z < c.max.z + rl) {
+            return true;
+          }
         }
       }
       return false;
@@ -127,7 +150,7 @@ export function mergeStatic(root, keep = new Set(), cell = 64, keepMats = new Se
   root.traverse((m) => {
     if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || Array.isArray(m.material) || !m.visible) return;
     const mt = m.material;
-    if (mt.fog === false || isDynamic(m, keep) || m.morphTargetInfluences) return;
+    if (mt.fog === false || m.userData.staticCollision || isDynamic(m, keep) || m.morphTargetInfluences) return;
     const g = m.geometry;
     if (!g.attributes.position) return;
     const attrs = Object.keys(g.attributes).filter((a) => ['position', 'normal', 'uv', 'color'].includes(a)).sort();

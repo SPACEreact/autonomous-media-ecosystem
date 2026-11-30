@@ -2,16 +2,20 @@
 // camera, and renders deterministic frames through a pixel-art post pass.
 // window.stageReady resolves when loaded; window.renderFrame(i) draws frame i.
 import * as THREE from 'three';
-import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx1whenc';
-import { makeGlow } from './atmos.js?v=mx1whenc';
-import { loadCastPuppet } from './cast3d.js?v=mx1whenc';
-import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx1whenc';
-import { loadVoxelPuppet } from './voxel.js?v=mx1whenc';
-import { buildLife } from './life.js?v=mx1whenc';
-import { preloadPhotos, dressTown } from './assets.js?v=mx1whenc';
-import { makePost } from './post.js?v=mx1whenc';
-import { makeWater } from './water.js?v=mx1whenc';
-import { dressInteriors } from './decor.js?v=mx1whenc';
+import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx30gbbo';
+import { makeGlow } from './atmos.js?v=mx30gbbo';
+import { loadCastPuppet } from './cast3d.js?v=mx30gbbo';
+import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx30gbbo';
+import { loadVoxelPuppet } from './voxel.js?v=mx30gbbo';
+import { buildLife } from './life.js?v=mx30gbbo';
+import { preloadPhotos, dressTown } from './assets.js?v=mx30gbbo';
+import { makePost } from './post.js?v=mx30gbbo';
+import { makeWater } from './water.js?v=mx30gbbo';
+import { collectColliders } from './optimize.js?v=mx30gbbo';
+import { makeWeather } from './weather.js?v=mx30gbbo';
+import { buildSetFx } from './set_fx.js?v=mx30gbbo';
+import { setUpChai } from './ek_chai.js?v=mx30gbbo';
+import { dressInteriors } from './decor.js?v=mx30gbbo';
 
 const smooth = (k) => k * k * (3 - 2 * k);
 const params = new URLSearchParams(location.search);
@@ -73,9 +77,47 @@ for (const a of shot.actors ?? []) {
   p.track = a.track ?? p.track;
   if (a.tint) p.tint.set(a.tint);
   if (a.speech) p.speech = a.speech;
+  if (a.speech_levels) {
+    const { start, rate, mouth } = a.speech_levels;
+    const updateFace = p.updateFace.bind(p);
+    p.updateFace = (t) => {
+      updateFace(t);
+      const frame = (t - start) * rate;
+      const i = Math.floor(frame);
+      const first = mouth[i] ?? 0;
+      const next = mouth[i + 1] ?? 0;
+      p.faceState.open = THREE.MathUtils.lerp(first, next, frame - i);
+    };
+  }
+  if (shot.name === 'ek_chai' && !p.mh) throw new Error('Expected current founder model: ' + a.id);
   scene.add(p.root); actors.push(p);
 }
 
+// The blocking check uses the same solids as walk mode, sampled along each authored path.
+window.checkShotBlocking = () => {
+  const solids = collectColliders(scene);
+  const findings = [];
+  for (const [i,actor] of actors.entries()) {
+    if (!actor.path) continue;
+    const y=shot.actors[i].pos[1];
+    for (let k=1;k<actor.path.length;k++) {
+      const a=actor.path[k-1], b=actor.path[k];
+      const n=Math.ceil(Math.hypot(b.pos[0]-a.pos[0],b.pos[1]-a.pos[1])/.08);
+      for(let j=1;j<=n;j++) {
+        const f=j/n, x=THREE.MathUtils.lerp(a.pos[0],b.pos[0],f), z=THREE.MathUtils.lerp(a.pos[1],b.pos[1],f);
+        if(solids.blocked(x,z,y,.17,[.48,1.05,1.55])) {
+          findings.push({actor:shot.actors[i].id,segment:k,position:[x,y,z],time:THREE.MathUtils.lerp(a.t,b.t,f)});
+          break;
+        }
+      }
+    }
+  }
+  return findings;
+};
+
+const setFx=buildSetFx(scene);
+for(const tap of shot.running_taps??[]) setFx.toggleTap(tap);
+const playChai = shot.name === 'ek_chai' ? setUpChai(scene, actors, shot.props_timeline, setFx) : null;
 const life = buildLife(scene, shot);
 if (shot.leaf_cards !== false) { addLeafCards(life); addLeafCardsToModels(scene); batchFoliage(scene, life); }
 
@@ -88,6 +130,17 @@ const H = shot.time_of_day ?? 17, night = Math.max(smooth(Math.min(1, Math.max(0
 const AGX = shot.tone === 'agx';
 const post = await makePost(renderer, IN_W, IN_H, { palette_mix: shot.palette_mix, outline: shot.outline, bloom: shot.bloom, rays: shot.rays, ao: shot.ao, dof: shot.dof,
   hdr: AGX, tone: AGX ? 1 : 0, exposure: shot.exposure, bloom_threshold: shot.bloom_threshold, split: shot.split });
+let shotWeather=null;
+if(shot.weather) {
+  sun.position.sub(sun.target.position);
+  shotWeather=makeWeather(scene,{sun,hemi,bounce,post,life,water,renderer,
+    puddleSpots:[[2.5,.012,-1.2,1.6],[-8.2,.012,1.5,1.8],[-13.1,.012,5.9,1.98]]});
+  sun.position.add(sun.target.position);
+  shotWeather.set(shot.weather);
+  shotWeather.setWet(shot.wet ?? .76);
+}
+const stageRoof=shotWeather?collectColliders(scene):null;
+let previousFrame;
 if (AGX) { const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)] }); glow.capture(); glow.update(night); }
 
 function cameraAt(t) {
@@ -110,6 +163,18 @@ window.renderFrame = (i) => {
   camera.position.set(...c.pos); camera.lookAt(...c.look); camera.fov = c.fov; camera.updateProjectionMatrix();
   if (c.dof) post.uniforms.dof.value.set(...c.dof);
   for (const p of actors) p.update(t, camera);
+  const focus=playChai?.(t,camera);
+  if(focus!=null && c.dof) post.uniforms.dof.value.x=focus;
+  if(shotWeather) {
+    const dt=previousFrame===i-1?1/FPS:6;
+    const floor=stageRoof.ground(camera.position.x,camera.position.z,camera.position.y+.1);
+    const roof=stageRoof.ground(camera.position.x,camera.position.z,camera.position.y+8);
+    shotWeather.update(t,dt,H,camera,Number.isFinite(floor.y)?floor.y:0);
+    post.uniforms.rainK.value=roof.y>camera.position.y+.28?0:shotWeather.state.rain*2.6;
+    post.uniforms.time.value=t;
+  }
+  previousFrame=i;
+  setFx.update(t,camera,{rain:shotWeather?.state.rain ?? 0,night,hour:H});
   life.update(t, camera); swayUniforms.kgT.value = t; swayUniforms.kgWind.value = life.wind ?? shot.wind ?? 1;
   for (const s of puffs) {
     const k = (t * 0.35 + s.userData.phase) % 1;

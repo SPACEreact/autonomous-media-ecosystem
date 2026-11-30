@@ -4,12 +4,23 @@
 // library, a procedural walk cycle and path following. Same interface as the 2D
 // Puppet in rig.js (root, track, tint, update(t, camera)).
 import * as THREE from 'three';
-import { voxelGeometry } from './voxmesh.js?v=mx1whenc';
-import * as TX from './textures.js?v=mx1whenc';
+import { voxelGeometry } from './voxmesh.js?v=mx30gbbo';
+import * as TX from './textures.js?v=mx30gbbo';
 
 // Joint rotations in radians. The character faces +z. Arms hang down; x < 0
 // swings a limb forward, z rotation lifts it sideways (negative for the right
 // arm, which sits on -x).
+// The swing meets the planted phase at equal position and speed.
+export function strideFoot(phase, {stride,duty,lift}) {
+  const p=((phase%1)+1)%1;
+  const half=stride*duty/2;
+  if(p<duty) return {z:half-p*stride,y:0,planted:true};
+  const swing=(p-duty)/(1-duty), q=smooth(swing);
+  const tangent=-stride*(1-duty);
+  const z=-half+q*2*half+tangent*swing*(1-swing)*(1-2*swing);
+  return {z,y:lift*Math.sin(Math.PI*q),planted:false};
+}
+
 export const POSES3D = {
   stand:   { upper_arm_r: [0.02, 0, -0.06], upper_arm_l: [0.02, 0, 0.06], forearm_r: [-0.12, 0, 0], forearm_l: [-0.12, 0, 0] },
   talk:    { upper_arm_r: [-0.25, 0, -0.12], forearm_r: [-1.05, 0.3, 0], upper_arm_l: [0.02, 0, 0.07], forearm_l: [-0.15, 0, 0], head: [0.04, 0, 0.04] },
@@ -181,14 +192,11 @@ export class VoxelPuppet {
 
     const P = this.pose(t);
     // distance-driven gait: the step clock runs on metres walked, so planted feet never slide
-    const G = this.gait, cyc = w ? w.dist / G.stride : 0, half = G.stride * G.duty / 2;
+    const G = this.gait, cyc = w ? w.dist / G.stride : 0;
     const feet = {};
     for (const [name, off] of [['leg_r', 0], ['leg_l', 0.5]]) {
-      const p = ((cyc + off) % 1 + 1) % 1;
-      let z, y = 0;
-      if (p < G.duty) z = half - (p / G.duty) * 2 * half;                  // planted: slides back under the body
-      else { const q = smooth((p - G.duty) / (1 - G.duty)); z = -half + q * 2 * half; y = G.lift * Math.sin(Math.PI * q); }
-      feet[name] = { z: z * moving, y: y * moving, planted: p < G.duty };
+      const { z, y, planted }=strideFoot(cyc+off,G);
+      feet[name]={z:z*moving,y:y*moving,planted};
     }
     // hip height from the planted leg, so the body dips between steps (two bobs per stride)
     let drop = 0;
@@ -198,6 +206,7 @@ export class VoxelPuppet {
       drop = Math.max(drop, reach - Math.sqrt(Math.max(0, reach * reach - f.z * f.z)));
     }
     this.body.position.y = -drop;
+    this._gaitState = { moving, cyc, feet, drop };
     // two-bone IK per leg in the walking plane: thigh from hip to knee, shin from knee to sole
     for (const n in this.legs) {
       const L = this.legs[n], f = feet[n];
