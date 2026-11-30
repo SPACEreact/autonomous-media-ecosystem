@@ -1,0 +1,18 @@
+{
+  "frames": 56,
+  "fps": 24,
+  "tread_depth_m": 0.44292274219727706,
+  "plants": 5,
+  "max_baked_ankle_error_m": 1.0789757853659813e-05,
+  "max_baked_stance_drift_m": 1.375408659158321e-05,
+  "min_swing_ankle_proxy_clearance_m": 0.02125018525496125,
+  "rest_sole_offsets_m": {
+    "L": 0.07122332167252898,
+    "R": 0.07061497711017728
+  },
+  "min_max_actual_stance_outsole_clearance_m": [
+    0.0009998083114624023,
+    0.0010001659393310547
+  ],
+  "min_actual_swing_outsole_clearance_m": 0.01641714572906494
+}
