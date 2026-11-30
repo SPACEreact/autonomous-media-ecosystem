@@ -17,3 +17,7 @@ button.primary{background:#d6ad6c;color:#182920;border-color:#f3d298}
 #help{font-size:11px;color:var(--muted)}
 option{color:var(--ivory)}
 @media (max-height:570px){h1{font-size:26px}header p{display:none}footer{padding-top:16px}button{min-height:35px;padding:5px 8px}#menu{margin-top:8px}}
+#movement:not(:empty){display:flex;gap:6px;pointer-events:auto;margin:7px 0 8px}
+#movement button{min-width:47px;min-height:44px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+#movement button:active{background:#d6ad6c;color:#182920}
+#compass{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));right:clamp(12px,3vw,29px);width:112px;height:80px;border-radius:9px;border:1px solid #b5ab7f77;pointer-events:none}

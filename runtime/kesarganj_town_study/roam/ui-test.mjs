@@ -18,13 +18,14 @@ class Fake {
 }
 class HTMLSelectElement extends Fake {}
 class HTMLButtonElement extends Fake {}
+const handlers={};
 const doc={
   getElementById(id){return elements[id];},
   createElement(k){return k==='button'?new HTMLButtonElement(k):k==='select'?new HTMLSelectElement(k):new Fake(k);},
-  addEventListener(){},
+  addEventListener(type,fn){handlers[type]=fn;},
 };
-const elements=Object.fromEntries(['menu','status','location','mode','view'].map(x=>[x,new Fake(x,x)]));
-for(const x of ['route-data','mesh-index','mesh-data']){
+const elements=Object.fromEntries(['menu','status','location','mode','view','movement','help','compass'].map(x=>[x,new Fake(x,x)]));
+for(const x of ['route-data','mesh-index','mesh-data','foot-data']){
  const raw=html.match(new RegExp('id="'+x+'">([\\s\\S]*?)</script>'))?.[1];
  assert(raw,x);elements[x]=new Fake(x,x);elements[x].textContent=raw;
 }
@@ -43,4 +44,23 @@ hit('Board ferry');until('landing');hit('Climb to the temple');until('temple');
 hit('Back to the landing');until('landing');hit('Board ferry');until('dock');
 select('station');until('station');assert(commands>100);
 assert(status().visited.includes('tea'));assert(status().visited.includes('temple'));
+select('entry');until('entry');
+hit('Walk yourself');assert.equal(status().manual,true);
+let init=status().pose;
+const push=(k,n)=>{
+ handlers.keydown({code:k,preventDefault(){}});
+ for(let i=0;i<n;i++){msec+=70;cb(msec);}
+ handlers.keyup({code:k});
+};
+push('KeyW',3);
+assert(status().pose[1]>init[1]);
+const back=elements.movement.children.find(x=>x.textContent==='↓');assert(back);
+back.events.pointerdown({pointerId:1,preventDefault(){}});
+for(let i=0;i<3;i++){msec+=70;cb(msec);}
+back.events.pointerup({pointerId:1});assert(Math.abs(status().pose[1]-init[1])<.15);
+hit('Guided route');for(let i=0;i<10;i++){msec+=70;cb(msec);}
+assert.equal(status().manual,false);
+select('dock');until('dock');hit('Walk yourself');assert.equal(status().near,'dock');
+hit('Board ferry');until('landing');assert.equal(status().manual,true);
+hit('Board ferry');until('dock');assert.equal(status().manual,true);
 console.log('packaged UI logic drove all ferry and walk states; 390x844 map fallback issued '+commands+' canvas draw commands');

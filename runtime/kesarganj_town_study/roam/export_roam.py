@@ -11,6 +11,8 @@ sys.path.insert(0,str(src.resolve()))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from world import D,points,sample,river,stair_nodes,WATER,bank_distance
 from route_surfaces import apply
+from walk_grid import bake
+D['places']['vikram']={'xy':[75,104], 'label':'Below Vikram’s balcony'}
 out.mkdir(parents=True,exist_ok=True)
 manifest=json.loads(manifest.read_text())
 sc=bpy.context.scene
@@ -100,6 +102,13 @@ for a,b,step,span in [('highway','entry',.05,((47,185),(48.5,194))),
 graph={'routes':roads,'places':D['places'],'waterline':WATER,'bounds':D['bounds'],
        'river':[[y,*river(y)] for y in range(-23,234,2)],'support_probes':probes,'support_fallbacks':0,'targeted_clearance_probes':clearance_probes}
 (out/'route.json').write_text(json.dumps(graph,separators=(',',':'))+'\n')
+walls=['stone','wood','hero bark','shadow','brick','roof','cream','ivory','dark',
+       'indigo','red','ochre','pink','Grounded temple retaining wall','Chamfered temple embankment',
+       *[o.name for o in sc.objects if o.name.startswith(('Shrine ','Broken rocks'))]]
+feet=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,switch,'stone','wood'])
+walk=bake(roads,road,feet,bvh(walls),bank_distance,river,WATER)
+(out/'walk.json').write_text(json.dumps(walk,separators=(',',':'))+'\n')
+print('WALK GRID',walk['walkable'],'candidate cells')
 # Use the centre swatches of the Blender material ramps; no screenshot projection.
 def rgb1(f):
     f=max(0,min(1,f))

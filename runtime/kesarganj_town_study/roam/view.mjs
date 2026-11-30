@@ -127,3 +127,35 @@ export function mapView(el,map) {
     c.beginPath();c.arc(sx(roam.pose[0]),sy(roam.pose[1]),6+Math.sin(time*2),0,Math.PI*2);c.fillStyle='#ffcc74';c.fill();
   };
 }
+export function compassView(el,map){
+  const c=el.getContext('2d');
+  if(!c)return ()=>{};
+  const w=el.width,h=el.height;
+  function trail(g,sx,sy){
+    c.beginPath();
+    for(let i=0;i<g.points.length;i++){
+      const [x,y]=g.points[i];
+      if(i)c.lineTo(sx(x),sy(y));else c.moveTo(sx(x),sy(y));
+    }
+  }
+  return ([x,y],angle)=>{
+    const sx=u=>w*.5+(u-x)*2.75,sy=v=>h*.5-(v-y)*2.75;
+    c.fillStyle='#142b23';c.fillRect(0,0,w,h);
+    c.beginPath();map.river.forEach(([y0,x0,d],i)=>i?c.lineTo(sx(x0-d),sy(y0)):c.moveTo(sx(x0-d),sy(y0)));
+    [...map.river].reverse().forEach(([y0,x0,d])=>c.lineTo(sx(x0+d),sy(y0)));
+    c.closePath();c.fillStyle='#48776c';c.fill();
+    for(const g of map.routes){
+      trail(g,sx,sy);c.lineWidth=3.1;c.strokeStyle=g.kind==='ferry'?'#dfbb79':'#829a7b';
+      c.setLineDash(g.kind==='ferry'?[5,5]:[]);c.stroke();
+    }
+    c.setLineDash([]);
+    for(const id of ['rhea','tower','tea','ghat','dock','landing','temple','station']){
+      const [u,v]=map.places[id].xy;
+      c.beginPath();c.arc(sx(u),sy(v),3,0,2*Math.PI);c.fillStyle='#eee5b8';c.fill();
+    }
+    c.beginPath();c.moveTo(w*.5+Math.cos(angle)*12,h*.5-Math.sin(angle)*12);
+    for(const f of [-2.45,2.45])c.lineTo(w*.5+Math.cos(angle+f)*8,h*.5-Math.sin(angle+f)*8);
+    c.closePath();c.fillStyle='#ffe3a3';c.fill();
+    c.font='bold 17px system-ui';c.fillText('N',w-25,24);
+  };
+}
