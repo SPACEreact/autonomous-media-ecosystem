@@ -121,13 +121,19 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.012), phoneMat); ph.add(body);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.065, 0.13), screenMat); scr.position.z = 0.007; scr.rotation.y = Math.PI; scr.position.z = -0.007; ph.add(scr);
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), liveMat); led.position.set(0.025, 0.06, 0.008); ph.add(led);
-    // the hand is the far end of the forearm: find it from the forearm's own bounds, in its local space
-    const fa = pup.parts.forearm_r || pup.root; fa.updateWorldMatrix(true, true);
-    const fb = new THREE.Box3().setFromObject(fa), hand = fa.worldToLocal(new THREE.Vector3((fb.min.x + fb.max.x) / 2, fb.min.y + 0.04, (fb.min.z + fb.max.z) / 2));
-    const s0 = new THREE.Vector3(); fa.getWorldScale(s0); ph.scale.setScalar(1 / (s0.x || 1));
-    ph.position.copy(hand); ph.rotation.x = -0.3;
-    (pup.parts.forearm_r || pup.root).add(ph); a.phone = ph; a.led = led;
-    const glow = new THREE.PointLight('#bcd8ff', 0, 2.2, 2); glow.position.copy(hand); (pup.parts.forearm_r || pup.root).add(glow); a.glow = glow;
+    const glow = new THREE.PointLight('#bcd8ff', 0, 2.2, 2);
+    if (pup.mh && pup.attachPhone) {
+      pup.attachPhone(ph, glow);
+    } else {
+      // the hand is the far end of the forearm: find it from the forearm's own bounds, in its local space
+      const fa = pup.parts.forearm_r || pup.root; fa.updateWorldMatrix(true, true);
+      const fb = new THREE.Box3().setFromObject(fa), hand = fa.worldToLocal(new THREE.Vector3((fb.min.x + fb.max.x) / 2, fb.min.y + 0.04, (fb.min.z + fb.max.z) / 2));
+      const s0 = new THREE.Vector3(); fa.getWorldScale(s0); ph.scale.setScalar(1 / (s0.x || 1));
+      ph.position.copy(hand); ph.rotation.x = -0.3;
+      fa.add(ph);
+      glow.position.copy(hand); fa.add(glow);
+    }
+    a.phone = ph; a.led = led; a.glow = glow;
   }
 
   // ---- movement ----
@@ -207,6 +213,7 @@ export function makeRoutines({ scene, nav, cast, train, sounds }) {
         if (a.arrived && r.visible && a.target.name?.startsWith('tapri') && a !== kabirA) listeners++;
         // live streams: phone up and lit, the light on, mouth going
         const live = !!(a.target?.live || a.target?.phone) && a.arrived && r.visible;
+        if (a.pup) a.pup.livePhone = live;
         if (a.phone && live !== a.live) { a.phone.visible = live; a.live = live; }
         if (a.glow) a.glow.intensity = live ? 0.6 : 0;
         if (a.led) a.led.visible = live && (t * 1.2) % 1 < 0.6;

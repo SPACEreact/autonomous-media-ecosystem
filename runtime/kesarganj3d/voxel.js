@@ -198,6 +198,7 @@ export class VoxelPuppet {
       drop = Math.max(drop, reach - Math.sqrt(Math.max(0, reach * reach - f.z * f.z)));
     }
     this.body.position.y = -drop;
+    this._gaitState = { moving, cyc, feet, drop };
     // two-bone IK per leg in the walking plane: thigh from hip to knee, shin from knee to sole
     for (const n in this.legs) {
       const L = this.legs[n], f = feet[n];
