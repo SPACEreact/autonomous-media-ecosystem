@@ -1,0 +1,641 @@
+{
+  "title": "Kesarganj • Where the river bends",
+  "status": "provisional scale and terrain; founder's landmark relationships",
+  "bounds": [
+    -25,
+    170,
+    -23,
+    233
+  ],
+  "river": [
+    [
+      -30,
+      91,
+      15
+    ],
+    [
+      0,
+      90,
+      17
+    ],
+    [
+      30,
+      88,
+      18
+    ],
+    [
+      53,
+      93,
+      19
+    ],
+    [
+      78,
+      104,
+      19
+    ],
+    [
+      102,
+      119,
+      23
+    ],
+    [
+      127,
+      135,
+      20
+    ],
+    [
+      147,
+      127,
+      20
+    ],
+    [
+      170,
+      106,
+      19
+    ],
+    [
+      195,
+      94,
+      17
+    ],
+    [
+      240,
+      108,
+      18
+    ]
+  ],
+  "places": {
+    "highway": {
+      "xy": [
+        48,
+        198
+      ],
+      "label": "Highway bridge"
+    },
+    "entry": {
+      "xy": [
+        52,
+        174
+      ],
+      "label": "Town turnoff"
+    },
+    "rhea": {
+      "xy": [
+        49,
+        152
+      ],
+      "label": "Rhea’s house"
+    },
+    "tower": {
+      "xy": [
+        43,
+        129
+      ],
+      "label": "Watchtower & garden"
+    },
+    "houses": {
+      "xy": [
+        59,
+        116
+      ],
+      "label": "Old houses"
+    },
+    "lane": {
+      "xy": [
+        61,
+        103
+      ],
+      "label": "Inner gullies"
+    },
+    "tea": {
+      "xy": [
+        72,
+        95
+      ],
+      "label": "Kabir’s tapri"
+    },
+    "kabir": {
+      "xy": [
+        78,
+        89
+      ],
+      "label": "Kabir’s house"
+    },
+    "vikram": {
+      "xy": [
+        77,
+        105
+      ],
+      "label": "Vikram’s balcony"
+    },
+    "tank": {
+      "xy": [
+        88,
+        117
+      ],
+      "label": "Water tank"
+    },
+    "aarav": {
+      "xy": [
+        64,
+        74
+      ],
+      "label": "Aarav’s house"
+    },
+    "ghat": {
+      "xy": [
+        67,
+        59
+      ],
+      "label": "Ghat"
+    },
+    "dock": {
+      "xy": [
+        75,
+        52
+      ],
+      "label": "Ghat jetty"
+    },
+    "landing": {
+      "xy": [
+        116,
+        66
+      ],
+      "label": "Temple jetty"
+    },
+    "temple": {
+      "xy": [
+        131,
+        70
+      ],
+      "label": "Temple • boat only"
+    },
+    "rail": {
+      "xy": [
+        90,
+        27
+      ],
+      "label": "Railway bridge"
+    },
+    "station": {
+      "xy": [
+        46,
+        12
+      ],
+      "label": "Railway station"
+    },
+    "pond": {
+      "xy": [
+        14,
+        97
+      ],
+      "label": "Forest pond"
+    },
+    "east_pond": {
+      "xy": [
+        158,
+        109
+      ],
+      "label": "Jungle pool"
+    },
+    "edge": {
+      "xy": [
+        35,
+        49
+      ],
+      "label": "Outer road"
+    },
+    "underpass": {
+      "xy": [
+        38,
+        27
+      ],
+      "label": "Rail underpass"
+    }
+  },
+  "routes": [
+    {
+      "mode": "highway",
+      "nodes": [
+        "highway",
+        "entry"
+      ],
+      "width": 10,
+      "via": [
+        [
+          47,
+          189
+        ],
+        [
+          46,
+          180
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "entry",
+        "rhea"
+      ],
+      "width": 6,
+      "via": [
+        [
+          57,
+          163
+        ],
+        [
+          55,
+          154
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "rhea",
+        "tower"
+      ],
+      "width": 3.4,
+      "via": [
+        [
+          43,
+          147
+        ],
+        [
+          39,
+          141
+        ],
+        [
+          38,
+          134
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "tower",
+        "houses"
+      ],
+      "width": 2.3,
+      "via": [
+        [
+          49,
+          127
+        ],
+        [
+          53,
+          126
+        ],
+        [
+          54,
+          121
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "houses",
+        "lane"
+      ],
+      "width": 2.0,
+      "via": [
+        [
+          55,
+          112
+        ],
+        [
+          57,
+          107
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "lane",
+        "tea"
+      ],
+      "width": 2.5,
+      "via": [
+        [
+          64,
+          100
+        ],
+        [
+          69,
+          101
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "tea",
+        "kabir"
+      ],
+      "width": 2.2,
+      "via": [
+        [
+          75,
+          92
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "tea",
+        "vikram"
+      ],
+      "width": 2.1,
+      "via": [
+        [
+          76,
+          95
+        ],
+        [
+          80,
+          100
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "vikram",
+        "tank"
+      ],
+      "width": 2.5,
+      "via": [
+        [
+          81,
+          112
+        ],
+        [
+          84,
+          113
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "tea",
+        "aarav"
+      ],
+      "width": 2.3,
+      "via": [
+        [
+          68,
+          90
+        ],
+        [
+          67,
+          84
+        ],
+        [
+          61,
+          80
+        ],
+        [
+          61,
+          76
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "aarav",
+        "ghat"
+      ],
+      "width": 3.2,
+      "via": [
+        [
+          61,
+          70
+        ],
+        [
+          60,
+          65
+        ],
+        [
+          64,
+          61
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "ghat",
+        "dock"
+      ],
+      "width": 3.9,
+      "via": [
+        [
+          70,
+          57
+        ],
+        [
+          73,
+          55
+        ]
+      ]
+    },
+    {
+      "mode": "boat",
+      "nodes": [
+        "dock",
+        "landing"
+      ],
+      "width": 1,
+      "via": [
+        [
+          85,
+          49
+        ],
+        [
+          96,
+          52
+        ],
+        [
+          106,
+          61
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "landing",
+        "temple"
+      ],
+      "width": 3,
+      "via": [
+        [
+          120,
+          67
+        ],
+        [
+          123,
+          69
+        ],
+        [
+          127,
+          69
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "ghat",
+        "edge"
+      ],
+      "width": 5.5,
+      "via": [
+        [
+          57,
+          55
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          43,
+          51
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "edge",
+        "underpass"
+      ],
+      "width": 6,
+      "via": [
+        [
+          32,
+          43
+        ],
+        [
+          36,
+          35
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "underpass",
+        "station"
+      ],
+      "width": 6,
+      "via": [
+        [
+          40,
+          20
+        ],
+        [
+          44,
+          15
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "tower",
+        "lane"
+      ],
+      "width": 1.65,
+      "via": [
+        [
+          46,
+          125
+        ],
+        [
+          45,
+          119
+        ],
+        [
+          46,
+          113
+        ],
+        [
+          48,
+          110
+        ],
+        [
+          54,
+          109
+        ]
+      ]
+    },
+    {
+      "mode": "walk",
+      "nodes": [
+        "houses",
+        "vikram"
+      ],
+      "width": 1.75,
+      "via": [
+        [
+          64,
+          116
+        ],
+        [
+          69,
+          113
+        ],
+        [
+          72,
+          110
+        ],
+        [
+          76,
+          112
+        ],
+        [
+          80,
+          111
+        ]
+      ]
+    }
+  ],
+  "riverside_rail_y": 27,
+  "highway_y": 198,
+  "ponds": [
+    [
+      14,
+      97,
+      10,
+      6
+    ],
+    [
+      158,
+      109,
+      6,
+      8
+    ],
+    [
+      17,
+      168,
+      11,
+      5
+    ],
+    [
+      157,
+      157,
+      8,
+      7
+    ]
+  ],
+  "trees_seed": 817
+}
