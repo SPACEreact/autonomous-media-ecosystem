@@ -25,7 +25,8 @@ const FRAG = `uniform float time, flow, rain, night, shoreZ; uniform vec3 deep, 
   float obstacleFoam(vec2 p, vec2 c, vec2 rad){
     vec2 q=p-c;
     float d=length(q/rad);
-    float ring=exp(-pow((d-1.08)*4.2,2.0))*0.24;
+    float dr=(d-1.08)*4.2;
+    float ring=exp(-(dr*dr))*0.24;
     float trail=smoothstep(-0.2,3.8,q.x)*smoothstep(rad.y*1.75,0.,abs(q.y))*(0.45+0.35*sin(p.x*1.8-time*0.85*flow))*0.20;
     return clamp(ring+trail, 0., 0.28);
   }
@@ -61,7 +62,7 @@ const FRAG = `uniform float time, flow, rain, night, shoreZ; uniform vec3 deep, 
     float sh=shoreZ-vW.z;
     float shore=smoothstep(0.75,0.,sh)*smoothstep(0.42,0.78,n(p*vec2(2.6,5.8)-vec2(fl*0.9,0.)))*0.45;
     float obs=obstacleFoam(p,vec2(-13.,-49.),vec2(1.45,0.9))+obstacleFoam(p,vec2(-5.,-48.),vec2(1.45,0.9))+obstacleFoam(p,vec2(3.,-52.),vec2(1.45,0.9));
-    float causeway=smoothstep(1.3,0.35,abs(p.x-14.-sin(-p.z*0.35)*0.9))*step(-85.,p.z)*step(p.z,-43.)*smoothstep(0.44,0.76,n(p*vec2(1.8,3.8)-vec2(fl*0.95,0.)))*0.28;
+    float causeway=smoothstep(1.3,0.35,abs(p.x-14.-sin(-p.y*0.35)*0.9))*step(-85.,p.y)*step(p.y,-43.)*smoothstep(0.44,0.76,n(p*vec2(1.8,3.8)-vec2(fl*0.95,0.)))*0.28;
     float allFoam=clamp(shore+obs+causeway, 0., 0.52);
     col=mix(col,foamTint,allFoam);
     // light net, only in the shallows by the ghat and only while the sun is up

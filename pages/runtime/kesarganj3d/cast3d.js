@@ -11,8 +11,8 @@
 // are kept on .clips for shots that want them instead of the procedural brain.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { VoxelPuppet } from './voxel.js?v=mx323qnm';
-import * as TX from './textures.js?v=mx323qnm';
+import { VoxelPuppet } from './voxel.js?v=mx32jk6m';
+import * as TX from './textures.js?v=mx32jk6m';
 
 const MAP = {                       // skeleton bone <- voxel joint (voxel-shell bodies)
   spine: 'torso', head: 'head', upper_arm_r: 'upper_arm_r', upper_arm_l: 'upper_arm_l',
