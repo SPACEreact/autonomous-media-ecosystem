@@ -27,7 +27,7 @@ export function terrainHeight(x, z) {
   return -0.4 + lift * (fbm(x * 0.012, z * 0.012) * 7 + ss(160, 520, d) * 26 * fbm(x * 0.004 + 3, z * 0.004));
 }
 
-export function makeHorizon(scene, { sky } = {}) {
+export function makeHorizon(scene, { sky, impostorTrees = false } = {}) {
   const g = new THREE.Group(); g.name = 'horizon'; g.userData.keep = true; scene.add(g);
   // ---- terrain: patchwork fields, darker tree clumps, paths ----
   const N = 56, SIZE = 1500;
@@ -52,9 +52,9 @@ export function makeHorizon(scene, { sky } = {}) {
     let seed = 5; const R = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
     const canG = new THREE.IcosahedronGeometry(1, 0), trunkG = new THREE.CylinderGeometry(0.12, 0.18, 1, 4, 1, true);
     const hutG = new THREE.BoxGeometry(1, 1, 1), roofG = new THREE.ConeGeometry(0.8, 0.6, 4); roofG.rotateY(Math.PI / 4);
-    const N_T = 550, N_H = 220;
-    const can = new THREE.InstancedMesh(canG, new THREE.MeshLambertMaterial({ color: '#ffffff' }), N_T);
-    const trk = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: '#5b4330' }), N_T);
+    const N_T = impostorTrees ? 0 : 550, N_H = 220;
+    const can = N_T ? new THREE.InstancedMesh(canG, new THREE.MeshLambertMaterial({ color: '#ffffff' }), N_T) : null;
+    const trk = N_T ? new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: '#5b4330' }), N_T) : null;
     const hut = new THREE.InstancedMesh(hutG, new THREE.MeshLambertMaterial({ color: '#ffffff' }), N_H);
     const roof = new THREE.InstancedMesh(roofG, new THREE.MeshLambertMaterial({ color: '#ffffff' }), N_H);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), cc = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
@@ -85,7 +85,7 @@ export function makeHorizon(scene, { sky } = {}) {
         nh++;
       }
     }
-    for (const [im, n] of [[can, nt], [trk, nt], [hut, nh], [roof, nh]]) { im.count = n; im.frustumCulled = false; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im); }
+    for (const [im, n] of [[can, nt], [trk, nt], [hut, nh], [roof, nh]]) { if (!im || n === 0) continue; im.count = n; im.frustumCulled = false; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im); }
   }
   // ---- ridges: haze-blended silhouettes, each farther and paler ----
   const ridgeMat = (base, top, haze, snow) => new THREE.ShaderMaterial({
@@ -133,7 +133,7 @@ export function makeHorizon(scene, { sky } = {}) {
 // Let the sky reach past the mountains: scale the dome and push the far plane.
 export function widenSky(scene, camera, k = 4) {
   scene.traverse((o) => {
-    if (o.isMesh && o.geometry?.type === 'SphereGeometry' && o.geometry.parameters.radius === 300 && o.material.side === THREE.BackSide) { o.scale.setScalar(k); o.position.y = -20 * k; }
+    if (o.isMesh && o.geometry?.type === 'SphereGeometry' && o.geometry.parameters.radius === 300 && o.material.side === THREE.BackSide) { o.scale.setScalar(k); }
     if (o.isPoints && o.material.fog === false && o.geometry.attributes.position.count === 700) o.scale.setScalar(k * 1.05);   // stars behind the ridges
   });
   camera.far = Math.max(camera.far, 300 * k + 400); camera.updateProjectionMatrix();

@@ -35,6 +35,7 @@ const K = 'runtime/kesarganj3d';
 for (const f of ls(K)) if (f.endsWith('.js') && f !== 'bhansali_dance.js') copy(`${K}/${f}`, rebase);
 for (const f of ls(`${K}/palette`)) copy(`${K}/palette/${f}`);
 for (const f of ls('out/world/trompe')) if (f.endsWith('.jpg')) copy(`out/world/trompe/${f}`);
+for (const f of ls('out/world/impostors')) if (f.endsWith('.webp') || f.endsWith('.json')) copy(`out/world/impostors/${f}`);
 copy(`${K}/roam.html`, (s) => rebase(s).replace('<div id="help">',
   `<div id="help"><a href="${BASE}credits.html" target="_blank" style="color:inherit">Asset credits</a> · `));
 

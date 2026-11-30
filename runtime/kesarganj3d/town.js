@@ -436,9 +436,9 @@ const SKY_FRAG = `uniform vec3 uSunDir, uZenith, uMid, uHorizon, uSunCol, uCloud
     // Glowing HDR solar disc + soft inner corona (blooms gently above bloomTh)
     if (uSunVis > 0.005) {
       float ang = acos(clamp(dot(dir, normalize(uSunDir)), -1.0, 1.0));
-      float corona = exp(-ang * 24.0) * (0.8 + 1.0 * uGlowAmt);
-      float disc = 1.0 - smoothstep(0.022, 0.036, ang);
-      vec3 sunHdr = uSunCol * (2.6 * disc + corona);
+      float corona = exp(-ang * 22.0) * (0.9 + 1.1 * uGlowAmt);
+      float disc = 1.0 - smoothstep(0.018, 0.032, ang);
+      vec3 sunHdr = uSunCol * (3.0 * disc + corona);
       sky += sunHdr * uSunVis * smoothstep(-0.04, 0.06, dir.y);
     }
 
@@ -446,6 +446,8 @@ const SKY_FRAG = `uniform vec3 uSunDir, uZenith, uMid, uHorizon, uSunCol, uCloud
   }`;
 
 let skyDome = null, skyUniforms = null;
+export const sunSkyDir = new THREE.Vector3(1, 0.2, 0.2).normalize();
+export function syncSkyDome(camera) { if (skyDome) skyDome.position.copy(camera.position); }
 function makeSkyDome() {
   skyUniforms = {
     uSunDir: { value: new THREE.Vector3(1, 0.2, 0.2).normalize() },
@@ -503,6 +505,7 @@ export function setTimeOfDay(scene, sun, hemi, hours, timeSec = 0) {
   const skyDirX = _sunFlat.x * Math.cos(elRad);
   const skyDirY = Math.sin(elRad);
   const skyDirZ = _sunFlat.z * Math.cos(elRad);
+  sunSkyDir.set(skyDirX, skyDirY, skyDirZ).normalize();
 
   // Light direction follows the sun while above horizon (smoothly held >= 1.5 deg before cutoff so shadows never invert)
   const lightElRad = THREE.MathUtils.degToRad(Math.max(1.5, elDeg));
@@ -542,7 +545,7 @@ export function setTimeOfDay(scene, sun, hemi, hours, timeSec = 0) {
   hemi.intensity = 0.24 + 0.56 * skyDay + 0.42 * ss(4.0, 50.0, elDeg);
 
   if (skyUniforms) {
-    skyUniforms.uSunDir.value.set(skyDirX, skyDirY, skyDirZ).normalize();
+    skyUniforms.uSunDir.value.copy(sunSkyDir);
     skyUniforms.uZenith.value.copy(uZen);
     skyUniforms.uMid.value.copy(uMid);
     skyUniforms.uHorizon.value.copy(uHor);

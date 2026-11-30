@@ -2,20 +2,20 @@
 // camera, and renders deterministic frames through a pixel-art post pass.
 // window.stageReady resolves when loaded; window.renderFrame(i) draws frame i.
 import * as THREE from 'three';
-import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx379oew';
-import { makeGlow } from './atmos.js?v=mx379oew';
-import { loadCastPuppet } from './cast3d.js?v=mx379oew';
-import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx379oew';
-import { loadVoxelPuppet } from './voxel.js?v=mx379oew';
-import { buildLife } from './life.js?v=mx379oew';
-import { preloadPhotos, dressTown } from './assets.js?v=mx379oew';
-import { makePost } from './post.js?v=mx379oew';
-import { makeWater } from './water.js?v=mx379oew';
-import { collectColliders } from './optimize.js?v=mx379oew';
-import { makeWeather } from './weather.js?v=mx379oew';
-import { buildSetFx } from './set_fx.js?v=mx379oew';
-import { setUpChai } from './ek_chai.js?v=mx379oew';
-import { dressInteriors } from './decor.js?v=mx379oew';
+import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx39670h';
+import { makeGlow } from './atmos.js?v=mx39670h';
+import { loadCastPuppet } from './cast3d.js?v=mx39670h';
+import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx39670h';
+import { loadVoxelPuppet } from './voxel.js?v=mx39670h';
+import { buildLife } from './life.js?v=mx39670h';
+import { preloadPhotos, dressTown } from './assets.js?v=mx39670h';
+import { makePost } from './post.js?v=mx39670h';
+import { makeWater } from './water.js?v=mx39670h';
+import { collectColliders } from './optimize.js?v=mx39670h';
+import { makeWeather } from './weather.js?v=mx39670h';
+import { buildSetFx } from './set_fx.js?v=mx39670h';
+import { setUpChai } from './ek_chai.js?v=mx39670h';
+import { dressInteriors } from './decor.js?v=mx39670h';
 
 const smooth = (k) => k * k * (3 - 2 * k);
 const params = new URLSearchParams(location.search);

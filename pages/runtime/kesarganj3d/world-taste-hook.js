@@ -1,7 +1,7 @@
 // world-taste hook: lets world-check take the same shots every run.
 // Copy this file into your project and call installWorldTaste() once the scene is ready.
 //
-//   import { installWorldTaste } from './world-taste-hook.js?v=mx379oew';
+//   import { installWorldTaste } from './world-taste-hook.js?v=mx39670h';
 //   installWorldTaste({
 //     camera,                          // your THREE.PerspectiveCamera
 //     controls,                        // optional: OrbitControls or anything with .target and .update()

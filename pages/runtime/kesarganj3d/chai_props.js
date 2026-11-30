@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { texMat, wood } from './textures.js?v=mx379oew';
+import { texMat, wood } from './textures.js?v=mx39670h';
 
 export function makeChaiBucket(scene) {
   const basket = new THREE.Group();

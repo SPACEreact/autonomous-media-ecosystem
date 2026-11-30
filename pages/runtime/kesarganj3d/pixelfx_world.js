@@ -3,21 +3,21 @@
 // Y-cylindrical billboards across the town (zero sky backdrops, sparse gentle leaves,
 // soft faded neutral storm clouds & luminous silver-white lightning).
 import * as THREE from 'three';
-import { createFrame, clearFrame, createFx, composite, fit, rand, wrap, mix, TAU, hex } from '../motion_kit/vendor/pixelfx/src/core/index.js?v=mx379oew';
-import * as fxLightningStrike from '../motion_kit/vendor/pixelfx/src/fx/lightning/lightning-strike.js?v=mx379oew';
-import * as fxStormCloud from '../motion_kit/vendor/pixelfx/src/fx/lightning/storm-cloud.js?v=mx379oew';
-import * as fxThunderclap from '../motion_kit/vendor/pixelfx/src/fx/lightning/thunderclap.js?v=mx379oew';
-import * as fxCampfire from '../motion_kit/vendor/pixelfx/src/fx/fire/campfire.js?v=mx379oew';
-import * as fxBrazier from '../motion_kit/vendor/pixelfx/src/fx/fire/brazier.js?v=mx379oew';
-import * as fxCandle from '../motion_kit/vendor/pixelfx/src/fx/fire/candle.js?v=mx379oew';
-import * as fxTorch from '../motion_kit/vendor/pixelfx/src/fx/fire/torch.js?v=mx379oew';
-import * as fxSpiritFlame from '../motion_kit/vendor/pixelfx/src/fx/fire/spirit-flame.js?v=mx379oew';
-import * as fxFireflies from '../motion_kit/vendor/pixelfx/src/fx/weather/fireflies.js?v=mx379oew';
-import * as fxShootingStars from '../motion_kit/vendor/pixelfx/src/fx/weather/shooting-stars.js?v=mx379oew';
-import * as fxLeafStorm from '../motion_kit/vendor/pixelfx/src/fx/nature/leaf-storm.js?v=mx379oew';
-import * as fxButterfly from '../motion_kit/vendor/pixelfx/src/fx/critters/butterfly.js?v=mx379oew';
-import * as fxWisp from '../motion_kit/vendor/pixelfx/src/fx/critters/wisp.js?v=mx379oew';
-import * as fxBlessing from '../motion_kit/vendor/pixelfx/src/fx/holy/blessing.js?v=mx379oew';
+import { createFrame, clearFrame, createFx, composite, fit, rand, wrap, mix, TAU, hex } from '../motion_kit/vendor/pixelfx/src/core/index.js?v=mx39670h';
+import * as fxLightningStrike from '../motion_kit/vendor/pixelfx/src/fx/lightning/lightning-strike.js?v=mx39670h';
+import * as fxStormCloud from '../motion_kit/vendor/pixelfx/src/fx/lightning/storm-cloud.js?v=mx39670h';
+import * as fxThunderclap from '../motion_kit/vendor/pixelfx/src/fx/lightning/thunderclap.js?v=mx39670h';
+import * as fxCampfire from '../motion_kit/vendor/pixelfx/src/fx/fire/campfire.js?v=mx39670h';
+import * as fxBrazier from '../motion_kit/vendor/pixelfx/src/fx/fire/brazier.js?v=mx39670h';
+import * as fxCandle from '../motion_kit/vendor/pixelfx/src/fx/fire/candle.js?v=mx39670h';
+import * as fxTorch from '../motion_kit/vendor/pixelfx/src/fx/fire/torch.js?v=mx39670h';
+import * as fxSpiritFlame from '../motion_kit/vendor/pixelfx/src/fx/fire/spirit-flame.js?v=mx39670h';
+import * as fxFireflies from '../motion_kit/vendor/pixelfx/src/fx/weather/fireflies.js?v=mx39670h';
+import * as fxShootingStars from '../motion_kit/vendor/pixelfx/src/fx/weather/shooting-stars.js?v=mx39670h';
+import * as fxLeafStorm from '../motion_kit/vendor/pixelfx/src/fx/nature/leaf-storm.js?v=mx39670h';
+import * as fxButterfly from '../motion_kit/vendor/pixelfx/src/fx/critters/butterfly.js?v=mx39670h';
+import * as fxWisp from '../motion_kit/vendor/pixelfx/src/fx/critters/wisp.js?v=mx39670h';
+import * as fxBlessing from '../motion_kit/vendor/pixelfx/src/fx/holy/blessing.js?v=mx39670h';
 
 const AARTI_FIRE = {
   palette: ['#4a1712', '#8a1f17', '#c9281f', '#f2561d', '#ff8a2a', '#ffc23d', '#ffe26b', '#fff3a6', '#ffffff'],

@@ -3,36 +3,37 @@
 // ambience and teleports to every corner. Built to stay light: renders at the
 // pixel-art resolution, batches static meshes, uses box colliders.
 import * as THREE from 'three';
-import { buildSetFx } from './set_fx.js?v=mx379oew';
-import { makeChaiBucket, makeChaiCup, makeTowerShutter } from './chai_props.js?v=mx379oew';
-import { makeNewspaper } from './newspaper.js?v=mx379oew';
-import { buildTown, setTimeOfDay, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx379oew';
-import { dressInteriors } from './decor.js?v=mx379oew';
-import { preloadPhotos, dressTown, placePlayerBicycle } from './assets.js?v=mx379oew';
-import { buildLife } from './life.js?v=mx379oew';
-import { loadVoxelPuppet, voxelPuppetFromDoc } from './voxel.js?v=mx379oew';
-import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx379oew';
-import { makePost } from './post.js?v=mx379oew';
-import { collectColliders, mergeStatic, dedupeMaterials, mergeLocal } from './optimize.js?v=mx379oew';
-import { makeWeather, ORDER } from './weather.js?v=mx379oew';
-import { makeWater } from './water.js?v=mx379oew';
-import { makeAmbience } from './audio.js?v=mx379oew';
-import { patchDetail, detailUniforms } from './detail.js?v=mx379oew';
-import { makeSoundscape } from './soundscape.js?v=mx379oew';
-import { makeHorizon, widenSky } from './horizon.js?v=mx379oew';
-import { buildShrine } from './shrine.js?v=mx379oew';
-import { buildLine, makeTrain } from './train.js?v=mx379oew';
-import { makeNav } from './nav.js?v=mx379oew';
-import { makeRoutines } from './routine.js?v=mx379oew';
-import { makeRitual } from './ritual.js?v=mx379oew';
-import { makeMist, makeGlow } from './atmos.js?v=mx379oew';
-import { loadCastPuppet } from './cast3d.js?v=mx379oew';
-import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx379oew';
-import { makeProbes } from './probes.js?v=mx379oew';
-import { buildPixelFxWorld } from './pixelfx_world.js?v=mx379oew';
-import { buildAnimals } from './animals.js?v=mx379oew';
-import { buildGrass } from './grass.js?v=mx379oew';
-import { installWorldTaste } from './world-taste-hook.js?v=mx379oew';
+import { buildSetFx } from './set_fx.js?v=mx39670h';
+import { makeChaiBucket, makeChaiCup, makeTowerShutter } from './chai_props.js?v=mx39670h';
+import { makeNewspaper } from './newspaper.js?v=mx39670h';
+import { buildTown, setTimeOfDay, sunSkyDir, syncSkyDome, steamEmitters, windowLights, fairyLights, LANDMARKS } from './town.js?v=mx39670h';
+import { dressInteriors } from './decor.js?v=mx39670h';
+import { preloadPhotos, dressTown, placePlayerBicycle } from './assets.js?v=mx39670h';
+import { buildLife } from './life.js?v=mx39670h';
+import { loadVoxelPuppet, voxelPuppetFromDoc } from './voxel.js?v=mx39670h';
+import { makeTownsfolk, KINDS } from './townsfolk.js?v=mx39670h';
+import { makePost } from './post.js?v=mx39670h';
+import { collectColliders, mergeStatic, dedupeMaterials, mergeLocal } from './optimize.js?v=mx39670h';
+import { makeWeather, ORDER } from './weather.js?v=mx39670h';
+import { makeWater } from './water.js?v=mx39670h';
+import { makeAmbience } from './audio.js?v=mx39670h';
+import { patchDetail, detailUniforms } from './detail.js?v=mx39670h';
+import { makeSoundscape } from './soundscape.js?v=mx39670h';
+import { makeHorizon, widenSky, terrainHeight, RIVER } from './horizon.js?v=mx39670h';
+import { makeImpostorForest } from './impostor_forest.js?v=mx39670h';
+import { buildShrine } from './shrine.js?v=mx39670h';
+import { buildLine, makeTrain } from './train.js?v=mx39670h';
+import { makeNav } from './nav.js?v=mx39670h';
+import { makeRoutines } from './routine.js?v=mx39670h';
+import { makeRitual } from './ritual.js?v=mx39670h';
+import { makeMist, makeGlow } from './atmos.js?v=mx39670h';
+import { loadCastPuppet } from './cast3d.js?v=mx39670h';
+import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js?v=mx39670h';
+import { makeProbes } from './probes.js?v=mx39670h';
+import { buildPixelFxWorld } from './pixelfx_world.js?v=mx39670h';
+import { buildAnimals } from './animals.js?v=mx39670h';
+import { buildGrass } from './grass.js?v=mx39670h';
+import { installWorldTaste } from './world-taste-hook.js?v=mx39670h';
 
 const Q = new URLSearchParams(location.search);
 if (Q.get('hud') === '0') document.body.classList.add('photo');
@@ -86,7 +87,7 @@ const sun = new THREE.DirectionalLight('#fff1d8', 2); sun.castShadow = !LOW;
 const SH = P0().shadow || 512; sun.shadow.mapSize.set(SH, SH); sun.shadow.radius = 2.5;
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 140 });
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target);
-const bounce = new THREE.DirectionalLight('#ffb27a', 0.9); bounce.position.set(2, 1.2, 10); scene.add(bounce);
+const bounce = new THREE.DirectionalLight('#8daed4', 0.9); bounce.position.set(2, 1.2, 10); scene.add(bounce);
 
 status('painting walls');
 await preloadPhotos();
@@ -197,7 +198,7 @@ for (const name of Object.keys(HOMES)) {
     p.root.position.set(...HOMES[name].pos); p.speech = []; p.root.userData.keep = true; p.root.userData.noBake = true;
     p.track = [{ t: 0, pose: 'stand' }]; p.home = HOMES[name]; p.talking = false;
     scene.add(p.root); cast[name] = p;
-  } catch { console.warn('missing rig', name); }
+  } catch (err) { console.warn('missing rig', name, err?.message || err); }
 }
 
 // life layer (wind, cloth, kites, birds, smoke), with our own looping townsfolk
@@ -261,8 +262,8 @@ console.info('materials', dedupeMaterials(scene, new Set(), keepMats));
 sun.target.position.set(0, 0, 0);
 // lamps, lit windows, fairy lights and flames run hot at night so only they bloom
 // starting grade from Antigravity + Claude look rounds 1-10 (with GI + wet glint + rain polish)
-const LOOK = { sun: 1.48, hemi: 0.78, bounce: 0.62, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.91, 0.99, 1.12),
-  fog: 1.2, expo: 1.56, nightExpo: 0.66, gloss: 2.4, accent: 0.16, lift: 0.56, liftCol: [0.075, 0.095, 0.135], glow: 1.05, rain: 2.6, rays: 2.1, gi: 1.0, giHemi: 0.54 };
+const LOOK = { sun: 1.48, hemi: 0.78, bounce: 0.22, sat: 0.72, bloom: 0.55, grade: new THREE.Vector3(0.91, 0.99, 1.12),
+  fog: 1.2, expo: 1.56, nightExpo: 0.66, gloss: 2.4, accent: 0.16, lift: 0.56, liftCol: [0.075, 0.095, 0.135], glow: 1.05, rain: 2.6, rays: 1.15, gi: 1.0, giHemi: 0.54 };
 const glow = makeGlow(scene, { dynamic: [...windowLights.map((w) => w.mat), ...fairyLights.map((f) => f.material)], extra: shrine.flames.map((f) => f.material) });
 glow.capture(); console.info('glow materials', glow.count());
 // mist banks at the foot of the statue and along the causeway
@@ -272,7 +273,8 @@ const mist = makeMist(scene, [[4, 3, -118, 34, 0.5], [24, 3, -121, 30, 0.45], [1
 const probes = LOW || Q.get('gi') === '0' ? null : makeProbes(renderer, scene, { perFrame: Number(Q.get('giRate') || 1) });
 const weather = makeWeather(scene, { sun, hemi, bounce, post, life, water, puddleSpots: lanePuddles, renderer });
 status('unrolling the plain');
-const horizon = makeHorizon(scene); widenSky(scene, camera);
+const horizon = makeHorizon(scene, { impostorTrees: !LOW }); widenSky(scene, camera);
+const impostorForest = LOW ? null : await makeImpostorForest(scene, { terrainHeight, river: RIVER, shrineAt: [14, -126], count: 2600 });
 
 const keep = new Set();
 for (const k of ['leaves', 'swayers', 'cloths', 'flutters', 'bobs']) for (const it of life[k]) keep.add(it.o);
@@ -526,6 +528,7 @@ function frame() {
 
   // continuous sun arc every frame (smooth sky shader, shadows & lamps with zero stepped jumps)
   sun.target.position.set(0, 0, 0);
+  bounce.intensity = 0.9;
   setTimeOfDay(scene, sun, hemi, hours, t); stretchFog(); glow.capture();
   bounce.position.set(-sun.position.x, Math.max(2, sun.position.y * 0.15), -sun.position.z).normalize().multiplyScalar(10);
   weather.capture();
@@ -636,7 +639,7 @@ function frame() {
   if (lanePaper.paper.position.distanceToSquared(camera.position) < 100) lanePaper.shape(t,.94,.24);
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   dressedTown.userData.updateVisibleProps(camera);
-  horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
+  horizon.update(scene); impostorForest?.update(t, { sun, sunDir: sunSkyDir, hemi, fog: scene.fog, wind: life.wind ?? 1 }); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
   grass.update(camera, me.p, weather.state.wet);
   animals.update(t, dt, camera, me.p);
   pixelfx.update(t, dt, camera, { hours, night, wind: weather.state.wind, rain: weather.state.rain, cloud: weather.state.cloud, storm: weather.state.storm, ritualActive: ritual.active });
@@ -671,8 +674,9 @@ function frame() {
   sounds.update(t, dt, { camera, hours, night, rain: weather.state.rain, indoor, walking: !ridingBike && !me.fly && me.grounded && spd > 0.4, speed: spd,
     surface: weather.state.rain > 0.3 && !indoor ? 'foot_water' : me.p.y > 5 ? 'foot_wood' : 'foot_stone' });
   if (flashT && performance.now() > flashT) { $('toast').classList.remove('show'); flashT = 0; }
-  post.aimSun(sun, camera);
-  const sunUp = THREE.MathUtils.smoothstep(sun.position.y - sun.target.position.y, -2, 10);
+  syncSkyDome(camera);
+  post.aimSun(sun, camera, sunSkyDir);
+  const sunUp = THREE.MathUtils.smoothstep(sunSkyDir.y, -0.02, 0.14);
   post.uniforms.sunVis.value *= sunUp * (1 - night);
   // shadows every 4th frame (or on large movement / train ride)
   { shadowTick = (shadowTick + 1) % 4;
@@ -698,4 +702,4 @@ function frame() {
 }
 $('load').remove();
 requestAnimationFrame(frame);
-window.roam = { wtUnlock: () => { wtLocked = false; }, get propState() { return { chaiTravel, liftChai, chairPulled, ridingBike }; }, beauty: { grass, animals, pixelfx }, probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };
+window.roam = { impostorForest, wtUnlock: () => { wtLocked = false; }, get propState() { return { chaiTravel, liftChai, chairPulled, ridingBike }; }, beauty: { grass, animals, pixelfx }, probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

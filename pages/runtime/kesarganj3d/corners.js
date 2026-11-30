@@ -4,8 +4,8 @@
 // enters through the window. Props that come from Polyfork / Poly Haven are
 // pushed into PROPS (world coords) and placed by assets.js.
 import * as THREE from 'three';
-import * as TX from './textures.js?v=mx379oew';
-import { LANDMARKS, mat, box, cyl, lathe, wire, rope, canopy, windows, building, practicalLights, fairyLights } from './town.js?v=mx379oew';
+import * as TX from './textures.js?v=mx39670h';
+import { LANDMARKS, mat, box, cyl, lathe, wire, rope, canopy, windows, building, practicalLights, fairyLights } from './town.js?v=mx39670h';
 
 export const PROPS = [];          // [ 'pf:id' | 'ph:id', [x,y,z], height, rotY ]
 function rng(seed) { return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296); }

@@ -1,8 +1,8 @@
 // GPU-instanced wind-swept interactive grass across Kesarganj's riverbanks,
 // Shiva grove meadow, chowk park borders, and orchard verges (1 draw call).
 import * as THREE from 'three';
-import * as TX from './textures.js?v=mx379oew';
-import { swayUniforms } from './foliage.js?v=mx379oew';
+import * as TX from './textures.js?v=mx39670h';
+import { swayUniforms } from './foliage.js?v=mx39670h';
 
 function createTuftGeometry() {
   // 4 crossed tapered blades per tuft (12 triangles total -> fuller, lush clumping)

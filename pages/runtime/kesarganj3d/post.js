@@ -93,10 +93,21 @@ const FRAG = `uniform sampler2D tDiffuse, tDepth, tPal; uniform vec2 res, sunUV;
       for(int i=0;i<10;i++){ float fi=float(i); float an=fi*2.39996+j; float rr=(1.+fi*0.85)*rs*(0.75+0.5*fract(fi*0.618+bayer(px+3.)));
         gl+=max(hdr(px+floor(vec2(cos(an),sin(an))*rr+.5))-bloomTh,0.)*exp(-fi*0.18); }
       gl=gl/5.5; c+=srgb(gl/(1.+gl))*bloom*0.9*vec3(1.,.9,.78); }
-    // god rays: march toward the sun through open sky
-    if(sunVis>0.){ vec2 dv=(sunUV*res-px)/12.; float acc=0.; vec2 p=px+dv*(bayer(px)+0.5); for(int i=0;i<12;i++){ p+=dv; if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break; acc+=(raw(p)>0.99999 || lin(p)>1050. ? 1. : 0.)*(1.-float(i)/12.); }
-      float fall=1.-smoothstep(0.,0.9,length((sunUV-vUv)*vec2(res.x/res.y,1.)));
-      c+=sunCol*acc/12.*rays*sunVis*(0.35+0.65*fall)*0.9; }
+    // god rays: march toward the sun orb, weighting sky taps by angular proximity to sunUV
+    if(sunVis>0.){
+      vec2 ar=vec2(res.x/res.y, 1.);
+      vec2 dv=(sunUV*res-px)/12.;
+      float acc=0.; vec2 p=px+dv*(bayer(px)+0.5);
+      for(int i=0;i<12;i++){
+        p+=dv;
+        if(p.x<0.||p.y<0.||p.x>=res.x||p.y>=res.y) break;
+        float pDist=length((p/res-sunUV)*ar);
+        float sunMask=exp(-pDist*4.2);
+        acc+=(raw(p)>0.99999 || lin(p)>1050. ? sunMask : 0.)*(1.-float(i)/12.);
+      }
+      float fall=pow(1.-smoothstep(0.,0.85,length((sunUV-vUv)*ar)), 1.8);
+      c+=sunCol*(acc/12.)*rays*sunVis*fall*1.35;
+    }
     // Sparse lens droplets. World rain is drawn in the weather scene.
     if(rainK>0.){
       float slot=floor(time/7.4);
@@ -148,16 +159,18 @@ export async function makePost(renderer, w, h, opts = {}) {
     rt, uniforms: u, stats,
     resize(nw, nh) { rt.setSize(nw, nh); rt.depthTexture.image.width = nw; rt.depthTexture.image.height = nh; u.res.value.set(nw, nh); },
     // sun position on screen for god rays
-    aimSun(sun, camera) {
-      const sd = tmp.copy(sun.position).sub(sun.target.position).normalize();
+    aimSun(sun, camera, dirOverride = null) {
+      const sd = dirOverride ? tmp.copy(dirOverride).normalize() : tmp.copy(sun.position).sub(sun.target.position).normalize();
+      u.sunCol.value.copy(sun.color);
       const sp = camera.position.clone().addScaledVector(sd, 250).project(camera);
       camera.getWorldDirection(fwd);
       u.sunUV.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5);
       // behind the lens the projection flips and rays smear up from the bottom edge;
-      // keep them while the sun is just off frame (sunset shots), drop them once it is behind
+      // tighten cone so rays never leak from off-axis sky
+      const dot = fwd.dot(sd);
       const off = Math.max(Math.abs(sp.x), Math.abs(sp.y));
-      const inView = sp.z < 1 && fwd.dot(sd) > 0.05 ? 1 - THREE.MathUtils.smoothstep(off, 2.5, 4.0) : 0;
-      u.sunVis.value = Math.max(0, fwd.dot(sd)) * (sd.y < 0.45 ? 1 : 0.4) * inView;
+      const inView = sp.z < 1 && dot > 0.35 ? 1 - THREE.MathUtils.smoothstep(off, 1.1, 1.75) : 0;
+      u.sunVis.value = THREE.MathUtils.smoothstep(dot, 0.35, 0.72) * (sd.y < 0.45 ? 1 : 0.45) * inView;
     },
     render(world, camera) {
       u.near.value = camera.near; u.far.value = camera.far;   // depth effects must linearise with the real clip range

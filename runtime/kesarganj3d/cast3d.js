@@ -27,8 +27,19 @@ const MH = {
 };
 const loader = new GLTFLoader();
 
+async function retryAsync(fn, tries = 4, delayMs = 450) {
+  let err;
+  for (let i = 0; i < tries; i++) {
+    try { return await fn(); } catch (e) {
+      err = e;
+      if (i + 1 < tries) await new Promise((r) => setTimeout(r, delayMs * (i + 1)));
+    }
+  }
+  throw err;
+}
+
 async function loadGLTF(base) {                     // the founder's rigged model, versioned so phones refetch it
-  return loader.loadAsync(`${base}.glb?v=rig10`);
+  return retryAsync(() => loader.loadAsync(`${base}.glb?v=rig10`));
 }
 
 export class Cast3DPuppet extends VoxelPuppet {
@@ -253,9 +264,9 @@ export class Cast3DPuppet extends VoxelPuppet {
     super.update(t, camera);
     if (camera && this.root.position.distanceToSquared(camera.position) > 2025) return;
     this.root.updateMatrixWorld(true);
-    if (this.lod) {                                      // texture only when the face is big on screen
+    if (this.lod) {                                      // texture while the character reads clearly in the street
       const d = camera ? this.root.position.distanceTo(camera.position) : 0;
-      this.lod.mesh.material = this.skinMat = d < 7 ? this.lod.near : this.lod.far;
+      this.lod.mesh.material = this.skinMat = d < 16 ? this.lod.near : this.lod.far;
     }
     if (this.mh) this.animateMH(t);
     // copy joints onto bones, parents first (bind list is ordered root to tips)
@@ -602,7 +613,11 @@ const MH_POSES = {
 
 // rig: URL of NAME.vox.json (the brain); the 3D body is looked for beside it in ../cast3d/
 export async function loadCastPuppet(voxUrl, cast3dDir = null) {
-  const doc = await (await fetch(voxUrl)).json();
+  const doc = await retryAsync(async () => {
+    const res = await fetch(voxUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  });
   const name = doc.name || voxUrl.split('/').pop().replace('.vox.json', '');
   const dir = cast3dDir ?? voxUrl.replace(/rig\/[^/]+$/, 'cast3d/');
   try {
