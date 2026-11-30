@@ -3,7 +3,7 @@
 // silhouette and cast dappled shadows. The blob stays inside as the dense shaded core. Cards are
 // one InstancedMesh per canopy, parented to the blob, so life.js wind sway moves them too.
 import * as THREE from 'three';
-import * as TX from './textures.js?v=mx31b7me';
+import * as TX from './textures.js?v=mx323qnm';
 
 let tex;
 function leafTexture() {

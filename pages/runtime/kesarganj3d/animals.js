@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import * as TX from './textures.js?v=mx31b7me';
+import * as TX from './textures.js?v=mx323qnm';
 
 const PF = new URL('../../out/assets/polyfork/models/', import.meta.url).href;
 const SPECIES = ['cow', 'dog', 'cat', 'goat', 'crow', 'pigeon'];

@@ -2,8 +2,8 @@
 // Units are meters. +x east, +z toward the default camera (south), +y up.
 // The bazaar lane runs east-west along z = 0. Every landmark has a fixed position.
 import * as THREE from 'three';
-import * as TX from './textures.js?v=mx31b7me';
-import { buildResidentialCore, buildCorners } from './corners.js?v=mx31b7me';
+import * as TX from './textures.js?v=mx323qnm';
+import { buildResidentialCore, buildCorners } from './corners.js?v=mx323qnm';
 
 export const LANDMARKS = {
   tapri:       { pos: [0, 0, -3.2],   note: "Kabir's chai tapri, north side of bazaar lane" },

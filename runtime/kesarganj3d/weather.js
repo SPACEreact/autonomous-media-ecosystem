@@ -200,7 +200,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
       fog.color.copy(base.fogCol); fog.near = base.fogNear; fog.far = base.fogFar;
       sun.intensity = base.sunI; sun.color.copy(base.sunC); sun.position.copy(base.sunP).add(sun.target.position);   // sunP is captured with the target at the origin
       hemi.intensity = base.hemiI; hemi.color.copy(base.hemiC); hemi.groundColor.copy(base.hemiG);
-      const overcast = C('#8e959c').lerp(C('#3b4250'), cur.storm * 0.6);
+      const overcast = C('#8e959c').lerp(C('#585c62'), cur.storm * 0.65);
       fog.color.lerp(overcast, cur.cloud * 0.6).lerp(C('#cfd3d6'), cur.fog * 0.8).lerp(C('#d9b47e'), cur.haze * 0.5).lerp(C('#141a2e'), night * 0.92);
       fog.near = THREE.MathUtils.lerp(fog.near, 3, Math.max(cur.fog, cur.rain * 0.6));
       fog.far = THREE.MathUtils.lerp(fog.far, 38, Math.max(cur.fog, cur.rain * 0.55, cur.haze * 0.4));

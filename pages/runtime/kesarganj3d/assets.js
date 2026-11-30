@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import * as TX from './textures.js?v=mx31b7me';
-import { LANDMARKS } from './town.js?v=mx31b7me';
-import { PROPS } from './corners.js?v=mx31b7me';
-import { mergeLocal } from './optimize.js?v=mx31b7me';
+import * as TX from './textures.js?v=mx323qnm';
+import { LANDMARKS } from './town.js?v=mx323qnm';
+import { PROPS } from './corners.js?v=mx323qnm';
+import { mergeLocal } from './optimize.js?v=mx323qnm';
 
 const OUT = new URL('../../out/', import.meta.url).href;
 const PH = OUT + 'assets/polyhaven';
