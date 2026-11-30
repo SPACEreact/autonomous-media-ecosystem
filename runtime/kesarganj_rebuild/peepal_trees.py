@@ -113,6 +113,7 @@ def replace_peepals():
             d=Vector((math.cos(a),math.sin(a),0))
             side=Vector((-d.y,d.x,0))
             t0=2+(j%3)
+            if t0==2 and 7.3<y<14.7 and abs(x)<4 and d.x*x<-.35:continue
             anchor=pts[t0]
             # Bend above the gate; open holes between the broad crowns.
             reach=h*rng.uniform(.22,.32)*(1 if hero else .87)
