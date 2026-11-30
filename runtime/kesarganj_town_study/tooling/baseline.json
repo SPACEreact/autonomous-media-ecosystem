@@ -1,0 +1,77 @@
+[
+  {
+    "file": "town-static.glb",
+    "sha256": "8295481d2030508aa96456ede6182f5a7098d7cc31893ddcf155496e6018fe31",
+    "raw_bytes": 32257128,
+    "gzip6_bytes": 9226810,
+    "mesh_primitives": 35,
+    "authored_triangles": 515688,
+    "exported_vertices": 1114572,
+    "textures": 0,
+    "skins": 0,
+    "clips": [],
+    "extensions_required": [],
+    "largest_12_primitives": [
+      {
+        "mesh": "wood",
+        "vertices": 229230,
+        "triangles": 124800
+      },
+      {
+        "mesh": "leaf6",
+        "vertices": 129556,
+        "triangles": 55524
+      },
+      {
+        "mesh": "leaf7",
+        "vertices": 128226,
+        "triangles": 54954
+      },
+      {
+        "mesh": "leaf0",
+        "vertices": 117124,
+        "triangles": 50196
+      },
+      {
+        "mesh": "leaf5",
+        "vertices": 95746,
+        "triangles": 41034
+      },
+      {
+        "mesh": "ground",
+        "vertices": 73820,
+        "triangles": 36910
+      },
+      {
+        "mesh": "leaf1",
+        "vertices": 79184,
+        "triangles": 33936
+      },
+      {
+        "mesh": "leaf3",
+        "vertices": 62720,
+        "triangles": 26880
+      },
+      {
+        "mesh": "leaf2",
+        "vertices": 61488,
+        "triangles": 26352
+      },
+      {
+        "mesh": "leaf4",
+        "vertices": 58212,
+        "triangles": 24948
+      },
+      {
+        "mesh": "bank",
+        "vertices": 25508,
+        "triangles": 12754
+      },
+      {
+        "mesh": "reed",
+        "vertices": 3240,
+        "triangles": 4860
+      }
+    ]
+  }
+]
