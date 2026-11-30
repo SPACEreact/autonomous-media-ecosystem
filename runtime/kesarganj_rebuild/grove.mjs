@@ -4,7 +4,8 @@ import {canStand,move,floorAt,filmState} from './movement.mjs';
 const $=s=>document.querySelector(s);
 const canvas=$('canvas');
 const query=new URLSearchParams(location.search);
-const painted=query.get('look')==='painted';
+const peepals=query.get('trees')==='peepal';
+const painted=peepals||query.get('look')==='painted';
 const f=query.get('frame');
 const locked=f!==null&&f.trim()!==''&&Number.isFinite(Number(f));
 const still=locked?Math.min(3.95,Math.max(0,Number(f))):null;
@@ -30,7 +31,8 @@ if(painted){
 scene.fog=new T.FogExp2(painted?'#416864':'#284a4a',painted ? .055 : .045);
 const c=new T.PerspectiveCamera(49,1,.07,60);
 const spec=await fetch('./assets/grove.json').then(r=>{if(!r.ok)throw Error('Missing grove layout');return r.json()});
-const asset=await new GLTFLoader().loadAsync(painted?'./assets/grove-painted.glb':'./assets/grove.glb');
+const meshUrl=peepals?'./assets/grove-peepal.glb':(painted?'./assets/grove-painted.glb':'./assets/grove.glb');
+const asset=await new GLTFLoader().loadAsync(meshUrl);
 scene.add(asset.scene);
 const gate=scene.getObjectByName('GroveGate'),witness=scene.getObjectByName('Witness');
 if(!gate||!witness)throw Error('Missing interactive meshes');
@@ -60,7 +62,14 @@ const keys=new Set();let yaw=0,pitch=-.028,held=null,ax=0,az=0,useDragging=false
 const player={x:spec.start[0],z:spec.start[1],y:1.54,angle:0,wanted:false};
 const btn=$('#gate'),shot=$('#shot'),look=$('#look');
 look.textContent=painted?'Switch to flat':'Switch to gouache';
-look.addEventListener('click',()=>{query.set('look',painted?'flat':'painted');location.search=query.toString();});
+look.addEventListener('click',()=>{query.delete('trees');query.set('look',painted?'flat':'painted');location.search=query.toString();});
+const trees=$('#trees');
+trees.textContent=peepals?'Original trees':'Peepal study';
+trees.addEventListener('click',()=>{
+  query.set('look','painted');
+  if(peepals)query.delete('trees');else query.set('trees','peepal');
+  location.search=query.toString();
+});
 const film={start:-1,enabled:false};
 function startShot(){film.start=performance.now()/1000;film.enabled=true;shot.textContent='Back to walking'}
 function stopShot(){film.enabled=false;shot.textContent='Play camera test'}

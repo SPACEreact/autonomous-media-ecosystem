@@ -32,3 +32,5 @@ Reference study: [Maurice Däppen's Three.js saloon](https://daeppen.dev/work/po
 
 ## Painterly candidate
 Use **Switch to gouache** to compare surface-bound material painting, a warmer practical key, and calmer distance. The package includes both GLBs; source build steps and fixed camera settings are in [PAINTERLY.md](PAINTERLY.md). No change to the release default.
+
+For the tree-only alternate and exact comparisons, see [TREES.md](TREES.md).

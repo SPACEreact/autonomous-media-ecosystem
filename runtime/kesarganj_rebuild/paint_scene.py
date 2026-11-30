@@ -8,6 +8,12 @@ tiles=base/'assets'/'swatches'
 out=Path(sys.argv[sys.argv.index('--')+1]).resolve()
 out.mkdir(parents=True,exist_ok=True)
 S=bpy.context.scene; S.frame_set(1)
+tree_study='--peepals' in sys.argv
+if tree_study:
+    sys.path.insert(0,str(base))
+    from peepal_trees import replace_peepals
+    replace_peepals()
+stem='grove-peepal' if tree_study else 'grove-painted'
 profiles={
  'Slate':('stone',.88,.95),'Rain worn flagstone':('path',.72,.88),
  'Bark':('bark',.96,.95),'Lime':('plaster',.91,1.16),
@@ -76,7 +82,7 @@ for (x,y,n),(pts,faces,uvs,m) in parts.items():
         uv=mesh.uv_layers.new(name='GouacheUV')
         for i,v in enumerate(uvs):uv.data[i].uv=v
     ob=bpy.data.objects.new(f'Batch {x} {y} {n}',mesh);S.collection.objects.link(ob);ob.select_set(True);batches.append(ob)
-bpy.ops.export_scene.gltf(filepath=str(out/'grove-painted.glb'),export_format='GLB',export_animations=False,use_selection=True,export_apply=True,export_lights=False,export_materials='EXPORT')
+bpy.ops.export_scene.gltf(filepath=str(out/(stem+'.glb')),export_format='GLB',export_animations=False,use_selection=True,export_apply=True,export_lights=False,export_materials='EXPORT')
 for ob in batches:bpy.data.objects.remove(ob,do_unlink=True)
 # Paint the value hierarchy with illumination: amber porch, cool blue-green distance,
 # weaker upper fill. No depth-of-field trick, brush overlay or outlines.
@@ -111,6 +117,6 @@ S.cycles.sample_clamp_indirect=1.65; S.cycles.sample_clamp_direct=5.5
 S.cycles.glossy_bounces=1;S.cycles.samples=52;S.cycles.use_adaptive_sampling=True;S.cycles.adaptive_threshold=.055
 S.view_settings.exposure=.51
 S.frame_set(54); S.render.resolution_x=720; S.render.resolution_y=960
-S.render.filepath=str(out/'painted-0054.png')
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'grove-painted.blend'))
+S.render.filepath=str(out/(stem+'-0054.png'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/(stem+'.blend')))
 bpy.ops.render.render(write_still=True)
