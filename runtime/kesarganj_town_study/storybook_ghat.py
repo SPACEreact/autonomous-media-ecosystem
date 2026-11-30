@@ -109,7 +109,7 @@ for i in range(-4,24):
     nseg=36
     for j in range(nseg):
         a=-w+2*w*j/nseg;b=-w+2*w*(j+1)/nseg
-        aa=i*run; bb=(i+1)*run
+        aa=i*run-.0175; bb=(i+1)*run+.0175
         # Purposefully uneven side courses, while center retains original contact heights.
         si=.016*sin(j*.7+i*.8) if abs((a+b)/2)>.65 else 0.
         x=[stairp(aa,a,h+si),stairp(bb,a,h+si),stairp(bb,b,h+si),stairp(aa,b,h+si)]
@@ -121,7 +121,7 @@ for i in range(-4,24):
         for j in range(25):
             a=-w+2*w*j/25;b=-w+2*w*(j+1)/25
             if rng.random()<.07:continue
-            q=(i+1)*run
+            q=(i+1)*run+.0175
             hs=.009*sin(j*.7+i*.8) if abs((a+b)/2)>.65 else 0
             p0=stairp(q-.033,a,h+.011+hs);p1=stairp(q+.007,a,h+.005+hs)
             p2=stairp(q+.007,b,h+.005+hs);p3=stairp(q-.033,b,h+.011+hs)

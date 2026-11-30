@@ -30,4 +30,5 @@ for fr in range(1,57):
   if a is None or z is None:misses+=1;continue
   errors.append(abs(a.z-z.z))
 assert misses==0,misses
+assert max(errors)<.002, max(errors)
 print('QATREAD',json.dumps({'samples':len(errors),'max_delta_m':max(errors),'over_2mm':sum(d>.002 for d in errors)},sort_keys=True))
