@@ -29,3 +29,6 @@ The `--no-still` switch skips rendering the reference still. The vendored files 
 3. Second location in daylight is the transfer test. Only expand to more streets and actors once this look and daylight both hold at phone size. Keep the authored source, camera values, and acceptance check together. No new canon style until Himanshu approves it.
 
 Reference study: [Maurice Däppen's Three.js saloon](https://daeppen.dev/work/portfolio_x1) for an authored time-of-day and camera around one set; [Bruno Simon's portfolio source](https://github.com/brunosimon/folio-2025) for an interactive world whose movement is treated as part of the design. Original Kesarganj assets in this experiment do not copy either.
+
+## Painterly candidate
+Use **Switch to gouache** to compare surface-bound material painting, a warmer practical key, and calmer distance. The package includes both GLBs; source build steps and fixed camera settings are in [PAINTERLY.md](PAINTERLY.md). No change to the release default.

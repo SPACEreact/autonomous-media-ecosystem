@@ -16,3 +16,5 @@ button:disabled{opacity:.38}
 #move{display:none;pointer-events:auto;height:94px;width:94px;border:1px solid #c8d6bb70;border-radius:50%;background:#1427257d;touch-action:none;place-items:center}
 #move i{border:1px solid #c8d6bb90;width:32px;height:32px;border-radius:50%;background:#90a49650;pointer-events:none}
 @media(pointer:coarse){#move{display:grid}footer span{display:none}footer{justify-content:flex-end}}
+.looks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:none}
+.clean :is(header,footer,.pads){display:none}

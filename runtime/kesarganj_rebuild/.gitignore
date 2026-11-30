@@ -5,3 +5,7 @@ preview-frames/
 vendor/three*.js
 vendor/addons/
 __pycache__/
+assets/swatches/
+assets/grove-painted.glb
+assets/grove-painted.blend*
+assets/painted-0054.png

@@ -3,34 +3,50 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {canStand,move,floorAt,filmState} from './movement.mjs';
 const $=s=>document.querySelector(s);
 const canvas=$('canvas');
+const query=new URLSearchParams(location.search);
+const painted=query.get('look')==='painted';
+const f=query.get('frame');
+const locked=f!==null&&f.trim()!==''&&Number.isFinite(Number(f));
+const still=locked?Math.min(3.95,Math.max(0,Number(f))):null;
+if(query.get('clean')==='1') document.body.classList.add('clean');
 const context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
 if(!context)throw Error('WebGL2 unavailable');
 const r=new T.WebGLRenderer({canvas,context});
 r.setPixelRatio(Math.min(devicePixelRatio,1.5));
 r.outputColorSpace=T.SRGBColorSpace;
-r.toneMapping=T.AgXToneMapping;r.toneMappingExposure=1.15;
+r.toneMapping=T.AgXToneMapping;r.toneMappingExposure=painted?1.21:1.15;
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene();
 scene.background=new T.Color('#183331');
-scene.fog=new T.FogExp2('#284a4a',.045);
+if(painted){
+  const sky=document.createElement('canvas');sky.width=128;sky.height=64;
+  const h=sky.getContext('2d'),ramp=h.createLinearGradient(0,0,0,64);
+  ramp.addColorStop(0,'#111d28');ramp.addColorStop(.38,'#203741');
+  ramp.addColorStop(.50,'#41615d');ramp.addColorStop(.68,'#223630');ramp.addColorStop(1,'#172321');
+  h.fillStyle=ramp;h.fillRect(0,0,128,64);
+  const tex=new T.CanvasTexture(sky);tex.colorSpace=T.SRGBColorSpace;
+  tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;
+}
+scene.fog=new T.FogExp2(painted?'#416864':'#284a4a',painted ? .055 : .045);
 const c=new T.PerspectiveCamera(49,1,.07,60);
 const spec=await fetch('./assets/grove.json').then(r=>{if(!r.ok)throw Error('Missing grove layout');return r.json()});
-const asset=await new GLTFLoader().loadAsync('./assets/grove.glb');
+const asset=await new GLTFLoader().loadAsync(painted?'./assets/grove-painted.glb':'./assets/grove.glb');
 scene.add(asset.scene);
 const gate=scene.getObjectByName('GroveGate'),witness=scene.getObjectByName('Witness');
 if(!gate||!witness)throw Error('Missing interactive meshes');
 asset.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.name.startsWith('Monsoon_grass');o.receiveShadow=true}});
-const moon=new T.DirectionalLight('#8fd3ee',2.48);moon.position.set(-5,12,-5);
+const moon=new T.DirectionalLight(painted?'#a0cfc8':'#8fd3ee',painted?1.96:2.48);moon.position.set(-5,12,-5);
 moon.castShadow=true;moon.target.position.set(0,0,-6);
 Object.assign(moon.shadow.camera,{left:-8,right:8,bottom:-10,top:10,near:.1,far:25});
 moon.shadow.mapSize.set(1024,1024);moon.shadow.bias=-.00018;moon.shadow.normalBias=.022;
 scene.add(moon,moon.target);
-scene.add(new T.HemisphereLight('#a4d9eb','#6d5140',.55));
-const fill=new T.DirectionalLight('#759d9a',.33);fill.position.set(1,7,8);scene.add(fill);
+scene.add(new T.HemisphereLight(painted?'#b2d9d0':'#a4d9eb',painted?'#806044':'#6d5140',painted ? .68 : .55));
+const fill=new T.DirectionalLight('#759d9a',painted ? .13 : .33);fill.position.set(1,7,8);scene.add(fill);
 const rim=new T.DirectionalLight('#9dd6dc',.77);rim.position.set(3,5,-18);scene.add(rim);
 const lights=[];
 for(const [x,z,y,power] of [[-1.45,-5.56,2,18],[1.37,-5.56,2,18],[-1.17,-11.38,1.35,30],[1.36,-11.38,1.35,30],[.13,-12.44,.95,23]]){
-  const l=new T.PointLight('#ff9144',power,5.5,2);l.position.set(x,y,z);scene.add(l);lights.push({l,power});
+  const gain=painted?power*(z<-9?1.28:1.06):power;
+  const l=new T.PointLight(painted?'#ffa65b':'#ff9144',gain,5.5,2);l.position.set(x,y,z);scene.add(l);lights.push({l,power:gain});
 }
 const bloomTex=document.createElement('canvas');bloomTex.width=bloomTex.height=64;
 const g=bloomTex.getContext('2d'),gradient=g.createRadialGradient(32,32,0,32,32,32);
@@ -42,7 +58,9 @@ for (const {l} of lights) {
 }
 const keys=new Set();let yaw=0,pitch=-.028,held=null,ax=0,az=0,useDragging=false;
 const player={x:spec.start[0],z:spec.start[1],y:1.54,angle:0,wanted:false};
-const btn=$('#gate'),shot=$('#shot');
+const btn=$('#gate'),shot=$('#shot'),look=$('#look');
+look.textContent=painted?'Switch to flat':'Switch to gouache';
+look.addEventListener('click',()=>{query.set('look',painted?'flat':'painted');location.search=query.toString();});
 const film={start:-1,enabled:false};
 function startShot(){film.start=performance.now()/1000;film.enabled=true;shot.textContent='Back to walking'}
 function stopShot(){film.enabled=false;shot.textContent='Play camera test'}
@@ -71,12 +89,13 @@ pad.addEventListener('pointermove',e=>{if(useDragging)steer(e)});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,()=>{useDragging=false;ax=az=0;pad.firstElementChild.style.transform='none'});
 function resize(){r.setSize(innerWidth,innerHeight,false);c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}
 window.addEventListener('resize',resize);resize();$('#load').remove();
-if(new URLSearchParams(location.search).get('shot')==='1')startShot();
+if(locked||query.get('shot')==='1')startShot();
 let then=performance.now();
 function frame(now){
  const dt=Math.min(.05,Math.max(0,(now-then)/1000));then=now;
+ const elapsed=film.enabled?(locked?still:Math.min(3.95,now/1000-film.start)):null;
  if(film.enabled){
-   const state=filmState(Math.min(3.95,now/1000-film.start));
+   const state=filmState(elapsed);
    gate.rotation.y=state.gate*spec.gate.angle;witness.position.z=state.witness;
    c.position.set(.07,state.eye,state.z);c.lookAt(.05,1.67,-11.55);
  }else{
@@ -93,7 +112,7 @@ function frame(now){
    gate.rotation.y=player.angle;witness.position.z=-12.23;
  }
  btn.disabled=!nearGate()||film.enabled;btn.textContent=player.wanted?'Close gate':'Unlatch gate';
- lights.forEach(({l,power},i)=>{l.intensity=power*(1+.035*Math.sin(now*.005+i))});
+ lights.forEach(({l,power},i)=>{l.intensity=power*(1+.035*Math.sin((elapsed===null?now:elapsed*1000)*.005+i))});
  r.render(scene,c);
 }
 r.setAnimationLoop(frame);
