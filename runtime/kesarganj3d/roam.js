@@ -29,6 +29,9 @@ import { makeMist, makeGlow } from './atmos.js';
 import { loadCastPuppet } from './cast3d.js';
 import { addLeafCards, addLeafCardsToModels, batchFoliage, swayUniforms } from './foliage.js';
 import { makeProbes } from './probes.js';
+import { buildPixelFxWorld } from './pixelfx_world.js';
+import { buildAnimals } from './animals.js';
+import { buildGrass } from './grass.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -241,7 +244,7 @@ const steamPts = new THREE.Points(steamGeo, new THREE.ShaderMaterial({
 steamPts.frustumCulled = false; steamPts.userData.keep = true; scene.add(steamPts);
 const puffs = [{ o: steamPts }];
 
-const water = life.water ? makeWater(life.water) : null;
+const water = life.water ? makeWater(life.water, scene) : null;
 if (life.water) life.water.scale.x = 8;                        // the river runs on out of sight both ways
 
 
@@ -387,6 +390,12 @@ const nav = makeNav(col);
 const routines = makeRoutines({ scene, nav, cast, train, sounds, col });
 // after eleven: sadhus at the dhuni, and visitors over the water
 const ritual = makeRitual({ scene, shrine, sounds });
+status('planting grass, wildlife & pixelfx');
+const grass = buildGrass(scene, { col, low: LOW });
+const animals = await buildAnimals(scene, { col, nav });
+const pixelfx = buildPixelFxWorld(scene, { shrine, weather, low: LOW });
+shrine.setConeFlamesVisible(false);
+console.info('beauty layer', { grass: grass.count, animals: animals.agents.length, pixelfx: pixelfx.instances.length });
 const hhmm = (h) => `${String(Math.floor(h % 24)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 function endRide() { me.ride = false; me.p.set(14, 1.0, -22.6); me.vy = 0; me.vel.set(0, 0); me.yaw = faceTo([0, 1]); me.pitch = 0; flash('Platform 2, Kesarganj'); }
 function rideTrain() {
@@ -415,7 +424,7 @@ $('pal').oninput = () => { S.palette = Number($('pal').value); applyQuality(); }
 $('fov').value = S.fov; $('fov').oninput = () => { S.fov = Number($('fov').value); save(); };
 $('sens').value = S.sens; $('sens').oninput = () => { S.sens = Number($('sens').value); save(); };
 $('gear').onclick = () => $('settings').classList.toggle('show');
-let thunderQ = 0; weather.onBolt = (d) => { thunderQ = d; amb.thunder(d); };
+let thunderQ = 0; weather.onBolt = (d) => { thunderQ = d; amb.thunder(d); pixelfx.triggerBolt(camera); };
 const clock = { run: true, speed: 1 / 50 };                    // game hours per real second
 function setWeather(n) { weather.set(n); for (const b of document.querySelectorAll('[data-w]')) b.classList.toggle('on', b.dataset.w === n); }
 for (const b of document.querySelectorAll('[data-w]')) b.onclick = () => { amb.start(); setWeather(b.dataset.w); };
@@ -603,6 +612,9 @@ function frame() {
   glow.update(night, post.uniforms.tone.value); mist.update(t, night, weather.state.fog);
   dressedTown.userData.updateVisibleProps(camera);
   horizon.update(scene); shrine.update(t, night); ritual.update(t, dt, hours, camera, night); nightV = night;
+  grass.update(camera, me.p, weather.state.wet);
+  animals.update(t, dt, camera, me.p);
+  pixelfx.update(t, dt, camera, { hours, night, wind: weather.state.wind, rain: weather.state.rain, cloud: weather.state.cloud, storm: weather.state.storm, ritualActive: ritual.active });
   amb.update(t, { rain: weather.state.rain, wind: weather.state.wind, night, hours, indoor });
   const spd = Math.hypot(me.p.x - me.prev.x, me.p.z - me.prev.z) / Math.max(dt, 1e-3);
   if(ridingBike) {
@@ -660,4 +672,4 @@ function frame() {
 }
 $('load').remove();
 requestAnimationFrame(frame);
-window.roam = { get propState() { return { chaiTravel, liftChai, chairPulled, ridingBike }; }, probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };
+window.roam = { get propState() { return { chaiTravel, liftChai, chairPulled, ridingBike }; }, beauty: { grass, animals, pixelfx }, probes, LOOK, sun, hemi, bounce, life, glow, mist, ritual, nav, routines, col, cast, folks, train, rideTrain, shrine, horizon, scene, renderer, camera, me, post, sounds, settings: S, applyQuality, weather, goTo, setAvatar, setWeather, get hours() { return hours; }, set hours(h) { hours = h; } };

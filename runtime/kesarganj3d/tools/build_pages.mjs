@@ -43,6 +43,13 @@ for (const f of ['LICENSE', 'build/three.module.js', 'build/three.core.js', 'exa
   'examples/jsm/utils/SkeletonUtils.js', 'examples/jsm/utils/BufferGeometryUtils.js',
   'examples/jsm/lighting/LightProbeGridWebGL.js', 'examples/jsm/lighting/LightProbeGridUtils.js']) copy(`${T}/${f}`);
 
+// pixelfx (MIT): core engine and world VFX modules imported by pixelfx_world.js
+const PFX = 'runtime/motion_kit/vendor/pixelfx/src';
+for (const f of ls(`${PFX}/core`)) if (f.endsWith('.js')) copy(`${PFX}/core/${f}`);
+for (const cat of ['fire', 'lightning', 'weather', 'nature', 'critters', 'water', 'holy']) {
+  for (const f of ls(`${PFX}/fx/${cat}`)) if (f.endsWith('.js')) copy(`${PFX}/fx/${cat}/${f}`);
+}
+
 // cast rigs and the tapri dog (our own art)
 for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) copy(`out/world/rig/${n}.vox.json`);
 copy('out/world/rig/dog_sleep_key.png');
@@ -53,7 +60,7 @@ for (const n of ['kabir', 'rhea', 'vikram', 'aarav']) copy(`out/world/cast3d/${n
 // e.g. a 95 MB tree, that roam never loads. Update this list if roam starts using another model.
 const PH_MODELS = ['wooden_stool_02', 'pot_enamel_01', 'brass_pot_01', 'vintage_oil_lamp', 'planter_pot_clay', 'metal_jerrycan', 'plastic_monobloc_chair_01', 'wicker_basket_01', 'metal_trash_can', 'painted_wooden_bench', 'street_lamp_01'];
 const PF_MODELS = ['clay-storage-pot-626452', 'plastic-drum-da992f', 'feed-sack-c84641', 'cargo-crate-696892', 'city-bicycle-5b67d1',
-  'broad-canopy-shade-tree-e7c4a2', 'cow-base', 'delivery-moped-1aa2ce', 'rental-scooter-031ee2', 'motorcycle-and-sidecar-7d39b8',
+  'broad-canopy-shade-tree-e7c4a2', 'cow-base', 'dog-base', 'delivery-moped-1aa2ce', 'rental-scooter-031ee2', 'motorcycle-and-sidecar-7d39b8',
   'ceramic-pot-stall-7e9181', 'banana-plant-978d7f', 'bougainvillea-cb4728', 'country-station-building-2d8f5e', 'station-clock-post-eaaf63',
   'station-bench-5f56b4', 'station-lamp-post-7d14dd', 'tank-steam-locomotive-314bb1', 'hanging-plant-basket-66a002', 'rooftop-water-tank-5c6c16',
   'rooftop-ac-unit-6ccb3c', 'crow-base', 'cat-base', 'clothes-line-ee47e4', 'flat-river-boat-6bac37', 'painted-rowing-boat-ca5c1a',

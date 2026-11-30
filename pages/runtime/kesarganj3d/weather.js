@@ -3,7 +3,7 @@
 // moon. Presets blend smoothly (about 6 s); time of day is layered on top of
 // town.js setTimeOfDay so the painted dusk palette stays the same.
 import * as THREE from 'three';
-import { detailUniforms } from './detail.js?v=mx30gbbo';
+import { detailUniforms } from './detail.js?v=mx31b7me';
 
 export const PRESETS = {
   clear:   { cloud: 0.05, rain: 0, fog: 0, haze: 0, wind: 1.0, storm: 0 },
@@ -187,6 +187,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
     get name() { return name; },
     get state() { return { ...cur, wet }; },
     set(n) { if (PRESETS[n]) { name = n; Object.assign(tgt, PRESETS[n]); } },
+    triggerBolt(delay = 1.6) { flash = 1; nextBolt = Math.max(nextBolt, 2); this.onBolt?.(delay); },
     // call after setTimeOfDay(); hours may run past dusk into night
     update(t, dt, hours, camera, groundY = 0) {
       const k = Math.min(1, dt / 6);
@@ -258,7 +259,7 @@ export function makeWeather(scene, { sun, hemi, bounce, post, life, water, puddl
         for (const kt of life.kites) { const v = cur.rain < 0.2 && cur.fog < 0.6; kt.g.visible = v; kt.line.visible = v; }
         for (const b of life.birds) b.b.visible = cur.rain < 0.5 && night < 0.5;
       }
-      if (water) water.update(t, { scene, sun, rain: cur.rain, night, sky: fog.color.clone().lerp(C('#ffffff'), 0.15) });
+      if (water) water.update(t, { scene, sun, rain: cur.rain, night, sky: fog.color.clone().lerp(C('#ffffff'), 0.15), hours });
       return { night, wet };
     },
   };

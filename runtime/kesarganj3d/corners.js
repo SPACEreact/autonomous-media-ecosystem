@@ -289,7 +289,6 @@ function vikram(parent) {
   prop(g, 'ph:potted_plant_01', -3.0, 6.3, 5.2, 0.8);
   prop(g, 'pf:rooftop-water-tank-5c6c16', 1.7, 9.62, -1.5, 1.9, 0.3);
   prop(g, 'pf:rooftop-ac-unit-6ccb3c', -2.0, 9.62, -2.6, 0.8);
-  prop(g, 'pf:crow-base', 3.3, 10.22, 2.95, 0.28, -1.2);
   return g;
 }
 
@@ -375,7 +374,6 @@ function rhea(parent) {
   plane(1.8, 1.2, checksM('#8a2a24', '#c9a35a'), 0.1, 0.105, 0.0, g, 0, -Math.PI / 2);
   prop(g, 'ph:wicker_basket_01', 1.75, 0.1, 0.9, 0.38);
   prop(g, 'pf:hanging-plant-basket-66a002', -0.45, 1.75, D / 2 - 0.25, 0.7);
-  prop(g, 'pf:cat-base', 0.3, 0.98, D / 2 + 0.02, 0.24, -1.4);
   prop(g, 'ph:potted_plant_02', -2.0, 0.1, -1.2, 0.85);
   light(g, '#ffd27a', 0.5, 3, 1.0, 1.85, D / 2 - 0.4);
   // terrace outside: plants, the water tank, a clothes line
@@ -588,8 +586,7 @@ function platform2(parent) {
   for (let k = 0; k < 3; k++) lathe([[0, 0], [0.09, 0], [0.1, 0.18], [0.08, 0.22], [0, 0.22]], '#e8f0f2', -0.6 + k * 0.25, 1.05, 0.1, ts, 10, { transparent: true, opacity: 0.5, depthWrite: false });
   lathe([[0, 0], [0.12, 0], [0.14, 0.12], [0.06, 0.2], [0, 0.22]], '#d0d4d8', 0.6, 1.05, 0, ts, 12);
   for (const [x, z, w, c] of [[-4, 0.6, 0.8, '#3f5d6e'], [-3.9, 0.6, 0.6, '#8a3b2f'], [-3.2, 0.9, 0.5, '#5d6b4a']]) box(w, 0.35, 0.45, c, x, 1.18 + (c === '#8a3b2f' ? 0.35 : 0), z, s);
-  PROPS.push(['pf:station-bench-5f56b4', [21, 1, -23.4], 0.9, 0], ['ph:metal_trash_can', [29, 1, -22.6], 0.7, 0], ['pf:pigeon-base', [22.4, 1, -22.0], 0.2, 0.8],
-    ['pf:pigeon-base', [22.9, 1, -22.3], 0.2, -0.4]);
+  PROPS.push(['pf:station-bench-5f56b4', [21, 1, -23.4], 0.9, 0], ['ph:metal_trash_can', [29, 1, -22.6], 0.7, 0]);
   // semaphore signal
   const sg = group(s, -17, 0, 6.6);
   cyl(0.08, 0.1, 6, '#3a3a3a', 0, 3, 0, sg, 6);
@@ -624,8 +621,7 @@ function chowkDressing(parent) {
   }
   PROPS.push(['ph:painted_wooden_bench', [cx - 3.9, 0.3, cz + 0.0], 0.8, Math.PI / 2], ['ph:painted_wooden_bench', [cx + 3.9, 0.3, cz + 0.0], 0.8, -Math.PI / 2],
     ['pf:red-post-box-f12045', [cx + 5.2, 0, cz - 4.6], 1.3, 0.3], ['pf:hand-water-pump-448037', [cx - 5.4, 0, cz - 4.2], 1.1, 0.6],
-    ['pf:ox-cart-9c857f', [cx - 7.2, 0, cz + 4.5], 1.8, 1.2], ['pf:goat-base', [cx - 5.6, 0, cz + 2.2], 0.7, 2.3],
-    ['pf:pigeon-base', [cx + 1.0, 0.3, cz + 3.6], 0.18, 0.3], ['pf:pigeon-base', [cx + 1.4, 0.3, cz + 3.9], 0.18, 2.0],
+    ['pf:ox-cart-9c857f', [cx - 7.2, 0, cz + 4.5], 1.8, 1.2],
     ['ph:street_lamp_01', [cx + 4.6, 0, cz + 4.6], 4.0, 0], ['ph:street_lamp_01', [cx - 4.6, 0, cz - 4.6], 4.0, Math.PI]);
 }
 

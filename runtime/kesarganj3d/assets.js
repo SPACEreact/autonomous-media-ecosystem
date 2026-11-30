@@ -167,7 +167,6 @@ export async function dressTown(scene, { stream = false } = {}) {
     [pf('city-bicycle-5b67d1'), at(2.6, 0, -0.95), 1.0, Math.PI / 2],
     [pf('broad-canopy-shade-tree-e7c4a2'), at(-2.4, 0, -2.6), 7.2, 0.4],
     // the lane
-    [pf('cow-base'), [-7.5, 0, 2.2], 1.4, 1.1],
     [pf('delivery-moped-1aa2ce'), [6.8, 0, 2.9], 1.1, -0.4],
     [pf('rental-scooter-031ee2'), [-9.2, 0, -3.0], 1.1, 1.4],
     [pf('motorcycle-and-sidecar-7d39b8'), [13, 0, 3.0], 1.1, -1.6],
@@ -200,7 +199,7 @@ export async function dressTown(scene, { stream = false } = {}) {
     }
     const o = await place(g, u, p, h, r);
     if (!o) return null;
-    if (/tree|banana|bougainvillea|plant|palm|boat|cow|goat/.test(u)) {
+    if (/tree|banana|bougainvillea|plant|palm|boat/.test(u)) {
       const leafyMats = new Set();
       o.traverse((m) => { if (m.isMesh && /crown|sway|foliage|canopy|leaves|bougainvillea-body|plant/.test(m.name)) leafyMats.add(m.material.uuid); });
       mergeLocal(o);
@@ -209,7 +208,6 @@ export async function dressTown(scene, { stream = false } = {}) {
     if (/crow|pigeon|cat/.test(u)) o.traverse((m) => { if (m.isMesh) m.castShadow = false; });
     if (/tree|banana|bougainvillea|plant|palm/.test(u)) o.userData.sway = h > 3 ? 0.012 : 0.035;   // whole-plant lean in the wind
     if (/boat/.test(u)) o.userData.bob = true;
-    if (/cow|goat/.test(u)) o.userData.graze = true;
     return o;
   };
   const deferred = [];

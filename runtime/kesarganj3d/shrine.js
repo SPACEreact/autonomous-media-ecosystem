@@ -142,6 +142,7 @@ export function buildShrine(parent) {
   return {
     root, grove, fireLight, wash, flames,
     altarPos: new THREE.Vector3().copy(root.position).add(grove.position),
+    setConeFlamesVisible(v) { for (const f of flames) f.visible = !!v; },
     update(t, night) {
       for (let k = 0; k < flames.length; k++) { const f = flames[k]; f.scale.set(1 + Math.sin(t * 9 + k) * 0.15, 1 + Math.sin(t * 13 + k * 2) * 0.3, 1); f.position.y = 0.85 + Math.sin(t * 11 + k) * 0.05; }
       fireLight.intensity = (2 + night * 10) * (0.85 + 0.15 * Math.sin(t * 17) * Math.sin(t * 7.3));
