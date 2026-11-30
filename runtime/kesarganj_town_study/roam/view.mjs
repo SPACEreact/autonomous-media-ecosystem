@@ -1,0 +1,129 @@
+const VERT=`#version 300 es
+precision highp float;
+in vec3 aPosition; in vec4 aColor;
+uniform mat4 uVP; out vec3 vPosition; out vec3 vColor;
+void main(){vPosition=aPosition;vColor=aColor.rgb;gl_Position=uVP*vec4(aPosition,1.);}
+`;
+const FRAG=`#version 300 es
+precision highp float;
+in vec3 vPosition; in vec3 vColor; uniform vec3 uEye; uniform int uSurface;
+uniform float uTime; out vec4 oColor;
+float salt(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
+float noise2(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
+ return mix(mix(salt(i),salt(i+vec2(1,0)),f.x),mix(salt(i+vec2(0,1)),salt(i+vec2(1,1)),f.x),f.y);}
+void main(){
+ vec3 p=vPosition; vec3 col=vColor;
+ if(uSurface==1){
+   float y=38.8+.26*p.x+1.7*sin(p.x*.19);
+   float width=max(2.6,2.6+.14*(137.-p.x));
+   float gleam=pow(max(0.,1.-abs(p.y-y)/width),1.55);
+   float ripple=sin(p.x*4.7+sin(p.y*.43+uTime*.7)*1.1-uTime*1.2)*.016;
+   col=mix(vec3(.30,.50,.46),vec3(.85,.71,.43),gleam)+ripple;
+ }else if(uSurface==3){
+   vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+   float top=abs(n.z);
+   vec2 uv=mix(vec2(p.x*.63+p.y*.76,p.z),vec2(p.x*.75-p.y*.66,p.x*.66+p.y*.75),top);
+   vec2 g=uv*vec2(1.13,1.54);
+   g.x+=.4*mod(floor(g.y),2.);
+   vec2 l=fract(g);
+   float joint=1.-smoothstep(.016,.041,min(min(l.x,1.-l.x),min(l.y,1.-l.y)));
+   float rough=noise2(uv*9.)*.064+noise2(uv*24.)*.025-.046;
+   float wet=.10*exp(-max(p.z,0.)*.35);
+   col=col*(1.-joint*.24-wet)+rough;
+ }else if(uSurface==4){
+   float n=noise2(vec2((p.x*.83+p.y*.54)*14.,p.z*1.55));
+   col+=pow(n,2.7)*.096-.04;
+ }else if(uSurface==5){
+   float n=noise2(p.xy*2.75+p.z*.41);
+   col+=mix(-.037,.046,n);
+ }else if(uSurface!=2){
+   col+=noise2(p.xy*4.5+p.z*.9)*.039-.019;
+ }
+ float d=max(0.,length(p-uEye)-10.);
+ float heightFade=.61+.39*exp(-max(p.z,0.)*.066);
+ float fog=1.-exp(-d*.0086*heightFade);
+ oColor=vec4(mix(col,vec3(.643,.702,.628),fog),1.);
+}`;
+const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const unit=(a)=>{let d=Math.hypot(...a)||1;return a.map(x=>x/d);};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function vp(e,yaw,tilt,aspect) {
+  const d=[Math.cos(yaw)*Math.cos(tilt),Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt)];
+  const z=unit(d.map(q=>-q)),x=unit(cross([0,0,1],z)),y=cross(z,x);
+  const a=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1];
+  const t=1/Math.tan(.54),n=.065,f=490;
+  const p=[t/aspect,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0];
+  const m=[];
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)m.push(p[j]*a[i*4]+p[j+4]*a[i*4+1]+p[j+8]*a[i*4+2]+p[j+12]*a[i*4+3]);
+  return m;
+}
+export function sceneView(el,index,data) {
+  const gl=el.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});
+  if(!gl)throw new Error('WebGL2 unavailable');
+  function shader(type,src){const h=gl.createShader(type);gl.shaderSource(h,src);gl.compileShader(h);
+    if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));return h;}
+  const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(pg);
+  if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pg));
+  const loc=(s)=>gl.getUniformLocation(pg,s);
+  const uVP=loc('uVP'),uEye=loc('uEye'),uSurface=loc('uSurface'),uTime=loc('uTime');
+  const p=gl.getAttribLocation(pg,'aPosition'),c=gl.getAttribLocation(pg,'aColor');
+  const mesh=(xyz,rgba,idx,flag=0)=>{
+    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+    function add(t,bytes){const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,bytes,gl.STATIC_DRAW);}
+    add(gl.ARRAY_BUFFER,xyz);gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,0,0);
+    add(gl.ARRAY_BUFFER,rgba);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,4,gl.UNSIGNED_BYTE,true,0,0);
+    add(gl.ELEMENT_ARRAY_BUFFER,idx);return {vao,n:idx.length,flag};
+  };
+  const draw=index.objects.map(m=>mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),m.flag));
+  const deck=mesh(new Float32Array([-1.45,-.40,-.14,1.45,-.40,-.14,1.45,.40,-.14,-1.45,.40,-.14,-1.65,0,-.17,1.66,0,-.17]),
+    new Uint8Array(Array.from({length:6},()=>[91,70,42,255]).flat()),new Uint32Array([0,1,2,0,2,3,0,3,4,1,5,2]));
+  function drawMesh(m){gl.bindVertexArray(m.vao);gl.uniform1i(uSurface,m.flag);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+  let eyeZ=null, t0=0;
+  return (roam,yaw,tilt,time)=>{
+    const rs=Math.min(devicePixelRatio||1,1.35,1160/innerWidth);
+    const w=Math.max(1,Math.floor(innerWidth*rs)),h=Math.max(1,Math.floor(innerHeight*rs));
+    if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+    gl.viewport(0,0,w,h);gl.clearColor(.51,.63,.556,1);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pg);
+    const p=roam.pose;const dt=Math.max(.001,Math.min(.075,time-t0));t0=time;
+    eyeZ=eyeZ===null?p[2]:eyeZ+(p[2]-eyeZ)*(1-Math.exp(-dt*19));
+    const eye=[p[0],p[1],eyeZ+1.61+ (roam.leg?.mode==='ferry'?.018*Math.sin(time*2):0)];
+    const project=vp(eye,yaw,tilt,w/h);
+    gl.uniformMatrix4fv(uVP,false,project);gl.uniform3fv(uEye,eye);gl.uniform1f(uTime,time);
+    for(const m of draw)drawMesh(m);
+    if(roam.leg?.mode==='ferry'){
+      const cs=Math.cos(roam.yaw),sn=Math.sin(roam.yaw);
+      const T=[cs,sn,0,0,-sn,cs,0,0,0,0,1,0,p[0],p[1],p[2],1],b=[];
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++)b.push(project[j]*T[4*i]+project[j+4]*T[4*i+1]+project[j+8]*T[4*i+2]+project[j+12]*T[4*i+3]);
+      gl.uniformMatrix4fv(uVP,false,b);drawMesh(deck);
+    }
+  };
+}
+export function mapView(el,map) {
+  const c=el.getContext('2d');if(!c)throw new Error('2D canvas unavailable');
+  return (roam,unused,tilt,time)=>{
+    const w=innerWidth,h=innerHeight;
+    if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+    c.fillStyle='#233b31';c.fillRect(0,0,w,h);
+    const xa=28,xb=152,ya=0,yb=205,r=Math.min(w/(xb-xa+18),(h*.65)/(yb-ya));
+    const sx=x=>w*.50+(x-(xa+xb)*.5)*r,sy=y=>h*.19+(yb-y)*r;
+    c.strokeStyle='#375443';c.lineWidth=1;
+    for(let i=0;i<19;i++){c.beginPath();c.ellipse(w*.5,h*.52,30+i*w/12,35+i*h/20,.18,0,Math.PI*2);c.stroke();}
+    c.beginPath();map.river.forEach(([y,x,d],i)=>i?c.lineTo(sx(x-d),sy(y)):c.moveTo(sx(x-d),sy(y)));
+    [...map.river].reverse().forEach(([y,x,d])=>c.lineTo(sx(x+d),sy(y)));c.closePath();c.fillStyle='#557e71';c.fill();
+    for(const g of map.routes){
+      c.beginPath();g.points.forEach(([x,y],i)=>i?c.lineTo(sx(x),sy(y)):c.moveTo(sx(x),sy(y)));
+      c.lineWidth=g.kind==='ferry'?2:2.5;c.strokeStyle=g.kind==='ferry'?'#d6b87d':'#a5ac8a';c.setLineDash(g.kind==='ferry'?[5,4]:[]);c.stroke();
+    }
+    c.setLineDash([]);
+    const ids=['entry','rhea','tower','houses','tea','aarav','ghat','dock','station','temple'];
+    c.font='11px system-ui';c.textBaseline='middle';
+    for(const id of ids){
+      const loc=map.places[id],x=sx(loc.xy[0]),y=sy(loc.xy[1]);c.beginPath();c.arc(x,y,3.1,0,2*Math.PI);
+      c.fillStyle=roam.visited.has(id)?'#ffdc98':'#bac7a4';c.fill();
+      if(id!=='dock'){c.fillStyle='#f1e8ce';c.fillText(id==='temple'?'River temple':loc.label,x+7,y+1);}
+    }
+    c.beginPath();c.arc(sx(roam.pose[0]),sy(roam.pose[1]),6+Math.sin(time*2),0,Math.PI*2);c.fillStyle='#ffcc74';c.fill();
+  };
+}
