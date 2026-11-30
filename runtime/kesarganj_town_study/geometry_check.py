@@ -15,7 +15,7 @@ def bvh(*names):
         fs.extend([off+i for i in p.vertices] for p in obj.data.polygons)
     return BVHTree.FromPolygons(vs,fs)
 
-stone=bvh('stone')
+stone=bvh('stone','ghat_treads') if bpy.data.objects.get('ghat_treads') else bvh('stone')
 for a,b in [('ghat','dock'),('landing','temple')]:
     count=0
     nodes=stair_nodes(a,b)

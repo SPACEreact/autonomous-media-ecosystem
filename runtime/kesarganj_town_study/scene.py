@@ -8,6 +8,7 @@ from world import D,xy,river,height,bank_distance,points,sample,distance,WATER,s
 
 out=Path(sys.argv[sys.argv.index("--")+1]).resolve()
 out.mkdir(parents=True,exist_ok=True)
+material_study="--stone-study" in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rng=random.Random(D['trees_seed'])
 batches={}
@@ -38,6 +39,10 @@ for i,col in enumerate(('e7c487','dec2d2','b49cce','c2516e','eadaca')):
     M[f'flower{i}']=mat(f'flower{i}',col)
 M['lamp']=mat('warm windows','ffc279',emit=1.6)
 M['foam']=mat('water highlights','9fb5a0',.65)
+if material_study:
+    from stone_look import apply_stone
+    M['ghat_treads']=M['stone']
+    wet_stone=apply_stone(bpy,xy('ghat'),xy('dock'),M['stone'])
 
 def geom(key,verts,faces):
     vs,fs=batches.setdefault(key,([],[]))
@@ -220,7 +225,8 @@ for start,stop,width in (('ghat','dock',5.9),('landing','temple',2.7)):
     for (x,y,z),(xx,yy,zz) in zip(pts,pts[1:]):
         a=math.atan2(yy-y,xx-x); step=hypot(xx-x,yy-y)
         h=max(z,zz)
-        box('stone',((x+xx)/2,(y+yy)/2,h-.32),(step+.035,width,.64),a)
+        key='ghat_treads' if material_study and start=='ghat' else 'stone'
+        box(key,((x+xx)/2,(y+yy)/2,h-.32),(step+.035,width,.64),a)
 for key,ang in (('dock',-.42),('landing',.59)):
     x,y=xy(key)
     box('wood',(x,y,.42),(5.35,2.25,.18),ang)
@@ -355,6 +361,19 @@ for row in cameras:
         if row[0]=='03-ghat':sc.cycles.samples=80
         bpy.ops.render.render(write_still=True)
 mist.hide_render=True
+if material_study:
+    eye=(65.72,55.85,height(65.72,55.85)+1.48)
+    camera('04-ghat-material',eye,(109,71,1.95),34,(1024,680))
+    mist.hide_render=False
+    sc.cycles.samples=52
+    sc.cycles.seed=23
+    original=M['stone']
+    mesh=bpy.data.objects['ghat_treads'].data
+    for name,material in [('A-original',original),('B-wet-sandstone',wet_stone)]:
+        mesh.materials[0]=material
+        sc.render.filepath=str(out/f'{name}.png')
+        if '--no-render' not in sys.argv:bpy.ops.render.render(write_still=True)
+    mist.hide_render=True
 # Restore town overview as the default saved view.
 sc.camera=bpy.data.objects['01-town']
 sc.render.resolution_x,sc.render.resolution_y=900,1125
