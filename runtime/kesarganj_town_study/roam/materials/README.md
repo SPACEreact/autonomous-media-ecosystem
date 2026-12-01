@@ -72,3 +72,13 @@ and uses less bump. The second matched pass added feathered, wind-driven
 mist at the lower approach and river bank. It uses world-space polygons with
 depth testing and falls off at night to preserve the Grove lighting.
 Use the same camera pair above to review the variation.
+
+### Painted ground transitions
+
+In the Three.js preview, the turnoff road and the surrounding terrain both
+sample a world-space mask rasterized from the actual road triangles. The
+signed distance and a pigment wash blend grass and dirt on both surfaces,
+including the centre of the seam. Terrain height in the same raster anchors
+feathered moss and damp colour to the foot of walls instead of to a global
+height. This is material shading. The mesh edges and collision data remain
+the same.

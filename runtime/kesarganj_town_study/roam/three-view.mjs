@@ -70,6 +70,8 @@ function threeScene(canvas,index,buffer,world){
   const saturation=[.74,.90,.60,.88,.61,.82,.90,.68];
   const scales=[.044,.025,.04,.025,.07,.021,.06,.045];
   const baseTint=new THREE.Color(.93,.91,.85);
+  const turnoff=turnoffPaintMask(index,buffer);
+  const paintMaps={};
   function material(tile,flag){
     const key=tile+':'+flag;
     if(materials.has(key))return materials.get(key);
@@ -116,16 +118,32 @@ function threeScene(canvas,index,buffer,world){
         }
         m.map=texture(rgba,THREE.RGBAFormat);
         m.map.colorSpace=THREE.SRGBColorSpace;
+        paintMaps[tile]??=m.map;
         m.bumpMap=texture(height,THREE.RedFormat);
         m.bumpScale=scales[tile]*(flag===15?.28:1);
         m.customProgramCacheKey=()=>`roam-project-${tile}-${flag}`;
         m.onBeforeCompile=shader=>{
           shader.uniforms.roamScale={value:tiles[tile]};
+          const usesPaint=tile===0||tile===1||tile===2||tile===6;
+          if(usesPaint){
+            shader.uniforms.roamEdge={value:turnoff.texture};
+            shader.uniforms.roamEdgeBounds={value:turnoff.bounds};
+            shader.uniforms.roamMeadow={value:paintMaps[1]};
+            shader.uniforms.roamRoad={value:paintMaps[2]};
+          }
           shader.vertexShader='varying vec3 roamPosition;\n'+shader.vertexShader.replace(
             '#include <begin_vertex>','#include <begin_vertex>\nroamPosition=(modelMatrix*vec4(position,1.)).xyz;');
           shader.fragmentShader=`
             varying vec3 roamPosition;
             uniform float roamScale;
+            uniform sampler2D roamEdge,roamMeadow,roamRoad;
+            uniform vec4 roamEdgeBounds;
+            float paintHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+            float paintWash(vec2 p){
+              vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+              return mix(mix(paintHash(i),paintHash(i+vec2(1,0)),f.x),
+                mix(paintHash(i+vec2(0,1)),paintHash(i+1.),f.x),f.y);
+            }
             vec4 roamSample(sampler2D layer){
               vec3 q=roamPosition/roamScale;
               vec3 n=abs(normalize(cross(dFdx(roamPosition),dFdy(roamPosition))));
@@ -137,6 +155,32 @@ function threeScene(canvas,index,buffer,world){
             vec4 paint=roamSample(map);
             paint.rgb=mix(vec3(dot(paint.rgb,vec3(.27,.59,.14))),paint.rgb,${saturation[tile].toFixed(2)});
             ${flag===15?'paint.rgb=mix(vec3(dot(paint.rgb,vec3(.27,.59,.14))),paint.rgb,.34)*vec3(.83,.89,1.05);':''}
+            ${usesPaint?`
+              vec2 worldXY=roamPosition.xy;
+              vec2 edgeUv=(worldXY-roamEdgeBounds.xy)/roamEdgeBounds.zw;
+              float seamFade=smoothstep(0.,.044,min(min(edgeUv.x,edgeUv.y),min(1.-edgeUv.x,1.-edgeUv.y)));
+              if(seamFade>.001){
+                vec2 edge=texture2D(roamEdge,edgeUv).rg;
+                float pigment=paintWash(worldXY*3.1)*.67+paintWash(worldXY*9.4)*.33;
+                ${tile===1||tile===2?`
+                  float laneDepth=(edge.r-.5)*3.+(pigment-.5)*.53;
+                  float earth=smoothstep(-.72,.40,laneDepth);
+                  vec3 grass=texture2D(roamMeadow,worldXY/2.7).rgb;
+                  vec3 dirt=texture2D(roamRoad,worldXY/4.1).rgb;
+                  dirt=mix(vec3(dot(dirt,vec3(.27,.59,.14))),dirt,.60);
+                  grass*=vec3(1.09,1.01,.92);
+                  vec3 verge=mix(grass,dirt,earth);
+                  float strip=1.-smoothstep(.48,1.35,abs(laneDepth));
+                  paint.rgb=mix(paint.rgb,verge,strip*seamFade);
+                `:`
+                  float above=roamPosition.z-edge.g*12.;
+                  float creep=.30+paintWash(worldXY*.8)*.46+pigment*.48;
+                  float decal=(1.-smoothstep(creep*.39,creep,above))*smoothstep(.26,.61,pigment)*seamFade;
+                  vec3 moss=texture2D(roamMeadow,worldXY/1.35).rgb;
+                  paint.rgb=mix(paint.rgb,paint.rgb*.52+moss*.59,decal*.79);
+                `}
+              }
+            `:''}
             diffuseColor*=paint;
           `).replace('#include <normal_fragment_maps>',`
             float relief=roamSample(bumpMap).r*bumpScale;
@@ -180,6 +224,8 @@ function threeScene(canvas,index,buffer,world){
     return -1;
   }
 
+  material(1,0);
+  material(2,0);
   const leafPatches=[],templeGround=[];
   for(const m of index.objects){
     const templeStone=['Stone switchback to the other bank temple','Chamfered temple embankment','Grounded temple retaining wall'].includes(m.name);
