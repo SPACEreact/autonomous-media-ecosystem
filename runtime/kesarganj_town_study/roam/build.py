@@ -121,6 +121,7 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=int(os.environ.get("BLENDER_THREADS", "8")))
     parser.add_argument("--skip-blender", action="store_true")
     parser.add_argument("--pages-dir", type=Path, default=None)
+    parser.add_argument("--ue5-dir", type=Path, default=None)
     args = parser.parse_args()
 
     out_dir = args.out.resolve()
@@ -168,6 +169,17 @@ def main() -> None:
 
     if args.pages_dir:
         write_pages_bundle(html_path, args.pages_dir.resolve())
+
+    if args.ue5_dir:
+        blender = find_blender()
+        run_step(
+            [
+                blender, "-b", str(out_dir / "air" / "monsoon-air.blend"),
+                "-t", str(args.threads), "--python-exit-code", "1",
+                "--python", "roam/export_ue5.py", "--", str(args.ue5_dir.resolve()),
+            ],
+            STUDY_DIR, env, "Export Unreal Engine 5 pack (GLB + FBX)",
+        )
 
     print(f"\nDONE: {html_path}")
 

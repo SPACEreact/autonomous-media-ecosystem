@@ -229,7 +229,7 @@ def main() -> None:
     p_stat.set_defaults(func=cmd_status)
 
     p_sub = sub.add_parser("submit", help="Package local changes and submit a GPU job to Drive inbox")
-    p_sub.add_argument("--tasks", default="build,cycles,webgl", help="Comma-separated: build,cycles,webgl")
+    p_sub.add_argument("--tasks", default="build,cycles,webgl,ue5", help="Comma-separated: build,cycles,webgl,ue5")
     p_sub.add_argument("--samples", type=int, default=64, help="Cycles GPU samples")
     p_sub.add_argument("--look", default="gouache-verge")
     p_sub.add_argument("--shutdown-after", action="store_true", help="Disconnect Colab runtime after this job")
