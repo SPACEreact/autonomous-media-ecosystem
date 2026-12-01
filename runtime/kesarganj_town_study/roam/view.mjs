@@ -172,14 +172,24 @@ export function sceneView(el,index,data,world=null) {
   const animal=world?wildlifeMeshes(mesh):null;
   function drawMesh(m){gl.bindVertexArray(m.vao);gl.uniform1i(uSurface,m.flag);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
-  let eyeZ=null, t0=0;
+  let eyeZ=null,t0=null,renderScale=1,averageFrame=1/60,nextScaleCheck=0;
   return (roam,yaw,tilt,time,ferry,shot,night=0)=>{
-    const rs=Math.min(devicePixelRatio||1,1.35,1160/innerWidth);
+    const elapsed=t0===null?1/60:time-t0;
+    t0=time;
+    if(elapsed>0&&elapsed<.6)averageFrame+=(elapsed-averageFrame)*.10;
+    if(time>=nextScaleCheck){
+      // Change resolution in steps with hysteresis so the canvas does not
+      // reallocate every frame. Keep controls and filming overlays at CSS size.
+      if(averageFrame>.035)renderScale=Math.max(.62,renderScale-.12);
+      else if(averageFrame<.023)renderScale=Math.min(1,renderScale+.1);
+      nextScaleCheck=time+1;
+    }
+    const rs=Math.min(devicePixelRatio||1,1.35,1160/innerWidth)*renderScale;
     const w=Math.max(1,Math.floor(innerWidth*rs)),h=Math.max(1,Math.floor(innerHeight*rs));
     if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
     gl.viewport(0,0,w,h);gl.clearColor(.51-.418*night,.63-.48*night,.556-.396*night,1);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pg);
-    const p=roam.pose;const dt=Math.max(.001,Math.min(.075,time-t0));t0=time;
+    const p=roam.pose;const dt=Math.max(.001,Math.min(.15,elapsed));
     eyeZ=eyeZ===null?p[2]:eyeZ+(p[2]-eyeZ)*(1-Math.exp(-dt*19));
     const camera=shot?.camera;
     const eye=camera?[camera.pose[0],camera.pose[1],camera.pose[2]+camera.eyeHeight]:

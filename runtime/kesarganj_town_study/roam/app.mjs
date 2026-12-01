@@ -244,7 +244,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 let time=performance.now(),lastSave=time;
 function loop(now){
-  const dt=Math.max(0,Math.min(.07,(now-time)/1000));time=now;
+  const dt=Math.max(0,Math.min(.24,(now-time)/1000));time=now;
   if(pilot.state){
     const k=new Set([...held,...pointerHeld.values()]);
     const id=pilot.update(dt,Number(k.has('KeyW'))-Number(k.has('KeyS')),
