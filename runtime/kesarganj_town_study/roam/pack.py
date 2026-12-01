@@ -10,7 +10,7 @@ assert len(blob)==mesh['bytes']
 for o in mesh['objects']:
     assert all(o[k]%4==0 for k in ('p','c','i'))
     assert o['p']+o['vc']*12<=len(blob) and o['c']+o['vc']*4<=len(blob) and o['i']+o['ic']*4<=len(blob)
-code='\n'.join(re.sub(r'^export ', '',(s/f).read_text(),flags=re.M) for f in ('route.mjs','foot.mjs','view.mjs','app.mjs'))
+code='\n'.join(re.sub(r'^export ', '',(s/f).read_text(),flags=re.M) for f in ('route.mjs','foot.mjs','grove-story.mjs','view.mjs','app.mjs'))
 assert '</script' not in code.lower()
 css=(s/'page.css').read_text()
 def payload(id,value):return '<script type="application/json" id="'+id+'">'+json.dumps(value,separators=(',',':')).replace('<','\\u003c')+'</script>'
@@ -20,6 +20,7 @@ html='''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <body><canvas id="view" aria-label="Kesarganj town"></canvas>
 <canvas id="compass" width="224" height="160" aria-label="Nearby routes and compass" hidden></canvas>
 <header><div class="kicker">Monsoon Gouache  /  River Crossing</div><h1>Kesarganj</h1><p id="mode">Loading the town…</p></header>
+<div id="phone-glitch" aria-hidden="true" hidden></div>
 <button id="camera" type="button" aria-pressed="false">Camera</button>
 <footer><div id="location">Town turnoff</div><div id="status" role="status">Loading…</div><div id="menu"></div>
 <div id="movement" aria-label="Walking controls"></div><div id="help">Choose a route or walk with WASD. Drag the scene to look.</div></footer>'''

@@ -43,3 +43,8 @@ Matched 960×540 WebGL captures on Chromium/SwiftShader submitted 235,930
 285,058 at each view before culling. At most six pixels differed in any capture.
 The mesh is still loaded as one offline payload. These are draw counts, not
 Android frame-time results.
+
+Rhea's first-person Grove story now plays within the connected town. Chromium
+WebGL exercised the house interaction, collision-driven keyboard movement to the
+grove, aim and record, escape, dropped-phone shot, return to roaming and reload.
+No cast locomotion or wildlife is included in that story slice.

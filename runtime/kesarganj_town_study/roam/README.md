@@ -64,3 +64,12 @@ The ferry is visible at either berth and during the crossing. Boarding and
 disembarking use the first and last 1.72 m of the exported route at walking pace.
 The hull stays at the berth during those transitions. The player rides in
 first person. NPC boarding and foot contact animation are still pending.
+
+## Rhea's Grove investigation
+
+Reach Rhea’s house, enter walking mode and choose **Investigate the grove**.
+Follow the trail from the watchtower and aim at the figure. **Record the figure**
+appears when it is within range and in the frame. Run back along the trail after
+it turns. The phone drops, its camera holds on the approaching Witness, then
+the feed cuts and control returns to the player. Completion survives reload.
+Use E or the on-screen interaction buttons. The story requires WebGL2.

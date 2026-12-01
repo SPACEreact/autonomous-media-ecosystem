@@ -7,7 +7,7 @@ void main(){vPosition=aPosition;vColor=aColor.rgb;gl_Position=uVP*vec4(aPosition
 const FRAG=`#version 300 es
 precision highp float;
 in vec3 vPosition; in vec3 vColor; uniform vec3 uEye; uniform int uSurface;
-uniform float uTime; out vec4 oColor;
+uniform float uTime; uniform float uNight; out vec4 oColor;
 float salt(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 float noise2(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
  return mix(mix(salt(i),salt(i+vec2(1,0)),f.x),mix(salt(i+vec2(0,1)),salt(i+vec2(1,1)),f.x),f.y);}
@@ -72,7 +72,10 @@ void main(){
  float d=max(0.,distanceToEye-10.);
  float heightFade=.61+.39*exp(-max(p.z,0.)*.066);
  float fog=1.-exp(-d*.0086*heightFade);
- oColor=vec4(mix(col,vec3(.643,.702,.628),fog),1.);
+ vec3 lit=mix(col,vec3(.643,.702,.628),fog);
+ vec3 night=lit*vec3(.24,.40,.45)+vec3(.016,.023,.031);
+ if(uSurface==6)night=col*.66+vec3(.036,.068,.076);
+ oColor=vec4(mix(lit,night,uNight),1.);
 }`;
 const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const unit=(a)=>{let d=Math.hypot(...a)||1;return a.map(x=>x/d);};
@@ -111,7 +114,7 @@ export function sceneView(el,index,data) {
   const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);
   if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pg));
   const loc=(s)=>gl.getUniformLocation(pg,s);
-  const uVP=loc('uVP'),uEye=loc('uEye'),uSurface=loc('uSurface'),uTime=loc('uTime');
+  const uVP=loc('uVP'),uEye=loc('uEye'),uSurface=loc('uSurface'),uTime=loc('uTime'),uNight=loc('uNight');
   const p=gl.getAttribLocation(pg,'aPosition'),c=gl.getAttribLocation(pg,'aColor');
   const mesh=(xyz,rgba,idx,flag=0)=>{
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -146,28 +149,51 @@ export function sceneView(el,index,data) {
     boatFace([[x,-.12,-.46],[x,.12,-.46],[x,.12,0],[x,-.12,0]],[83,54,36]);
   }
   const deck=mesh(new Float32Array(boatPositions),new Uint8Array(boatColors),new Uint32Array(boatIndices),4);
+  // The Witness is an original hooded silhouette. The cut of the cloth
+  // comes from tapered cross-sections, including folds and the face recess.
+  const cloth=[],clothColors=[],clothIndices=[],panels=14;
+  const rings=[[0,.29,.22],[.38,.28,.2],[1.14,.21,.17],[1.36,.29,.20],
+               [1.48,.20,.17],[1.67,.184,.15],[1.82,.118,.11],[1.87,.03,.037]];
+  for(const [height,width,depth] of rings){
+    for(let j=0;j<panels;j++){
+      const theta=2*Math.PI*j/panels,fold=.91+.12*Math.cos(j*2.65+height*.8);
+      const face=height>=1.48&&height<=1.82&&Math.cos(theta)>.68;
+      cloth.push(Math.cos(theta)*depth*(face?.67:fold),Math.sin(theta)*width*fold,height);
+      const shade=Math.max(0,Math.sin(theta+.62))*.4+.60;
+      clothColors.push(...(face?[16,22,23]:[56,83,83].map(c=>Math.round(c*shade))),255);
+    }
+  }
+  for(let k=1;k<rings.length;k++)for(let j=0;j<panels;j++){
+    const a=(k-1)*panels+j,b=(k-1)*panels+(j+1)%panels;
+    clothIndices.push(a,b,b+panels,a,b+panels,a+panels);
+  }
+  const witness=mesh(new Float32Array(cloth),new Uint8Array(clothColors),new Uint32Array(clothIndices),6);
   function drawMesh(m){gl.bindVertexArray(m.vao);gl.uniform1i(uSurface,m.flag);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   let eyeZ=null, t0=0;
-  return (roam,yaw,tilt,time,ferry)=>{
+  return (roam,yaw,tilt,time,ferry,shot,night=0)=>{
     const rs=Math.min(devicePixelRatio||1,1.35,1160/innerWidth);
     const w=Math.max(1,Math.floor(innerWidth*rs)),h=Math.max(1,Math.floor(innerHeight*rs));
     if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
-    gl.viewport(0,0,w,h);gl.clearColor(.51,.63,.556,1);
+    gl.viewport(0,0,w,h);gl.clearColor(.51-.418*night,.63-.48*night,.556-.396*night,1);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pg);
     const p=roam.pose;const dt=Math.max(.001,Math.min(.075,time-t0));t0=time;
     eyeZ=eyeZ===null?p[2]:eyeZ+(p[2]-eyeZ)*(1-Math.exp(-dt*19));
-    const eye=[p[0],p[1],eyeZ+1.61+ (roam.leg?.mode==='ferry'?.018*Math.sin(time*2):0)];
-    const project=vp(eye,yaw,tilt,w/h);
-    gl.uniformMatrix4fv(uVP,false,project);gl.uniform3fv(uEye,eye);gl.uniform1f(uTime,time);
+    const camera=shot?.camera;
+    const eye=camera?[camera.pose[0],camera.pose[1],camera.pose[2]+camera.eyeHeight]:
+      [p[0],p[1],eyeZ+1.61+(roam.leg?.mode==='ferry'?.018*Math.sin(time*2):0)];
+    const project=vp(eye,camera?.yaw??yaw,camera?.tilt??tilt,w/h);
+    gl.uniformMatrix4fv(uVP,false,project);gl.uniform3fv(uEye,eye);gl.uniform1f(uTime,time);gl.uniform1f(uNight,night);
     const planes=clipPlanes(project);
     for(const m of draw)if(visible(m.bounds,planes))drawMesh(m);
-    if(ferry){
-      const [x,y,z]=ferry.pose,cs=Math.cos(ferry.yaw),sn=Math.sin(ferry.yaw);
-      const T=[cs,sn,0,0,-sn,cs,0,0,0,0,1,0,x,y,z,1],b=[];
-      for(let i=0;i<4;i++)for(let j=0;j<4;j++)b.push(project[j]*T[4*i]+project[j+4]*T[4*i+1]+project[j+8]*T[4*i+2]+project[j+12]*T[4*i+3]);
-      gl.uniformMatrix4fv(uVP,false,b);drawMesh(deck);
+    function drawProp(prop,{pose:[x,y,z],yaw}){
+      const cs=Math.cos(yaw),sn=Math.sin(yaw);
+      const transform=[cs,sn,0,0,-sn,cs,0,0,0,0,1,0,x,y,z,1],combined=[];
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++)combined.push(project[j]*transform[4*i]+project[j+4]*transform[4*i+1]+project[j+8]*transform[4*i+2]+project[j+12]*transform[4*i+3]);
+      gl.uniformMatrix4fv(uVP,false,combined);drawMesh(prop);
     }
+    if(ferry)drawProp(deck,ferry);
+    if(shot)drawProp(witness,{pose:shot.actor,yaw:shot.yaw});
   };
 }
 export function mapView(el,map) {

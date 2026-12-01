@@ -3,6 +3,7 @@ const elm=(id)=>document.getElementById(id);
 const data=JSON.parse(elm('route-data').textContent);
 const index=JSON.parse(elm('mesh-index').textContent);
 const roam=new Roam(data);
+const story=new GroveStory(data);
 const feet=new FootField(JSON.parse(elm('foot-data').textContent));
 const stops=Object.keys(data.places).filter(id=>data.routes.some(e=>e.kind==='walk'&&(e.a===id||e.b===id)))
   .map(id=>[id,roam.positionAtNode(id)]);
@@ -41,7 +42,7 @@ function saveWalk(){
   try{
     window.localStorage.setItem(SAVE_KEY,JSON.stringify({
       manual,pose:manual?walkPose:roam.pose,node:manual?near:roam.node,
-      heading,look,tilt,ferryDock:roam.ferryDock,visited:[...roam.visited],
+      heading,look,tilt,story:story.checkpoint,ferryDock:roam.ferryDock,visited:[...roam.visited],
     }));
   }catch{} // Offline file storage can be disabled by the browser.
 }
@@ -60,6 +61,7 @@ function resumeWalk(){
     if(['dock','landing'].includes(save.ferryDock))roam.ferryDock=save.ferryDock;
     if(Array.isArray(save.visited))roam.visited=new Set(save.visited.filter(id=>Object.hasOwn(data.places,id)));
     ({heading,look,tilt}=save);
+    story.restore(save.story);
   }catch{}
 }
 function toggleCamera(){
@@ -67,6 +69,10 @@ function toggleCamera(){
   elm('camera').setAttribute('aria-pressed',String(filming));
   document.body.classList.toggle('filming',filming);
   clearMotion();
+}
+function action(){
+  if(viewMode==='3D'&&story.interact(near,walkPose,heading+look)){saveWalk();sync(true);return;}
+  ferry();
 }
 function lbl(id){return data.places[id]?.label||id;}
 function button(text,fn,primary=false){
@@ -117,10 +123,13 @@ function leaveWalk(){
   transfer={id:near,from:[...walkPose],to:roam.positionAtNode(near),clock:0,board:false};
   clearMotion();sync(true);
 }
+let lastStoryAction=null,lastStoryStage=null;
 function sync(force=false){
   near=manual&&!roam.leg?currentStop(walkPose):null;
-  if(force||lastNear!==near||lastManual!==manual||lastNode!==roam.node||lastLeg!==roam.leg||lastSpeed!==fast||lastPaused!==paused){
+  const storyAction=viewMode==='3D'&&manual&&!roam.leg&&!transfer?story.action(near,walkPose,heading+look):null;
+  if(force||lastStoryAction!==storyAction||lastStoryStage!==story.stage||lastNear!==near||lastManual!==manual||lastNode!==roam.node||lastLeg!==roam.leg||lastSpeed!==fast||lastPaused!==paused){
     lastNear=near;lastManual=manual;
+    lastStoryAction=storyAction;lastStoryStage=story.stage;
     lastNode=roam.node;lastLeg=roam.leg;lastSpeed=fast;lastPaused=paused;
     menu.replaceChildren();
     if(!manual||roam.leg||transfer){
@@ -141,7 +150,8 @@ function sync(force=false){
       button(fast?'Scouting pace':'Walking pace',()=>{fast=!fast;sync(true);});
     }else if(manual){
       if(!transfer&&['dock','landing'].includes(near))button('Board ferry',ferry,true);
-      if(!transfer&&near)button('Guided route',leaveWalk);
+      if(storyAction)button(storyAction,action,true);
+      if(!transfer&&near&&(viewMode!=='3D'||['idle','complete'].includes(story.stage)))button('Guided route',leaveWalk);
     }else{
       button('Walk yourself',enterWalk);
       if(roam.node==='dock'||roam.node==='landing')button('Board ferry',ferry,true);
@@ -165,9 +175,9 @@ function sync(force=false){
     status.textContent=(paused?'Paused · ':'')+lbl(g.to)+' · '+pct+'%';
   }else if(manual){
     locationLabel.textContent=near?lbl(near):'Exploring Kesarganj';
-    status.textContent=transfer?(transfer.board?'Boarding…':'Joining the guided route…'):
+    status.textContent=(viewMode==='3D'&&story.hint())||(transfer?(transfer.board?'Boarding…':'Joining the guided route…'):
       ['dock','landing'].includes(near)?'The river crossing is by ferry.':
-      near?'Follow the streets at your own pace.':'Find a landmark or follow the road to the ferry.';
+      near?'Follow the streets at your own pace.':'Find a landmark or follow the road to the ferry.');
   }else{
     locationLabel.textContent=lbl(roam.node);
     status.textContent=notice||(roam.node==='dock'?'Temple access is by boat.':roam.node==='landing'?'East bank. The stone path goes up to the temple.':
@@ -182,11 +192,11 @@ function bindLook(){
 }
 bindLook();
 function walkFrame(dt,k){
-  if(!manual||transfer||roam.leg)return;
+  if(!manual||transfer||roam.leg||story.stage==='ending')return;
   const a=Number(k.has('KeyW'))-Number(k.has('KeyS')), b=Number(k.has('KeyD'))-Number(k.has('KeyA'));
   if(!a&&!b)return;
   const ang=viewMode==='3D'?heading+look:Math.PI/2;
-  const speed=2.30*dt/Math.hypot(a,b);
+  const speed=(story.stage==='escape'?3.35:2.30)*dt/Math.hypot(a,b);
   walkPose=feet.move(walkPose,speed*(Math.cos(ang)*a+Math.sin(ang)*b),
                         speed*(Math.sin(ang)*a-Math.cos(ang)*b));
   const id=currentStop(walkPose);if(id)roam.visited.add(id);
@@ -194,7 +204,7 @@ function walkFrame(dt,k){
 document.addEventListener('keydown',e=>{
   if(e.code==='KeyC'&&!e.repeat&&document.body){toggleCamera();return;}
   if(manual&&!roam.leg&&keys.includes(e.code)){e.preventDefault();held.add(e.code);return;}
-  if(manual&&e.code==='KeyE'){ferry();return;}
+  if(manual&&e.code==='KeyE'&&!e.repeat){action();return;}
   if(e.target instanceof HTMLSelectElement||e.target instanceof HTMLButtonElement)return;
   if(e.code==='Space'&&roam.leg){e.preventDefault();paused=!paused;sync(true);}
   if(e.code==='KeyE')ferry();
@@ -228,12 +238,21 @@ function loop(now){
     walkFrame(dt,new Set([...held,...pointerHeld.values()]));
   }
   if(roam.leg)heading+=angle(heading,roam.yaw)*Math.min(1,dt*7);
+  const previousStage=story.stage;
+  story.update(dt,manual&&!roam.leg?walkPose:null);
+  if(story.stage!==previousStage){clearMotion();saveWalk();}
+  const glitch=elm('phone-glitch');
+  if(glitch){
+    glitch.hidden=story.stage!=='ending';
+    glitch.className=story.clock>=5.75?'signal-lost':'';
+    document.body.classList.toggle('phone-shot',story.stage==='ending');
+  }
   const showCompass=manual&&!roam.leg&&viewMode==='3D';
   compass.hidden=!showCompass;
   if(showCompass&&Math.floor(now/100)!==compassTick){
     compassTick=Math.floor(now/100);paintCompass(walkPose,heading+look);
   }
-  draw(manual&&!roam.leg?{pose:walkPose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000,roam.ferryPose());
+  draw(manual&&!roam.leg?{pose:walkPose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000,roam.ferryPose(),story.shot(),story.night);
   sync();
   if(now-lastSave>=1000){saveWalk();lastSave=now;}
   requestAnimationFrame(loop);
@@ -244,4 +263,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWalk();
 resumeWalk();
 sync(true);requestAnimationFrame(loop);
 // Read-only state for acceptance tests: no controls or hidden navigation shortcuts.
-Object.defineProperty(window,'kesarganjStatus',{value:()=>({viewMode,node:manual&&!roam.leg?near:roam.node,mode:roam.leg?.mode??null,visited:[...roam.visited],manual,near,pose:[...(manual&&!roam.leg?walkPose:roam.pose)]})});
+Object.defineProperty(window,'kesarganjStatus',{value:()=>({viewMode,node:manual&&!roam.leg?near:roam.node,mode:roam.leg?.mode??null,visited:[...roam.visited],manual,near,story:story.stage,yaw:heading+look,pose:[...(manual&&!roam.leg?walkPose:roam.pose)]})});

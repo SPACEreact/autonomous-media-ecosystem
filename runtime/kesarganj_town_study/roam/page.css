@@ -25,3 +25,11 @@ option{color:var(--ivory)}
 .filming header,.filming footer,.filming #compass{visibility:hidden}
 .filming #camera{top:max(12px,env(safe-area-inset-top));opacity:0}
 .filming #camera:hover,.filming #camera:focus-visible{opacity:1}
+.phone-shot header,.phone-shot footer,.phone-shot #compass,.phone-shot #camera{visibility:hidden}
+#phone-glitch{position:fixed;inset:0;z-index:4;pointer-events:none}
+#phone-glitch.signal-lost{background:#101816;animation:signal-cut .25s steps(3,end) forwards}
+@keyframes signal-cut {
+  0% {background:linear-gradient(178deg,transparent 15%,#688c714d 16%,#101816 55%,transparent 57%)}
+  100% {background:#080c0b}
+}
+@media(prefers-reduced-motion:reduce){#phone-glitch.signal-lost{animation:none}}
