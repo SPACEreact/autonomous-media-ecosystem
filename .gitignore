@@ -8,7 +8,6 @@ venv/
 
 # Node dependencies & sandbox builds
 node_modules/
-runtime/kesarganj3d/typegpu_lab/dist/
 
 # Secrets & Environment
 .env

@@ -1,4 +1,0 @@
-{"neck": 0.165, "shoulder": 0.195, "elbow": 0.39, "hand": 0.575, "hem": 0.45, "hip": 0.47, "knee": 0.76,
- "arm_l": 0.195, "arm_r": 0.81, "leg_split": 0.50, "height_m": 1.76,
- "face": {"brow_y": 0.0648, "eye_y": 0.0762, "eye_x": [0.429, 0.564], "mouth_y": 0.110, "mouth_x": 0.498, "mouth_w": 3,
-          "eye": [26, 16, 14], "brow": [36, 24, 20], "lip": [96, 50, 42]}}

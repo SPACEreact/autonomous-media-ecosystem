@@ -124,3 +124,17 @@ node runtime/pixel_motion/studio/test.cjs
 
 See the [renderer recipe](runtime/pixel_motion/studio/README.md)
 and [credited visual reference](knowledge/visual_references/README.md).
+
+## Kesarganj Playable Town (Blender + Three.js Monsoon Watercolor)
+
+Canonical cast GLBs live in `assets/cast3d/` and the streamlined town pipeline lives in `runtime/kesarganj_town_study/`:
+
+```powershell
+# Verify layout & cast GLBs
+python runtime/kesarganj_town_study/verify.py assets/cast3d
+
+# Build all 6 Blender stages, pack Three.js Monsoon Watercolor build, run all 6 Node tests, and generate gzip Pages bundle
+python runtime/kesarganj_town_study/roam/build.py --out out/playable-town --pages-dir out/gh-pages-dist
+```
+
+For cloud GPU Cycles OptiX renders and remote QA, open `runtime/kesarganj_town_study/roam/kesarganj_colab_gpu.ipynb` on Google Colab (L4/A100).

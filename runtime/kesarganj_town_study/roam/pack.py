@@ -11,8 +11,8 @@ args=parser.parse_args()
 if args.three and not args.generated_materials:
     parser.error('--three requires --generated-materials')
 b,out=args.build,args.output
-route=json.loads((b/'route.json').read_text());mesh=json.loads((b/'mesh.json').read_text())
-walk=json.loads((b/'walk.json').read_text())
+route=json.loads((b/'route.json').read_text(encoding='utf-8'));mesh=json.loads((b/'mesh.json').read_text(encoding='utf-8'))
+walk=json.loads((b/'walk.json').read_text(encoding='utf-8'))
 if args.generated_materials:
     if not (mesh.get('look') or {}).get('verge_occlusion'):
         parser.error('--generated-materials requires a gouache-verge export')
@@ -29,17 +29,17 @@ assert len(blob)==mesh['bytes']
 for o in mesh['objects']:
     assert all(o[k]%4==0 for k in ('p','c','i'))
     assert o['p']+o['vc']*12<=len(blob) and o['c']+o['vc']*4<=len(blob) and o['i']+o['ic']*4<=len(blob)
-code='\n'.join(re.sub(r'^import .*?;\n|^export ', '',(s/f).read_text(),flags=re.M) for f in ('route.mjs','river-pilot.mjs','foot.mjs','grove-story.mjs','wildlife.mjs','view.mjs','app.mjs'))
+code='\n'.join(re.sub(r'^import .*?;\n|^export ', '',(s/f).read_text(encoding='utf-8'),flags=re.M) for f in ('route.mjs','river-pilot.mjs','foot.mjs','grove-story.mjs','wildlife.mjs','view.mjs','app.mjs'))
 if args.three:
     vendor=(s.parents[2]/'loops/production_pipeline/vendor/three.module.min.js').read_bytes()
-    code='import * as THREE from "data:text/javascript;base64,'+base64.b64encode(vendor).decode()+'";\n'+(s/'painted-edges.mjs').read_text()+'\n'+(s/'lane-houses.mjs').read_text()+'\n'+(s/'temple-look.mjs').read_text()+'\n'+(s/'three-view.mjs').read_text()+'\n'+code
+    code='import * as THREE from "data:text/javascript;base64,'+base64.b64encode(vendor).decode()+'";\n'+(s/'painted-edges.mjs').read_text(encoding='utf-8')+'\n'+(s/'lane-houses.mjs').read_text(encoding='utf-8')+'\n'+(s/'temple-look.mjs').read_text(encoding='utf-8')+'\n'+(s/'three-view.mjs').read_text(encoding='utf-8')+'\n'+code
     mesh['renderer']='three'
 assert '</script' not in code.lower()
-css=(s/'page.css').read_text()
+css=(s/'page.css').read_text(encoding='utf-8')
 def payload(id,value):return '<script type="application/json" id="'+id+'">'+json.dumps(value,separators=(',',':')).replace('<','\\u003c')+'</script>'
 html='''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kesarganj — A River Crossing</title><style>'''+css+'''</style></head>
+<title>Kesarganj — A River Crossing</title><link rel="icon" href="data:,"><style>'''+css+'''</style></head>
 <body><canvas id="view" aria-label="Kesarganj town"></canvas>
 <canvas id="compass" width="224" height="160" aria-label="Nearby routes and compass" hidden></canvas>
 <header><div class="kicker">Monsoon Gouache  /  River Crossing</div><h1>Kesarganj</h1><p id="mode">Loading the town…</p></header>
@@ -50,5 +50,5 @@ html='''<!doctype html><html lang="en"><head><meta charset="utf-8">
 html+=payload('route-data',route)+payload('mesh-index',mesh)+payload('foot-data',walk)
 html+='<script type="text/plain" id="mesh-data">'+base64.b64encode(blob).decode()+'</script>'
 html+='<script type="module">'+code+'</script></body></html>'
-out.parent.mkdir(parents=True,exist_ok=True);out.write_text(html)
+out.parent.mkdir(parents=True,exist_ok=True);out.write_text(html,encoding='utf-8')
 print(f'Wrote {out.name}: {out.stat().st_size} bytes, {mesh["triangles"]} triangles, {len(route["routes"])} route edges')

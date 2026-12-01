@@ -140,7 +140,9 @@ graph={'routes':roads,'places':D['places'],'waterline':WATER,'bounds':D['bounds'
        'river':[[y,*river(y)] for y in range(-23,234,2)],'support_probes':probes,'support_fallbacks':0,'targeted_clearance_probes':clearance_probes}
 (out/'route.json').write_text(json.dumps(graph,separators=(',',':'))+'\n')
 walls=['stone','wood','hero bark','shadow','brick','roof','cream','ivory','dark',
-       'indigo','red','ochre','pink','Grounded temple retaining wall','Chamfered temple embankment',rail_wall,
+       'indigo','red','ochre','pink','turquoise','teal','terracotta','vermilion',
+       'moss_roof','slate_roof','terracotta_roof','plaster_peel',
+       'Grounded temple retaining wall','Chamfered temple embankment',rail_wall,
        *[o.name for o in sc.objects if o.name.startswith(('Shrine ','Broken rocks'))]]
 feet=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,switch,'stone','wood',rail,forest])
 walk=bake(roads,road,feet,bvh(walls),bank_distance,river,WATER)
@@ -163,7 +165,9 @@ B=bytearray();objects=[]
 if recipe:
     cast=[o.name for o in sc.objects if o.type=='MESH' and not o.hide_render and (
         o.name.startswith(('leaf','peepal','hero bark','Shrine ')) or
-        o.name in ('wood','stone','roof','brick','cream','ochre','pink','indigo','Grounded temple retaining wall'))]
+        o.name in ('wood','stone','roof','brick','cream','ochre','pink','indigo',
+                   'turquoise','teal','terracotta','vermilion','moss_roof','slate_roof','terracotta_roof',
+                   'Grounded temple retaining wall'))]
     occluders=bvh(cast)
     shadow_rays=[(light+Vector(offset)).normalized() for offset in recipe['shadow_ray_offsets']]
     def shade(p,normal):
@@ -174,7 +178,7 @@ if recipe:
         from turnoff_details import dress
         verge_route=next(r['points'] for r in roads if r['a']=='entry' and r['b']=='rhea')
         pavement=bvh(['road'])
-        dress(sc,terrain,pavement,bvh(['cream','ochre','pink','brick','ivory']),verge_route,recipe['surface_dressing'])
+        dress(sc,terrain,pavement,bvh(['cream','ochre','pink','brick','ivory','turquoise','terracotta','teal','stone']),verge_route,recipe['surface_dressing'])
         # A small world-space occlusion texture resolves shadows between road vertices.
         x0,y0,x1,y1=44.,148.,64.,178.
         cols,rows=128,192
@@ -188,34 +192,51 @@ if recipe:
                 values.append(round(clear*255))
         recipe['verge_occlusion']={'bounds':[x0,y0,x1,y1],'size':[cols,rows],'pixels':base64.b64encode(values).decode()}
     receive={'stone','ground','bank','gravel','road','cream','ochre','pink','brick',
+             'turquoise','teal','terracotta','plaster_peel',
              'hero bark',ramp,aarav,shore,ghat,switch}
 else:
     receive=set()
 if recipe and recipe.get('south_ridges'):
-    # Layered terrain south of the turnoff. These meshes lie beyond the
-    # existing town bounds and do not enter the pedestrian collision bake.
-    for layer,(row,base,peak,pigment) in enumerate([
-        (-38,4,16,(.24,.37,.38)),(-79,10,27,(.29,.41,.49)),(-125,16,45,(.34,.45,.57))
+    # 360-degree layered distant mountain horizon rings outside playable bounds.
+    cx, cy = 72.0, 102.0
+    for layer, (rad, base, peak, pigment) in enumerate([
+        (178.0, 6.0, 20.0, (.26, .43, .46)),
+        (258.0, 12.0, 34.0, (.34, .48, .62)),
+        (348.0, 18.0, 52.0, (.46, .57, .74)),
     ]):
-        mat=bpy.data.materials.new(f'South ridge pigment {layer}')
-        mat.diffuse_color=(*pigment,1)
-        verts=[]
-        for i in range(82):
-            x=-240+i*8
-            y=row+6*math.sin(i*.29+layer)
-            crest=base+peak*(.63+.20*math.sin(i*.22+layer*1.47)+.10*math.sin(i*.51)+.06*math.sin(i*1.38))
-            verts.extend(((x,y-19,-8),(x,y,crest),(x,y+19,-8)))
-        faces=[(i+j,i+j+3,i+j+4,i+j+1) for i in range(0,len(verts)-3,3) for j in (0,1)]
-        mesh=bpy.data.meshes.new(mat.name)
-        mesh.from_pydata(verts,[],faces)
+        mat = bpy.data.materials.new(f'Distant ridge pigment {layer}')
+        mat.diffuse_color = (*pigment, 1)
+        if mat.use_nodes and mat.node_tree:
+            ps = mat.node_tree.nodes.get('Principled BSDF')
+            if ps:
+                ps.inputs['Base Color'].default_value = (*pigment, 1)
+        verts = []
+        segs = 96
+        for i in range(segs):
+            ang = i * math.tau / segs
+            ca, sa = math.cos(ang), math.sin(ang)
+            r = rad + 11.0 * math.sin(ang * 3.0 + layer * 1.1)
+            crest = base + peak * (.58 + .22 * math.sin(ang * 5.0 + layer * 1.47) + .12 * math.sin(ang * 11.0) + .08 * math.sin(ang * 23.0 + layer))
+            verts.extend((
+                (cx + (r - 22.0) * ca, cy + (r - 22.0) * sa, -10.0),
+                (cx + r * ca, cy + r * sa, crest),
+                (cx + (r + 22.0) * ca, cy + (r + 22.0) * sa, -10.0),
+            ))
+        faces = []
+        for i in range(segs):
+            n = (i + 1) % segs
+            a, b = i * 3, n * 3
+            faces.extend(((a, a + 1, b + 1, b), (a + 1, a + 2, b + 2, b + 1)))
+        mesh = bpy.data.meshes.new(mat.name)
+        mesh.from_pydata(verts, [], faces)
         mesh.materials.append(mat)
-        sc.collection.objects.link(bpy.data.objects.new(mat.name,mesh))
+        sc.collection.objects.link(bpy.data.objects.new(mat.name, mesh))
 sun_rgb=recipe.get('sun_rgb',(1.,1.,1.)) if recipe else (1.,1.,1.)
 for o in list(sc.objects):
     if o.type!='MESH' or o.hide_render or not o.visible_camera or o.name in ('rhea_body','Icosphere'):continue
     if any(m and m.use_nodes and any(n.type=='OUTPUT_MATERIAL' and n.inputs['Volume'].is_linked for n in m.node_tree.nodes) for m in o.data.materials):continue
-    # Runtime budget: far canopy geometry only; no decimation of treads, landing, or hero tree.
-    ratio=.26 if o.name in [f'leaf{i}' for i in range(8)] else .54 if o.name=='wood' else 1
+    # Runtime budget: preserve soft rounded canopy silhouettes while staying light.
+    ratio=.38 if o.name in [f'leaf{i}' for i in range(8)] else .62 if o.name=='wood' else 1
     if ratio<1:
         md=o.modifiers.new('Roam distant detail reduction','DECIMATE')
         md.ratio=ratio

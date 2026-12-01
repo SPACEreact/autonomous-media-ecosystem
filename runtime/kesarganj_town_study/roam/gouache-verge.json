@@ -3,9 +3,9 @@
   "status": "candidate",
   "baseline": "Founder-selected Monsoon Gouache A palette",
   "direct_light": [
-    -0.65,
-    0.63,
-    0.42
+    0.44,
+    -0.58,
+    0.68
   ],
   "shadow_ray_offsets": [
     [
@@ -26,9 +26,9 @@
   ],
   "shadow_distance_m": 47,
   "shadow_floor_rgb": [
-    0.52,
-    0.64,
-    0.77
+    0.66,
+    0.76,
+    0.88
   ],
   "fog_start_m": 16,
   "fog_density_per_m": 0.0076,

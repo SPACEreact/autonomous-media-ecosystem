@@ -7,7 +7,7 @@ if [[ $# != 1 ]]; then
 fi
 output=$(realpath -m -- "$1")
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-actor=$(realpath ../../pages/out/world/cast3d/rhea.glb)
+actor=$(realpath ../../assets/cast3d/rhea.glb)
 mkdir -p "$output"
 blender_args=(-t "${BLENDER_THREADS:-8}" --python-exit-code 1)
 blender -b "${blender_args[@]}" --python scene.py -- "$output/stone" --stone-study --no-render --save-blend

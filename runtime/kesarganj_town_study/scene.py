@@ -5,6 +5,7 @@ from mathutils import Vector
 from math import cos,sin,pi,hypot
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from house_plan import HOUSE_PLAN
+from custom_houses import build_house
 from world import D,xy,river,height,bank_distance,points,sample,distance,WATER,stair_nodes
 
 out=Path(sys.argv[sys.argv.index("--")+1]).resolve()
@@ -32,11 +33,17 @@ def mat(name,hexcol,rough=.84,noise=None,emit=0):
     return m
 
 M={}
-for name,col in dict(ground='738747',bank='a48764',gravel='c4a677',road='857b71',stone='a59375',shadow='62605b',wood='674c3b',water='437d77',pond='548275',cream='dbbd91',ivory='decaa8',brick='b9745a',ochre='be945a',pink='b98681',indigo='547174',dark='344441',red='985b46',roof='766251',rust='976346',gold='e3ad67',reed='89975b',grass='64824a').items():
-    M[name]=mat(name,col,.43 if name in ('water','pond') else .88,3.1 if name in ('ground','bank','gravel','water','stone') else None)
-for i,col in enumerate(('465b3a','53663c','627648','72824b','7b8851','506650','57765c','445c4d')):
-    M[f'leaf{i}']=mat(f'leaf{i}',col,.93,2.0)
-for i,col in enumerate(('e7c487','dec2d2','b49cce','c2516e','eadaca')):
+for name,col in dict(
+    ground='688e46',bank='a98b63',gravel='cba977',road='9b826d',stone='ac997c',shadow='5c6066',wood='6b4a36',
+    water='398a8b',pond='458a82',cream='e7d4ab',ivory='eadbc0',brick='c27158',ochre='d4a259',pink='cd8c7e',
+    indigo='466a78',dark='26353c',red='a9553d',roof='855843',rust='a86240',gold='eab35e',reed='829d53',grass='5a8540',
+    turquoise='44a8b4',teal='2f7b80',terracotta='d66d52',vermilion='d94a28',
+    moss_roof='7f9b48',slate_roof='4c5e6e',terracotta_roof='c95e36',plaster_peel='cfc0a2'
+).items():
+    M[name]=mat(name,col,.40 if name in ('water','pond') else .88,3.1 if name in ('ground','bank','gravel','water','stone') else None)
+for i,col in enumerate(('3c6838','4d7c3f','639448','7aa84d','89b355','447755','538c67','35634d')):
+    M[f'leaf{i}']=mat(f'leaf{i}',col,.90,2.0)
+for i,col in enumerate(('f2d488','f0c9d8','c4a6dc','d94c6f','f5ead8')):
     M[f'flower{i}']=mat(f'flower{i}',col)
 M['lamp']=mat('warm windows','ffc279',emit=1.6)
 M['foam']=mat('water highlights','9fb5a0',.65)
@@ -74,13 +81,17 @@ def ball(key,p,s,n=7):
     geom(key,vs,[*fs[:2*n],*(f for pair in fs[2*n:] for f in pair)])
 
 def strip(key,pts,width,z_fn):
-    vs=[]
+    vs=[]; stride=4
     for i,(x,y) in enumerate(pts):
         a,b=pts[max(0,i-1)],pts[min(len(pts)-1,i+1)]
         g=hypot(b[0]-a[0],b[1]-a[1])
-        ox,oy=-(b[1]-a[1])/g*width/2,(b[0]-a[0])/g*width/2
-        vs.extend((xx,yy,z_fn(xx,yy)) for xx,yy in ((x+ox,y+oy),(x-ox,y-oy)))
-    geom(key,vs,[(i,i+1,i+3,i+2) for i in range(0,len(vs)-2,2)])
+        ox,oy=-(b[1]-a[1])/g,(b[0]-a[0])/g
+        hw=width*.5
+        # Gentle 4-vertex cross-section: full flat walkable width [-hw,+hw] + 5 cm tapered outer shoulder
+        for f,dz in ((1.28,-.05),(1.0,0.0),(-1.0,0.0),(-1.28,-.05)):
+            xx,yy=x+ox*f*hw,y+oy*f*hw
+            vs.append((xx,yy,z_fn(xx,yy)+dz))
+    geom(key,vs,[(i+j,i+j+1,i+j+stride+1,i+j+stride) for i in range(0,len(vs)-stride,stride) for j in range(stride-1)])
 
 def pond_level(p):
     # Shallow basins below the surrounding terrain; separate from river navigation.
@@ -158,34 +169,21 @@ for xx in range(37,57,4):
     for yy in (y+1,y+5):rod('wood',(xx,yy,z),(xx,yy,z+3.62),.15,.12)
 
 blocks=[]
-def house(x,y,w,d,f,angle,body,face=-1,base=None):
+def house(x,y,w,d,f,angle,body,face=-1,profile='gable',base=None):
     z=height(x,y) if base is None else base
     blocks.append((x,y,w*.73+d*.21))
     def offset(u,v,h):
         return (x+u*cos(angle)-v*sin(angle),y+u*sin(angle)+v*cos(angle),z+h)
-    h=2.65*f
-    box('stone',offset(0,0,.03),(w+.32,d+.32,.58),angle)
-    box(body,offset(0,0,h/2),(w,d,h+.18),angle)
-    box('red' if body!='brick' else 'roof',offset(0,0,h+.09),(w+.55,d+.55,.25),angle)
-    for j in range(f):
-        for u in (-w*.29,w*.26):
-            box('wood',offset(u,face*(d/2+.04),1.64+2.65*j),(.82,.12,1.13),angle)
-            box('dark',offset(u,face*(d/2+.109),1.66+2.65*j),(.51,.045,.82),angle)
-            box('stone',offset(u,face*(d/2+.20),1.08+2.65*j),(.88,.4,.11),angle)
-        if j:
-            box('stone',offset(0,0,2.65*j),(w+.17,d+.18,.14),angle)
-    box('indigo',offset(.05,face*(d/2+.069),.92),(.86,.15,1.82),angle)
-    if f>1 and rng.random()<.68:
-        box('roof',offset(w*.23,d*.16,h+.63),(w*.33,d*.36,1.03),angle)
+    build_house(geom,box,rod,x,y,w,d,f,angle,body,face,profile,z,rng)
     return offset
 
 # Named points are street-side anchors, not house centres: keep doors and gullies open.
-for *row, _profile in HOUSE_PLAN:
-    off=house(*row)
-    if row[0]==79:
-        box('stone',off(0,-3.22,2.68),(4.7,1.8,.22),row[5])
-        box('wood',off(0,-4.03,3.18),(4.7,.11,.13),row[5])
-        for u in (-2.1,-1.05,0,1.05,2.1):box('wood',off(u,-4,2.97),(.08,.08,.51),row[5])
+for x,y,w,d,f,angle,body,face,profile in HOUSE_PLAN:
+    off=house(x,y,w,d,f,angle,body,face,profile)
+    if x==79:
+        box('stone',off(0,-3.22,2.68),(4.7,1.8,.22),angle)
+        box('wood',off(0,-4.03,3.18),(4.7,.11,.13),angle)
+        for u in (-2.1,-1.05,0,1.05,2.1):box('wood',off(u,-4,2.97),(.08,.08,.51),angle)
 x,y=xy('tea');z=height(x,y);y-=1.35
 box('wood',(x,y,z+.59),(3.45,1.55,1.13),.14)
 box('cream',(x,y,z+2.25),(4.25,2.75,.14),.14)
@@ -251,30 +249,37 @@ box('stone',(x,y-3.38,z+4.25),(5.96,2.35,.32))
 
 # Plant in clusters around ponds, ledges and gaps in the built fabric.
 def tree(x,y,h,kind):
-    z=elev(x,y); phase=rng.uniform(0,2*pi); r=h*.086; lean=h*rng.uniform(.05,.15)
-    bend=(x+cos(phase)*lean,y+sin(phase)*lean,z+h*.49)
-    top=(x+cos(phase)*lean*.71,y+sin(phase)*lean*.71,z+h*.86)
-    rod('wood',(x,y,z-.20),bend,r,r*.58)
-    rod('wood',bend,top,r*.60,r*.20)
-    for i in range(3 if h<7 else 5):
-        an=phase+i*2.39
-        dist=h*rng.uniform(.14,.29)
-        tip=(top[0]+cos(an)*dist,top[1]+sin(an)*dist,z+h*rng.uniform(.66,.94))
-        rod('wood',(bend[0],bend[1],bend[2]+i*h*.045),tip,r*.39,r*.045,5)
-        for j in range(2):
-            sx=h*rng.uniform(.125,.23)
-            ball(f'leaf{(kind+j+i%2)%8}',(tip[0]+rng.uniform(-.66,.66),tip[1]+rng.uniform(-.66,.66),tip[2]+j*h*.10),(sx,sx*rng.uniform(.8,1.2),sx*.68))
-    if h>10:
+    z=elev(x,y); phase=rng.uniform(0,2*pi); r=h*.092; lean=h*rng.uniform(.04,.12)
+    bend=(x+cos(phase)*lean,y+sin(phase)*lean,z+h*.52)
+    top=(x+cos(phase)*lean*.71,y+sin(phase)*lean*.71,z+h*.84)
+    rod('wood',(x,y,z-.24),bend,r,r*.58,8)
+    rod('wood',bend,top,r*.60,r*.22,7)
+    branches = 4 if h<7 else 6
+    for i in range(branches):
+        an=phase+i*(2*pi/branches)+rng.uniform(-.22,.22)
+        dist=h*rng.uniform(.15,.29)
+        tip=(top[0]+cos(an)*dist,top[1]+sin(an)*dist,z+h*rng.uniform(.68,.95))
+        rod('wood',(bend[0],bend[1],bend[2]+h*.05+i*h*.03),tip,r*.39,r*.05,6)
+        for j in range(3):
+            sx=h*rng.uniform(.14,.26)
+            cx=tip[0]+rng.uniform(-.78,.78); cy=tip[1]+rng.uniform(-.78,.78); cz=tip[2]+(j-0.5)*h*.09
+            ball(f'leaf{(kind+j+i%2)%8}',(cx,cy,cz),(sx*1.08,sx*rng.uniform(.86,1.18),sx*.74),9)
+    # Lush crown cap puff for soft watercolor silhouette
+    cap=h*rng.uniform(.18,.26)
+    ball(f'leaf{kind%8}',(top[0],top[1],top[2]+h*.10),(cap*1.2,cap*1.1,cap*.72),10)
+    if h>9.5:
         for i in range(4):
             an=phase+i*pi/2
-            xx,yy=x+cos(an)*r*3.4,y+sin(an)*r*3.4
-            rod('wood',(x,y,z+r),(xx,yy,elev(xx,yy)+.04),r*.30,r*.036,5)
+            xx,yy=x+cos(an)*r*1.85,y+sin(an)*r*1.85
+            rod('wood',(x,y,z+r*.42),(xx,yy,elev(xx,yy)-.06),r*.45,r*.14,5)
 
+east_trail=[(116,66),(117.5,68),(120,72),(122,74),(125,75),(128,77),(131,79),(134,80),(137,83),(141,87),(144.8,91),(147,97),(148.7,102),(150,106),(151,109)]
 def clear(x,y,r):
     if bank_distance(x,y)<r*.55+1.8:return False
     if any(abs(y-D[key])<8 for key in ('highway_y','riverside_rail_y')):return False
     if any(hypot((x-a)/(u+r),(y-b)/(v+r))<1 for a,b,u,v in D['ponds']):return False
     if any(hypot(x-a,y-b)<rr+r for a,b,rr in blocks):return False
+    if any(distance((x,y),a,b)<1.4+r for a,b in zip(east_trail,east_trail[1:])):return False
     return not any(distance((x,y),a,b)<w/2+r for pp,w in paths for a,b in zip(pp,pp[1:]))
 
 for i in range(1820):
@@ -284,7 +289,7 @@ for i in range(1820):
     if town and rng.random()<.85:continue
     if river_margin and rng.random()<.48:continue
     if clear(x,y,1.85):tree(x,y,rng.uniform(5,13.8) if not town else rng.uniform(4.5,8),rng.choice((0,2,4,5,6,7)))
-for x,y,h in [(35.5,130,9),(37,120,6.7),(48,138,7.8),(58,62,7.9),(54,58,9.8),(113,74,9.7),(120,61,8.8),(43,148,6),(54,146,7.2),(48,112,7.6),(23,92,12)]:
+for x,y,h in [(35.5,130,9),(37,120,6.7),(48,138,7.8),(58,62,7.9),(54,58,9.8),(113,74,9.7),(120,61,8.8),(43,148,6),(54,146,7.2),(48,112,7.6),(23,92,12),(62.5,173.5,11.2),(60.5,150,10.2),(40.5,162,11.8)]:
     if clear(x,y,1.20):tree(x,y,h,5)
 # Low ground plants, grouped rather than evenly distributed; no giant mesh per flower.
 for cx,cy,spread in [(36,125,3),(42,134,2.5),(44,121,3),(45,143,2.5),(62,101,2.2),(62,66,3),(72,61,3),(22,96,5),(124,72,3),(52,71,5),(152,106,5)]:
@@ -298,8 +303,8 @@ for cx,cy,spread in [(36,125,3),(42,134,2.5),(44,121,3),(45,143,2.5),(62,101,2.2
             ball(f'flower{rng.choice((0,1,1,2,2,3,4))}',(x+.04,y-.04,z+k*.8),(k*.23,k*.19,k*.10),5)
 
 # Dense foreground is intentionally confined to the left edge in the ghat scout.
-tree(69.4,61.65,8.1,7)
-rod('wood',(69.4,61.65,elev(69.4,61.65)+2.7),(71.8,62.85,5.46),.27,.059,8)
+tree(70.6,62.8,8.1,7)
+rod('wood',(70.6,62.8,elev(70.6,62.8)+2.7),(72.6,63.6,5.46),.27,.059,8)
 for i in range(14):
     x=69.6+rng.random()*5.0;y=62.1+rng.random()*3.6
     ball(f'leaf{rng.choice((0,2,7))}',(x,y,4.90+rng.random()*1.29),(.52+rng.random()*.64,.54+rng.random()*.53,.38),9)

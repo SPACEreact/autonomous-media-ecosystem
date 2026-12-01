@@ -25,11 +25,11 @@ function painterMist(parent,color,opacity,sheets){
       }
       void main(){
         vec2 edge=(sheet-.5)*2.;
-        float feather=1.-smoothstep(.15,1.,dot(edge,edge));
-        vec2 q=site.xy*vec2(.30,.71)+vec2(time*.038,site.z*.31);
-        float drift=wash(q)*.75+wash(q*2.14)*.25;
-        float fade=smoothstep(1.4,6.,distance(cameraPosition,site));
-        gl_FragColor=vec4(color,feather*fade*smoothstep(.24,.87,drift)*opacity*light);
+        float feather=pow(max(0.,1.-dot(edge,edge)),2.2);
+        vec2 q=site.xy*vec2(.16,.34)+vec2(time*.025,site.z*.18);
+        float drift=wash(q)*.68+wash(q*2.14)*.32;
+        float fade=smoothstep(4.5,14.,distance(cameraPosition,site));
+        gl_FragColor=vec4(color,feather*fade*smoothstep(.32,.86,drift)*opacity*light);
         #include <colorspace_fragment>
       }
     `
@@ -57,9 +57,9 @@ function dressTemple(scene,world,ground){
   const rng=(()=>{let value=283;return ()=>((value=Math.imul(1664525,value)+1013904223>>>0)/4294967296);})();
   const stone=new THREE.MeshStandardMaterial({color:0x746c68,roughness:.94});
   const brass=new THREE.MeshStandardMaterial({color:0xb88944,roughness:.55,metalness:.37});
-  const clothMat=new THREE.MeshStandardMaterial({color:0xf6a54c,emissive:0xb94812,emissiveIntensity:.11,roughness:.94,side:THREE.DoubleSide});
+  const clothMat=new THREE.MeshStandardMaterial({color:0xff9a2e,emissive:0xe65c12,emissiveIntensity:.34,roughness:.85,side:THREE.DoubleSide});
   const timber=new THREE.MeshStandardMaterial({color:0x523a2b,roughness:.94});
-  const marigold=new THREE.MeshStandardMaterial({roughness:.93});
+  const marigold=new THREE.MeshStandardMaterial({emissive:0xd95808,emissiveIntensity:.18,roughness:.86});
   const cordMat=new THREE.LineBasicMaterial({color:0x735b40});
   const unity=new THREE.Vector3(0,1,0);
   const down=new THREE.Vector3(0,0,-1);
@@ -86,7 +86,7 @@ function dressTemple(scene,world,ground){
   }
 
   const ribbons=[];
-  const banner=new THREE.MeshStandardMaterial({color:0xe58332,emissive:0xad4619,emissiveIntensity:.12,roughness:.97,side:THREE.DoubleSide});
+  const banner=new THREE.MeshStandardMaterial({color:0xff8924,emissive:0xdc4f10,emissiveIntensity:.36,roughness:.88,side:THREE.DoubleSide});
   function pennant(origin,yaw,length,drop,material=clothMat){
     const positions=new Float32Array(9*3*3), faces=[];
     for(let i=0;i<8;i++)for(let j=0;j<2;j++){
@@ -208,9 +208,9 @@ function dressTemple(scene,world,ground){
     pennant([x,y,10.85+1.17*scale],.68,.57,.23);
   }
 
-  const riverMist=painterMist(group,0xd0dff1,.34,[    [109,66,.65,27,9,.29],[111,64.8,1.06,24,8,-.23],
-    [115,68,1.55,18,7,.35],[119,73,2.65,19,7,-.43],
-    [127,75,4.5,18,8,.28],[119,67,3.25,13,6,.28,.28],[123,70,5.1,13,5,-.17,.32]
+  const riverMist=painterMist(group,0xd8e6f6,.14,[
+    [110,66,.95,30,12,.29],[114,66,1.8,26,11,-.23],
+    [122,72,3.4,24,10,.35],[128,75,5.2,22,10,.28]
   ]);
 
   return (time,night)=>{

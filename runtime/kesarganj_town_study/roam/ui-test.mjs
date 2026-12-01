@@ -32,8 +32,10 @@ for(const x of ['route-data','mesh-index','mesh-data','foot-data']){
 }
 const sandbox={document:doc,location:{hash:''},window:{localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:(k)=>storage.get(k)}},performance:{now:()=>msec},innerWidth:390,innerHeight:844,
  requestAnimationFrame:(n)=>cb=n,HTMLSelectElement,HTMLButtonElement,Math,atob,Uint8Array,Float32Array,Uint32Array};
-const src=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
-assert(src);vm.runInNewContext(src,{...sandbox});
+const rawSrc=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+assert(rawSrc);
+const src=rawSrc.replace(/^import\s+\*\s+as\s+THREE\s+from\s+"data:[^"]+";\n?/,'');
+vm.runInNewContext(src,{...sandbox});
 assert.match(elements.mode.textContent,/Map fallback/);
 const status=()=>sandbox.window.kesarganjStatus();
 const hit=(label)=>{const b=elements.menu.children.find(x=>x.textContent===label);assert(b,label);b.events.click();};
