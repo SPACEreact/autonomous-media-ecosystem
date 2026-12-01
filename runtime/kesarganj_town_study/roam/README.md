@@ -73,3 +73,8 @@ appears when it is within range and in the frame. Run back along the trail after
 it turns. The phone drops, its camera holds on the approaching Witness, then
 the feed cuts and control returns to the player. Completion survives reload.
 Use E or the on-screen interaction buttons. The story requires WebGL2.
+
+Choose **Steer the ferry** at either dock to explore the river between the two
+bridges. W and S row forward and reverse, A and D steer. The touch pad provides
+the same controls. **Dock and step ashore** appears when a jetty is within reach.
+Use **Board ferry** for the regular straight-through service.

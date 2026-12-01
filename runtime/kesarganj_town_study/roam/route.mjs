@@ -1,5 +1,5 @@
-const BERTH_INSET=1.72;
-function pathSample(points,arc,distance){
+export const BERTH_INSET=1.72;
+export function pathSample(points,arc,distance){
   let i=1;
   while(i<arc.length-1&&arc[i]<distance)i++;
   const a=points[i-1],b=points[i];

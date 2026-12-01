@@ -10,7 +10,7 @@ assert len(blob)==mesh['bytes']
 for o in mesh['objects']:
     assert all(o[k]%4==0 for k in ('p','c','i'))
     assert o['p']+o['vc']*12<=len(blob) and o['c']+o['vc']*4<=len(blob) and o['i']+o['ic']*4<=len(blob)
-code='\n'.join(re.sub(r'^export ', '',(s/f).read_text(),flags=re.M) for f in ('route.mjs','foot.mjs','grove-story.mjs','view.mjs','app.mjs'))
+code='\n'.join(re.sub(r'^import .*?;\n|^export ', '',(s/f).read_text(),flags=re.M) for f in ('route.mjs','river-pilot.mjs','foot.mjs','grove-story.mjs','view.mjs','app.mjs'))
 assert '</script' not in code.lower()
 css=(s/'page.css').read_text()
 def payload(id,value):return '<script type="application/json" id="'+id+'">'+json.dumps(value,separators=(',',':')).replace('<','\\u003c')+'</script>'

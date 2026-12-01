@@ -59,3 +59,7 @@ route uses measured terrain supports and stays on the temple bank. Acceptance
 checked 22 walking destinations, 23 route edges, 39,517 connected west-bank
 cells, and 2,464 east-bank cells. A fresh visit starts in free walking, with
 the guided route available at landmarks.
+
+The boat can now be piloted between the river bridges. The steering test drove
+both directions, docked at both jetties and pushed against the channel boundary.
+The regular ferry service retains its out-and-back test.

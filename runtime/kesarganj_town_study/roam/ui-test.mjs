@@ -81,3 +81,12 @@ assert.equal(status().manual,true);
 assert.deepEqual([...status().pose],[...landed.pose]);
 hit('Board ferry');until('dock');
 console.log('Camera mode toggled and a far-bank checkpoint survived reload and returned by ferry.');
+hit('Steer the ferry');
+for(let i=0;i<34;i++){msec+=70;cb(msec);}
+assert.equal(status().mode,'pilot');
+const pilotStart=status().pose;
+push('KeyW',8);
+assert(Math.hypot(status().pose[0]-pilotStart[0],status().pose[1]-pilotStart[1])>.05);
+hit('Dock and step ashore');until('dock');
+assert.equal(status().manual,true);
+console.log('Manual ferry controls advanced the boat and docked it back on land.');

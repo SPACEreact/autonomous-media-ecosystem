@@ -4,6 +4,7 @@ const data=JSON.parse(elm('route-data').textContent);
 const index=JSON.parse(elm('mesh-index').textContent);
 const roam=new Roam(data);
 const story=new GroveStory(data);
+const pilot=new RiverPilot(data,roam);
 const feet=new FootField(JSON.parse(elm('foot-data').textContent));
 const stops=Object.keys(data.places).filter(id=>data.routes.some(e=>e.kind==='walk'&&(e.a===id||e.b===id)))
   .map(id=>[id,roam.positionAtNode(id)]);
@@ -43,7 +44,7 @@ let compassTick=-1, filming=false;
 let paused=false,fast=false,notice='',lastNode=null,lastLeg=null,lastSpeed=false,lastPaused=false;
 const SAVE_KEY='kesarganj-roam-v1';
 function saveWalk(){
-  if(roam.leg||transfer)return; // During a crossing, keep the last safe dock.
+  if(roam.leg||transfer||pilot.state)return; // During a crossing, keep the last safe dock.
   try{
     window.localStorage.setItem(SAVE_KEY,JSON.stringify({
       manual,pose:manual?walkPose:roam.pose,node:manual?near:roam.node,
@@ -79,6 +80,7 @@ function toggleCamera(){
   clearMotion();
 }
 function action(){
+  if(pilot.state){if(pilot.dock()){clearMotion();sync(true);}return;}
   if(viewMode==='3D'&&story.interact(near,walkPose,heading+look)){saveWalk();sync(true);return;}
   ferry();
 }
@@ -92,14 +94,19 @@ function choose(id){
   if(!roam.plan(id)){notice='Reach the opposite bank using the ferry first.';sync(true);return;}
   paused=false;look=0;notice='';sync(true);
 }
-function ferry(){
+function ferry(steer=false){
   if(manual&&!roam.leg){
     if(transfer||!['dock','landing'].includes(near))return;
     saveWalk();
-    transfer={id:near,from:[...walkPose],to:roam.positionAtNode(near),clock:0,board:true};
+    transfer={id:near,from:[...walkPose],to:roam.positionAtNode(near),clock:0,board:true,steer};
     clearMotion();sync(true);return;
   }
-  applyFerry();
+  if(steer)takeHelm();else applyFerry();
+}
+function takeHelm(){
+  saveWalk();
+  if(roam.ferryDock!==roam.node){applyFerry();return;}
+  if(pilot.start(roam.node)){manual=true;look=0;clearMotion();sync(true);}
 }
 function applyFerry(){
   saveWalk();
@@ -131,13 +138,14 @@ function leaveWalk(){
   transfer={id:near,from:[...walkPose],to:roam.positionAtNode(near),clock:0,board:false};
   clearMotion();sync(true);
 }
-let lastStoryAction=null,lastStoryStage=null;
+let lastStoryAction=null,lastStoryStage=null,lastPilot=null,lastBerth=null;
 function sync(force=false){
-  near=manual&&!roam.leg?currentStop(walkPose):null;
+  near=manual&&!roam.leg&&!pilot.state?currentStop(walkPose):null;
+  const berth=pilot.nearby();
   const storyAction=viewMode==='3D'&&manual&&!roam.leg&&!transfer?story.action(near,walkPose,heading+look):null;
-  if(force||lastStoryAction!==storyAction||lastStoryStage!==story.stage||lastNear!==near||lastManual!==manual||lastNode!==roam.node||lastLeg!==roam.leg||lastSpeed!==fast||lastPaused!==paused){
+  if(force||lastPilot!==pilot.state||lastBerth!==berth||lastStoryAction!==storyAction||lastStoryStage!==story.stage||lastNear!==near||lastManual!==manual||lastNode!==roam.node||lastLeg!==roam.leg||lastSpeed!==fast||lastPaused!==paused){
     lastNear=near;lastManual=manual;
-    lastStoryAction=storyAction;lastStoryStage=story.stage;
+    lastStoryAction=storyAction;lastStoryStage=story.stage;lastPilot=pilot.state;lastBerth=berth;
     lastNode=roam.node;lastLeg=roam.leg;lastSpeed=fast;lastPaused=paused;
     menu.replaceChildren();
     if(!manual||roam.leg||transfer){
@@ -152,17 +160,25 @@ function sync(force=false){
         motion.append(b);
       }
     }
-    help.textContent=manual?'Hold the controls or use WASD. Drag to look around.':'Drag to look around · E to board · Space to pause';
-    if(roam.leg){
+    help.textContent=pilot.state?'W or ↑ to row · S or ↓ to reverse · A/D or side buttons to steer':manual?'Hold the controls or use WASD. Drag to look around.':'Drag to look around · E to board · Space to pause';
+    if(pilot.state){
+      if(berth)button('Dock and step ashore',action,true);
+    }else if(roam.leg){
       button(paused?'Resume':roam.leg.mode==='ferry'?'Pause crossing':'Pause walk',()=>{paused=!paused;sync(true);},true);
       button(fast?'Scouting pace':'Walking pace',()=>{fast=!fast;sync(true);});
     }else if(manual){
-      if(!transfer&&['dock','landing'].includes(near))button('Board ferry',ferry,true);
+      if(!transfer&&['dock','landing'].includes(near)){
+        button('Board ferry',()=>ferry(),true);
+        button('Steer the ferry',()=>ferry(true));
+      }
       if(storyAction)button(storyAction,action,true);
       if(!transfer&&near&&(viewMode!=='3D'||['idle','complete'].includes(story.stage)))button('Guided route',leaveWalk);
     }else{
       button('Walk yourself',enterWalk);
-      if(roam.node==='dock'||roam.node==='landing')button('Board ferry',ferry,true);
+      if(roam.node==='dock'||roam.node==='landing'){
+        button('Board ferry',()=>ferry(),true);
+        button('Steer the ferry',()=>ferry(true));
+      }
       if(roam.node!=='dock'&&!eastStops.has(roam.node))button('Walk to the ghat',()=>choose('dock'),true);
       if(roam.node==='landing')button('Climb to the temple',()=>choose('temple'));
       if(eastStops.has(roam.node)&&roam.node!=='landing')button('Back to the landing',()=>choose('landing'),true);
@@ -176,7 +192,10 @@ function sync(force=false){
     }
   }
   const g=roam.leg;
-  if(g){
+  if(pilot.state){
+    locationLabel.textContent=pilot.state==='board'?'Boarding the ferry':pilot.state==='sail'?'On the river':'At the jetty';
+    status.textContent=berth?'Dock here to step ashore.':'Steer between the bridges. Step ashore at either marked jetty.';
+  }else if(g){
     const phase=roam.ferryPhase();
     locationLabel.textContent=phase==='boarding'?'Boarding the ferry':phase==='landing'?'Stepping onto the jetty':phase?'Across the river':'Along the path';
     const pct=Math.floor(g.distance/g.length*100);
@@ -200,7 +219,7 @@ function bindLook(){
 }
 bindLook();
 function walkFrame(dt,k){
-  if(!manual||transfer||roam.leg||story.stage==='ending')return;
+  if(!manual||transfer||roam.leg||pilot.state||story.stage==='ending')return;
   const a=Number(k.has('KeyW'))-Number(k.has('KeyS')), b=Number(k.has('KeyD'))-Number(k.has('KeyA'));
   if(!a&&!b)return;
   const ang=viewMode==='3D'?heading+look:Math.PI/2;
@@ -226,13 +245,23 @@ const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 let time=performance.now(),lastSave=time;
 function loop(now){
   const dt=Math.max(0,Math.min(.07,(now-time)/1000));time=now;
-  if(transfer){
+  if(pilot.state){
+    const k=new Set([...held,...pointerHeld.values()]);
+    const id=pilot.update(dt,Number(k.has('KeyW'))-Number(k.has('KeyS')),
+                             Number(k.has('KeyA'))-Number(k.has('KeyD')));
+    heading+=angle(heading,pilot.boat.yaw)*Math.min(1,dt*7);
+    if(id){
+      roam.node=id;roam.ferryDock=id;roam.pose=roam.positionAtNode(id);
+      roam.visited.add(id);walkPose=feet.near(roam.pose,.85)??[...roam.pose];
+      clearMotion();saveWalk();
+    }
+  }else if(transfer){
     transfer.clock=Math.min(.46,transfer.clock+dt);
     const f=transfer.clock/.46;
     walkPose=transfer.from.map((v,i)=>v+(transfer.to[i]-v)*f);
     if(f>=1){
       const t=transfer;transfer=null;roam.node=t.id;roam.pose=[...t.to];
-      if(t.board)applyFerry();else {manual=false;sync(true);}
+      if(t.board){if(t.steer)takeHelm();else applyFerry();}else {manual=false;sync(true);}
     }
   }else if(roam.leg&&!paused){
     const phase=roam.ferryPhase();
@@ -247,7 +276,7 @@ function loop(now){
   }
   if(roam.leg)heading+=angle(heading,roam.yaw)*Math.min(1,dt*7);
   const previousStage=story.stage;
-  story.update(dt,manual&&!roam.leg?walkPose:null);
+  story.update(dt,manual&&!roam.leg&&!pilot.state?walkPose:null);
   if(story.stage!==previousStage){clearMotion();saveWalk();}
   const glitch=elm('phone-glitch');
   if(glitch){
@@ -258,9 +287,11 @@ function loop(now){
   const showCompass=manual&&!roam.leg&&viewMode==='3D';
   compass.hidden=!showCompass;
   if(showCompass&&Math.floor(now/100)!==compassTick){
-    compassTick=Math.floor(now/100);paintCompass(walkPose,heading+look);
+    compassTick=Math.floor(now/100);paintCompass(pilot.state?pilot.camera:walkPose,heading+look);
   }
-  draw(manual&&!roam.leg?{pose:walkPose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000,roam.ferryPose(),story.shot(),story.night);
+  const pose=pilot.state?pilot.camera:walkPose;
+  draw(manual&&!roam.leg?{pose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000,
+    pilot.state?pilot.boat:roam.ferryPose(),story.shot(),story.night);
   sync();
   if(now-lastSave>=1000){saveWalk();lastSave=now;}
   requestAnimationFrame(loop);
@@ -273,4 +304,4 @@ manual=Boolean(walkPose);
 resumeWalk();
 sync(true);requestAnimationFrame(loop);
 // Read-only state for acceptance tests: no controls or hidden navigation shortcuts.
-Object.defineProperty(window,'kesarganjStatus',{value:()=>({viewMode,node:manual&&!roam.leg?near:roam.node,mode:roam.leg?.mode??null,visited:[...roam.visited],manual,near,story:story.stage,yaw:heading+look,pose:[...(manual&&!roam.leg?walkPose:roam.pose)]})});
+Object.defineProperty(window,'kesarganjStatus',{value:()=>({viewMode,node:manual&&!roam.leg?near:roam.node,mode:pilot.state?'pilot':roam.leg?.mode??null,visited:[...roam.visited],manual,near,story:story.stage,yaw:heading+look,pose:[...(pilot.state?pilot.camera:manual&&!roam.leg?walkPose:roam.pose)]})});
