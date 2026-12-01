@@ -159,7 +159,8 @@ function sync(force=false){
   }
   const g=roam.leg;
   if(g){
-    locationLabel.textContent=(g.mode==='ferry'?'Across the river':'Along the path');
+    const phase=roam.ferryPhase();
+    locationLabel.textContent=phase==='boarding'?'Boarding the ferry':phase==='landing'?'Stepping onto the jetty':phase?'Across the river':'Along the path';
     const pct=Math.floor(g.distance/g.length*100);
     status.textContent=(paused?'Paused · ':'')+lbl(g.to)+' · '+pct+'%';
   }else if(manual){
@@ -216,7 +217,8 @@ function loop(now){
       if(t.board)applyFerry();else {manual=false;sync(true);}
     }
   }else if(roam.leg&&!paused){
-    const speed=fast?(roam.leg.mode==='ferry'?5.0:5.0):(roam.leg.mode==='ferry'?2.65:2.14);
+    const phase=roam.ferryPhase();
+    const speed=phase&&phase!=='sailing'?1.28:fast?5:phase?2.65:2.14;
     roam.update(speed*dt);
     if(!roam.leg){
       if(manual){walkPose=feet.near(roam.pose,.85)??[...roam.pose];clearMotion();sync(true);}
@@ -231,7 +233,7 @@ function loop(now){
   if(showCompass&&Math.floor(now/100)!==compassTick){
     compassTick=Math.floor(now/100);paintCompass(walkPose,heading+look);
   }
-  draw(manual&&!roam.leg?{pose:walkPose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000);
+  draw(manual&&!roam.leg?{pose:walkPose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000,roam.ferryPose());
   sync();
   if(now-lastSave>=1000){saveWalk();lastSave=now;}
   requestAnimationFrame(loop);

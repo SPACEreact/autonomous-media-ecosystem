@@ -124,12 +124,32 @@ export function sceneView(el,index,data) {
     ...mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),m.flag),
     bounds:m.bounds
   }));
-  const deck=mesh(new Float32Array([-1.45,-.40,-.14,1.45,-.40,-.14,1.45,.40,-.14,-1.45,.40,-.14,-1.65,0,-.17,1.66,0,-.17]),
-    new Uint8Array(Array.from({length:6},()=>[91,70,42,255]).flat()),new Uint32Array([0,1,2,0,2,3,0,3,4,1,5,2]));
+  // Five cross-sections form a double-ended, open wooden ferry. End
+  // planks meet the jetty at deck height in either direction.
+  const boatPositions=[],boatColors=[],boatIndices=[];
+  function boatFace(vertices,color){
+    const first=boatPositions.length/3;
+    for(const v of vertices){boatPositions.push(...v);boatColors.push(...color,255);}
+    for(let i=1;i+1<vertices.length;i++)boatIndices.push(first,first+i,first+i+1);
+  }
+  const sections=[[-1.88,.12],[-1.24,.63],[0,.75],[1.24,.63],[1.88,.12]];
+  for(let k=1;k<sections.length;k++){
+    const [x,w]=sections[k-1], [u,v]=sections[k];
+    boatFace([[x,-w,0],[x,w,0],[u,v,0],[u,-v,0]],k%2?[133,101,62]:[120,89,54]);
+    for(const side of [-1,1]){
+      boatFace([[x,side*w,.24],[u,side*v,.24],[u,side*v*.73,-.46],[x,side*w*.73,-.46]],[83,54,36]);
+      boatFace([[x,side*(w-.08),.24],[x,side*w,.24],[u,side*v,.24],[u,side*(v-.08),.24]],[161,117,71]);
+    }
+  }
+  for(const end of [-1,1]){
+    const x=end*1.88;
+    boatFace([[x,-.12,-.46],[x,.12,-.46],[x,.12,0],[x,-.12,0]],[83,54,36]);
+  }
+  const deck=mesh(new Float32Array(boatPositions),new Uint8Array(boatColors),new Uint32Array(boatIndices),4);
   function drawMesh(m){gl.bindVertexArray(m.vao);gl.uniform1i(uSurface,m.flag);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   let eyeZ=null, t0=0;
-  return (roam,yaw,tilt,time)=>{
+  return (roam,yaw,tilt,time,ferry)=>{
     const rs=Math.min(devicePixelRatio||1,1.35,1160/innerWidth);
     const w=Math.max(1,Math.floor(innerWidth*rs)),h=Math.max(1,Math.floor(innerHeight*rs));
     if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
@@ -142,9 +162,9 @@ export function sceneView(el,index,data) {
     gl.uniformMatrix4fv(uVP,false,project);gl.uniform3fv(uEye,eye);gl.uniform1f(uTime,time);
     const planes=clipPlanes(project);
     for(const m of draw)if(visible(m.bounds,planes))drawMesh(m);
-    if(roam.leg?.mode==='ferry'){
-      const cs=Math.cos(roam.yaw),sn=Math.sin(roam.yaw);
-      const T=[cs,sn,0,0,-sn,cs,0,0,0,0,1,0,p[0],p[1],p[2],1],b=[];
+    if(ferry){
+      const [x,y,z]=ferry.pose,cs=Math.cos(ferry.yaw),sn=Math.sin(ferry.yaw);
+      const T=[cs,sn,0,0,-sn,cs,0,0,0,0,1,0,x,y,z,1],b=[];
       for(let i=0;i<4;i++)for(let j=0;j<4;j++)b.push(project[j]*T[4*i]+project[j+4]*T[4*i+1]+project[j+8]*T[4*i+2]+project[j+12]*T[4*i+3]);
       gl.uniformMatrix4fv(uVP,false,b);drawMesh(deck);
     }

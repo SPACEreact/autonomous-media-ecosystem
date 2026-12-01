@@ -59,3 +59,8 @@ For a matched comparison, use the turnoff looking south (yaw −π/2, tilt −0.
 960×540), the 14th ghat-to-dock route sample (yaw 0.24, tilt −0.08, 540×960)
 and the temple landing (yaw 3.68, tilt −0.03, 960×540). Compare at one second,
 with the same time and camera on both builds.
+
+The ferry is visible at either berth and during the crossing. Boarding and
+disembarking use the first and last 1.72 m of the exported route at walking pace.
+The hull stays at the berth during those transitions. The player rides in
+first person. NPC boarding and foot contact animation are still pending.

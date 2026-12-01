@@ -1,7 +1,29 @@
+const BERTH_INSET=1.72;
+function pathSample(points,arc,distance){
+  let i=1;
+  while(i<arc.length-1&&arc[i]<distance)i++;
+  const a=points[i-1],b=points[i];
+  const f=(distance-arc[i-1])/Math.max(1e-9,arc[i]-arc[i-1]);
+  return {
+    pose:a.map((x,j)=>x+(b[j]-x)*f),
+    yaw:Math.atan2(b[1]-a[1],b[0]-a[0]),
+  };
+}
+function pathArc(points){
+  const arc=[0];
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    arc.push(arc[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]));
+  }
+  return arc;
+}
 // Deterministic guided roam, shared by both GPU view and map fallback.
 export class Roam {
   constructor(map, start='entry') {
-    this.map=map;this.node=start;this.leg=null;this.ferryDock='dock';this.legs=[];
+    this.map=map;this.node=start;
+    const ferry=map.routes.find(r=>r.kind==='ferry');
+    this.ferryPath=ferry?.points;
+    this.ferryArc=this.ferryPath?pathArc(this.ferryPath):null;this.leg=null;this.ferryDock='dock';this.legs=[];
     this.visited=new Set([start]); this.events=[];
     this.pose=this.positionAtNode(start);this.yaw=-Math.PI/2;
   }
@@ -39,11 +61,7 @@ export class Roam {
   activate(route,to) {
     const points=(route.a===this.node?route.points:[...route.points].reverse()).map(x=>[...x]);
     // Export acceptance requires the same stance at every land/boat junction.
-    const arc=[0];
-    for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i];
-      arc[i]=arc[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
-    }
+    const arc=pathArc(points);
     this.leg={route,points,to,arc,length:arc.at(-1),distance:0,mode:route.kind};
     this.node=null;this.update(0);return true;
   }
@@ -57,6 +75,20 @@ export class Roam {
     }
     this.events.push({kind:'boarded',at:same});
     this.activate(route,to);return 'boarded';
+  }
+  ferryPhase(){
+    const g=this.leg;
+    if(g?.mode!=='ferry')return null;
+    return g.distance<BERTH_INSET?'boarding':g.distance>g.length-BERTH_INSET?'landing':'sailing';
+  }
+  ferryPose(){
+    if(!this.ferryPath)return null;
+    const g=this.leg;
+    const length=this.ferryArc.at(-1);
+    // The deck remains stationary for the walk from jetty to boat and back.
+    const distance=g?.mode==='ferry'?(g.to==='landing'?g.distance:length-g.distance):
+      this.ferryDock==='dock'?0:length;
+    return pathSample(this.ferryPath,this.ferryArc,Math.max(BERTH_INSET,Math.min(length-BERTH_INSET,distance)));
   }
   update(distance) {
     const g=this.leg;if(!g||!Number.isFinite(distance)||distance<0)return;
