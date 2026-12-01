@@ -26,6 +26,16 @@ void main(){
    float strokes=smoothstep(.34,.74,wave);
    col=mix(vec3(.27,.45,.40),vec3(.88,.73,.45),gleam*(.67+.31*strokes));
    col+=(strokes-.43)*.055;
+#ifdef FINISH
+   vec2 sweep=vec2(p.x*.63+p.y*.17,p.y*1.41-p.x*.19-uTime*.24);
+   float pigment=noise2(sweep);
+   float breakup=smoothstep(.28,.72,pigment*.72+strokes*.28);
+   float reflection=gleam*(.48+.39*breakup);
+   float grazing=pow(1.-abs(normalize(uEye-p).z),3.);
+   vec3 river=mix(vec3(.20,.38,.34),vec3(.43,.56,.48),grazing*.66);
+   col=mix(river,vec3(.90,.72,.42),reflection);
+   col+=(pigment-.5)*.045;
+#endif
 #else
    col=mix(vec3(.30,.50,.46),vec3(.85,.71,.43),gleam)+ripple;
 #endif
@@ -66,6 +76,18 @@ void main(){
    float pigment=noise2(p.xy*12.+p.z*.74)-.5;
    col+=pigment*.083*(1.-smoothstep(16.,53.,distanceToEye));
 #endif
+ }else if(uSurface==10){
+   float wash=noise2(p.xy*.23);
+   float flecks=noise2(p.xy*5.6)-.5;
+   col*=mix(vec3(.83,.93,.89),vec3(1.09,1.03,.83),wash);
+   col+=flecks*.067*(1.-smoothstep(7.,28.,distanceToEye));
+ }else if(uSurface==11){
+   vec2 wall=vec2(p.x*.59+p.y*.81,p.z);
+   float pigmentPatch=noise2(wall*1.34);
+   float streak=noise2(wall*vec2(4.9,.36));
+   float closeDetail=1.-smoothstep(12.,36.,distanceToEye);
+   col*=mix(vec3(.84,.91,.88),vec3(1.10,1.04,.95),pigmentPatch*.70+streak*.30);
+   col+=(noise2(wall*14.)-.5)*.035*closeDetail;
  }else if(uSurface!=2){
    col+=noise2(p.xy*4.5+p.z*.9)*.039-.019;
  }
@@ -108,12 +130,34 @@ export function sceneView(el,index,data,world=null) {
   function shader(type,src){const h=gl.createShader(type);gl.shaderSource(h,src);gl.compileShader(h);
     if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));return h;}
   const recipe=index.look;
-  const fs=recipe ? FRAG.replace('precision highp float;', '#define GOUACHE\nprecision highp float;')
+  const finish=recipe?.finish;
+  const fs=recipe ? FRAG.replace('precision highp float;', (finish?'#define FINISH\n':'')+'#define GOUACHE\nprecision highp float;')
     .replace('distanceToEye-10.',`distanceToEye-${Number(recipe.fog_start_m).toFixed(3)}`)
     .replace('d*.0086',`d*${recipe.fog_density_per_m}`)
     .replace('vec3(.643,.702,.628)',`vec3(${recipe.fog_color.join(',')})`) : FRAG;
   const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);
   if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pg));
+  const sky=finish?gl.createProgram():null;
+  if(sky){
+    gl.attachShader(sky,shader(gl.VERTEX_SHADER,`#version 300 es
+      out float vHeight;
+      void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;
+      vHeight=p.y;gl_Position=vec4(p,.999,1.);}`));
+    gl.attachShader(sky,shader(gl.FRAGMENT_SHADER,`#version 300 es
+      precision mediump float;
+      in float vHeight;uniform vec2 uAir;out vec4 color;
+      void main(){
+        float h=sin(uAir.x+atan(vHeight*.60));
+        vec3 horizon=vec3(${recipe.fog_color.join(',')});
+        vec3 zenith=vec3(${finish.zenith.join(',')});
+        vec3 day=mix(horizon,zenith,smoothstep(-.04,.76,h));
+        vec3 dark=day*vec3(.24,.40,.45)+vec3(.016,.023,.031);
+        color=vec4(mix(day,dark,uAir.y),1.);
+      }`));
+    gl.linkProgram(sky);
+    if(!gl.getProgramParameter(sky,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(sky));
+  }
+  const air=sky?gl.getUniformLocation(sky,'uAir'):null;
   const loc=(s)=>gl.getUniformLocation(pg,s);
   const uVP=loc('uVP'),uEye=loc('uEye'),uSurface=loc('uSurface'),uTime=loc('uTime'),uNight=loc('uNight');
   const p=gl.getAttribLocation(pg,'aPosition'),c=gl.getAttribLocation(pg,'aColor');
@@ -124,8 +168,10 @@ export function sceneView(el,index,data,world=null) {
     add(gl.ARRAY_BUFFER,rgba);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,4,gl.UNSIGNED_BYTE,true,0,0);
     add(gl.ELEMENT_ARRAY_BUFFER,idx);return {vao,n:idx.length,flag};
   };
+  const plaster=new Set(['cream','ivory','ochre','pink','brick']);
+  const surfaceFor=m=>!finish?m.flag:m.name==='ground'?10:plaster.has(m.name)?11:m.flag;
   const draw=index.objects.map(m=>({
-    ...mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),m.flag),
+    ...mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),surfaceFor(m)),
     bounds:m.bounds
   }));
   // Five cross-sections form a double-ended, open wooden ferry. End
@@ -188,7 +234,13 @@ export function sceneView(el,index,data,world=null) {
     const w=Math.max(1,Math.floor(innerWidth*rs)),h=Math.max(1,Math.floor(innerHeight*rs));
     if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
     gl.viewport(0,0,w,h);gl.clearColor(.51-.418*night,.63-.48*night,.556-.396*night,1);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pg);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    if(sky){
+      gl.useProgram(sky);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+      gl.uniform2f(air,shot?.camera?.tilt??tilt,night);
+      gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
+    }
+    gl.useProgram(pg);
     const p=roam.pose;const dt=Math.max(.001,Math.min(.15,elapsed));
     eyeZ=eyeZ===null?p[2]:eyeZ+(p[2]-eyeZ)*(1-Math.exp(-dt*19));
     const camera=shot?.camera;

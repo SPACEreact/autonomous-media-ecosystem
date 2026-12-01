@@ -1,0 +1,47 @@
+{
+  "id": "monsoon-gouache-roam-soft-horizon",
+  "status": "candidate",
+  "baseline": "Founder-selected Monsoon Gouache A palette",
+  "direct_light": [
+    -0.47,
+    0.28,
+    0.83
+  ],
+  "shadow_ray_offsets": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.16,
+      -0.12,
+      0
+    ],
+    [
+      -0.16,
+      0.12,
+      0
+    ]
+  ],
+  "shadow_distance_m": 28,
+  "shadow_floor_rgb": [
+    0.62,
+    0.73,
+    0.76
+  ],
+  "fog_start_m": 10,
+  "fog_density_per_m": 0.0105,
+  "fog_color": [
+    0.69,
+    0.752,
+    0.704
+  ],
+  "finish": {
+    "zenith": [
+      0.37,
+      0.52,
+      0.54
+    ]
+  }
+}

@@ -61,6 +61,18 @@ For a matched comparison, use the turnoff looking south (yaw −π/2, tilt −0.
 and the temple landing (yaw 3.68, tilt −0.03, 960×540). Compare at one second,
 with the same time and camera on both builds.
 
+### Soft Horizon candidate
+
+Run the second look with the same geometry, cameras and time:
+
+    KESARGANJ_LOOK=gouache-finish bash roam/build.sh /tmp/kesarganj-gouache-finish
+
+`gouache-finish.json` records the candidate's fog, sky and lighting settings.
+The horizon color feeds both the sky and distance fog. The shader moves the
+river highlight into broken diagonal strokes, adds a darker near-water color,
+and gives plaster and grass their own distance-filtered pigment. The sky adds
+one triangle per frame and keeps the scene's triangle counts unchanged.
+
 ## Current limits
 
 Walking uses a collision field from the rendered streets, approaches and

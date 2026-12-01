@@ -25,9 +25,9 @@ def bvh(keys):
         fs.extend(tuple(k+j for k in p.vertices) for p in o.data.polygons)
     return BVHTree.FromPolygons(vs,fs)
 look=os.environ.get('KESARGANJ_LOOK','baseline')
-if look not in ('baseline','gouache'):
+if look not in ('baseline','gouache','gouache-finish'):
     raise ValueError(f'Unknown Roam look: {look}')
-recipe=json.loads(Path(__file__).with_name('gouache.json').read_text()) if look=='gouache' else None
+recipe=json.loads(Path(__file__).with_name(look+'.json').read_text()) if look!='baseline' else None
 light=Vector(recipe['direct_light'] if recipe else (-.47,.28,.83))
 ramp,aarav,shore=apply(ll,sc)
 D['places']['rail']={'xy':[67,23.45],'label':'Railway bridge overlook'}
