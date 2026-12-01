@@ -39,6 +39,8 @@ function realWalk(grid,to){
   return p;
 }
 const jetty=realWalk(home,'dock'),temple=realWalk(island,'temple');
+realWalk(home,'grove');
+realWalk(home,'pond');
 assert(temple[2]-jetty[2]>7);
 let p=jetty;
 for(let i=0;i<25;i++)p=field.move(p,2,0);

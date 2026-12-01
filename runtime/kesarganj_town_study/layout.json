@@ -184,12 +184,19 @@
       ],
       "label": "Railway station"
     },
+    "grove": {
+      "xy": [
+        30,
+        115
+      ],
+      "label": "Forest grove"
+    },
     "pond": {
       "xy": [
-        14,
-        97
+        26,
+        98
       ],
-      "label": "Forest pond"
+      "label": "Forest pond bank"
     },
     "east_pond": {
       "xy": [
@@ -607,6 +614,18 @@
           111
         ]
       ]
+    },
+    {
+      "mode": "walk",
+      "nodes": ["tower", "grove"],
+      "width": 2.6,
+      "via": [[38, 127], [34, 121]]
+    },
+    {
+      "mode": "walk",
+      "nodes": ["grove", "pond"],
+      "width": 2.4,
+      "via": [[28, 110], [27, 104]]
     }
   ],
   "riverside_rail_y": 27,

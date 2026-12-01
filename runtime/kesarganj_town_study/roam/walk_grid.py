@@ -5,8 +5,8 @@ from math import floor,ceil,sqrt
 from mathutils import Vector
 
 CELL=.25
-OX,OY=26.,5.
-W,H=440,800
+OX,OY=19.,5.
+W,H=468,800
 VOID=-32768
 DIRS=((1,0),(-1,0),(0,1),(0,-1))
 def bake(routes,land,stairs,obstacles,bank_distance,river,water):

@@ -26,3 +26,13 @@ milestone buildable with `bash roam/build.sh /tmp/kesarganj`.
 Keep the work on the playable-town branch. Production main and the live playtest
 require owner approval. The online and offline renderers retain their separate
 budgets.
+
+### Connected map progress
+
+The watchtower garden now connects to a forest grove and onward to the west pond
+bank. Both are reachable through physical pedestrian movement from the highway
+turnoff. Full export checks recorded 20 walk endpoints, 21 route edges, and
+39,090 connected west-bank cells. The east-bank ferry route still passes with
+652 connected cells. Next, build an approach from the station to a safe railway
+bridge overlook and extend the east-bank forest without opening a land route
+from town to the temple.
