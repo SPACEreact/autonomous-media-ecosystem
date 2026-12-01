@@ -188,6 +188,16 @@ function threeScene(canvas,index,buffer,world){
                 `}
               }
             `:''}
+            ${tile===0?`
+              vec2 fromHouse=roamPosition.xy-vec2(48.,157.);
+              vec2 local=mat2(.9982,-.0600,.0600,.9982)*fromHouse;
+              if(max(abs(local.x),abs(local.y))<2.56&&roamPosition.z>5.48&&roamPosition.z<11.02){
+                float wear=dot(paint.rgb,vec3(.3,.55,.15));
+                paint.rgb=mix(vec3(.075,.26,.28),vec3(.29,.53,.50),smoothstep(.10,.53,wear));
+                float fleck=smoothstep(.56,.78,paintWash(roamPosition.xz*2.5+roamPosition.y*.14));
+                paint.rgb=mix(paint.rgb,vec3(.53,.49,.34),fleck*.48);
+              }
+            `:''}
             diffuseColor*=paint;
           `).replace('#include <normal_fragment_maps>',`
             float relief=roamSample(bumpMap).r*bumpScale;
@@ -278,6 +288,7 @@ function threeScene(canvas,index,buffer,world){
   flecks.castShadow=true;
   scene.add(flecks);
   const animateTemple=dressTemple(scene,world,templeGround);
+  const lightHouses=buildLaneHouses(scene);
   const laneHaze=new THREE.Group();
   scene.add(laneHaze);
   const laneMist=painterMist(laneHaze,0xe5e4e1,.38,[
@@ -357,6 +368,7 @@ function threeScene(canvas,index,buffer,world){
     if(p[0]>108&&p[0]<147&&p[1]>49&&p[1]<85)animateTemple(time,night);
     laneHaze.visible=nearLane>.01;
     if(laneHaze.visible)laneMist(time,nearLane);
+    lightHouses(night);
     renderer.render(scene,camera);
   };
 }

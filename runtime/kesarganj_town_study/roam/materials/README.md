@@ -92,3 +92,13 @@ vapor shader as the temple places four feathered mist strips behind the
 near trees and houses. The diffuse lane shader adds a low-frequency paint
 wash over the existing material transitions. Test both from the entrance and
 from a closer view along the curve.
+
+### Turnoff houses
+
+The Three.js preview uses two original house variants on the existing
+turnoff and Rhea-side footprints. The cottage has a bent clay-tile roof,
+teal shutters and a chimney. The taller house has worn turquoise limewash,
+coral shutters, an arched door and a timber balcony with pots. The shader
+uses the existing plaster pigment for surface wear. Roof tiles, louvers,
+railings and other repeated box details are instanced by material. This
+pass shows the exteriors from the playable lane.
