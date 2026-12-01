@@ -135,18 +135,22 @@ for o in list(sc.objects):
     me.calc_loop_triangles()
     if not me.loop_triangles:e.to_mesh_clear();continue
     slots=[colour(m) for m in me.materials]
+    tr=o.matrix_world
+    positions=[tr@v.co for v in me.vertices]
+    chunked=o.name=='wood' or o.name.startswith('leaf')
     by={}
     for f in me.loop_triangles:
-        by.setdefault(f.material_index,[]).append(f.vertices)
-    tr=o.matrix_world
-    for ix,tris in by.items():
+        ids=f.vertices
+        tile=tuple(math.floor(sum(positions[j][axis] for j in ids)/84) for axis in (0,1)) if chunked else ()
+        by.setdefault((f.material_index,tile),[]).append(ids)
+    for (ix,tile),tris in by.items():
         used={};xyz=array('f');indices=array('I');color=bytearray()
         c=slots[ix] if ix<len(slots) else (.34,.43,.36)
         nm=tr.to_3x3()
         for js in tris:
             for j in js:
                 if j not in used:
-                    v=me.vertices[j];p=tr@v.co;no=(nm@v.normal).normalized()
+                    v=me.vertices[j];p=positions[j];no=(nm@v.normal).normalized()
                     sun=.83+.22*max(0,no.dot(Vector((-.47,.28,.83))))
                     g=math.sin(p.x*12.2+p.y*19.5+p.z*32.6)*.037
                     used[j]=len(xyz)//3
@@ -161,7 +165,9 @@ for o in list(sc.objects):
                              'Stone switchback to the other bank temple','Chamfered temple embankment',aarav,shore) else
               4 if o.name in ('wood','hero bark') else
               5 if o.name.startswith(('leaf','peepal')) else 0)
-        objects.append(dict(name=o.name,p=pn,c=cn,i=ti,vc=len(used),ic=len(indices),flag=flag))
+        lo=[min(xyz[k::3]) for k in range(3)]
+        hi=[max(xyz[k::3]) for k in range(3)]
+        objects.append(dict(name=o.name,p=pn,c=cn,i=ti,vc=len(used),ic=len(indices),flag=flag,bounds=[lo,hi]))
     e.to_mesh_clear()
 if not objects:raise RuntimeError('Empty geometry')
 (out/'mesh.bin').write_bytes(B)

@@ -57,6 +57,17 @@ function vp(e,yaw,tilt,aspect) {
   for(let i=0;i<4;i++)for(let j=0;j<4;j++)m.push(p[j]*a[i*4]+p[j+4]*a[i*4+1]+p[j+8]*a[i*4+2]+p[j+12]*a[i*4+3]);
   return m;
 }
+// A batch is rejected only if its entire box lies outside a clip plane.
+function clipPlanes(matrix){
+  return [0,1,2].flatMap(row=>[-1,1].map(sign=>
+    [0,4,8,12].map(col=>matrix[col+3]+sign*matrix[col+row])));
+}
+function visible(bounds,planes){
+  if(!bounds)return true;
+  const [lo,hi]=bounds;
+  return planes.every(([x,y,z,d])=>
+    x*(x>=0?hi[0]:lo[0])+y*(y>=0?hi[1]:lo[1])+z*(z>=0?hi[2]:lo[2])+d>=-.003);
+}
 export function sceneView(el,index,data) {
   const gl=el.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});
   if(!gl)throw new Error('WebGL2 unavailable');
@@ -74,7 +85,10 @@ export function sceneView(el,index,data) {
     add(gl.ARRAY_BUFFER,rgba);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,4,gl.UNSIGNED_BYTE,true,0,0);
     add(gl.ELEMENT_ARRAY_BUFFER,idx);return {vao,n:idx.length,flag};
   };
-  const draw=index.objects.map(m=>mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),m.flag));
+  const draw=index.objects.map(m=>({
+    ...mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),m.flag),
+    bounds:m.bounds
+  }));
   const deck=mesh(new Float32Array([-1.45,-.40,-.14,1.45,-.40,-.14,1.45,.40,-.14,-1.45,.40,-.14,-1.65,0,-.17,1.66,0,-.17]),
     new Uint8Array(Array.from({length:6},()=>[91,70,42,255]).flat()),new Uint32Array([0,1,2,0,2,3,0,3,4,1,5,2]));
   function drawMesh(m){gl.bindVertexArray(m.vao);gl.uniform1i(uSurface,m.flag);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
@@ -91,7 +105,8 @@ export function sceneView(el,index,data) {
     const eye=[p[0],p[1],eyeZ+1.61+ (roam.leg?.mode==='ferry'?.018*Math.sin(time*2):0)];
     const project=vp(eye,yaw,tilt,w/h);
     gl.uniformMatrix4fv(uVP,false,project);gl.uniform3fv(uEye,eye);gl.uniform1f(uTime,time);
-    for(const m of draw)drawMesh(m);
+    const planes=clipPlanes(project);
+    for(const m of draw)if(visible(m.bounds,planes))drawMesh(m);
     if(roam.leg?.mode==='ferry'){
       const cs=Math.cos(roam.yaw),sn=Math.sin(roam.yaw);
       const T=[cs,sn,0,0,-sn,cs,0,0,0,0,1,0,p[0],p[1],p[2],1],b=[];

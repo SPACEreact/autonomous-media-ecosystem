@@ -36,3 +36,10 @@ turnoff. Full export checks recorded 20 walk endpoints, 21 route edges, and
 652 connected cells. Next, build an approach from the station to a safe railway
 bridge overlook and extend the east-bank forest without opening a land route
 from town to the temple.
+
+The renderer now culls off-camera batches and splits the forest into 28 m tiles.
+Matched 960×540 WebGL captures on Chromium/SwiftShader submitted 235,930
+(turnoff), 170,855 (ghat), and 179,759 (temple landing) triangles, versus
+285,058 at each view before culling. At most six pixels differed in any capture.
+The mesh is still loaded as one offline payload. These are draw counts, not
+Android frame-time results.
