@@ -8,6 +8,8 @@ const FRAG=`#version 300 es
 precision highp float;
 in vec3 vPosition; in vec3 vColor; uniform vec3 uEye; uniform int uSurface;
 uniform float uTime; uniform float uNight; out vec4 oColor;
+uniform sampler2D uVergeOcclusion;
+uniform vec4 uVergeBounds;
 float salt(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 float noise2(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
  return mix(mix(salt(i),salt(i+vec2(1,0)),f.x),mix(salt(i+vec2(0,1)),salt(i+vec2(1,1)),f.x),f.y);}
@@ -81,6 +83,12 @@ void main(){
    float flecks=noise2(p.xy*5.6)-.5;
    col*=mix(vec3(.83,.93,.89),vec3(1.09,1.03,.83),wash);
    col+=flecks*.067*(1.-smoothstep(7.,28.,distanceToEye));
+ }else if(uSurface==12){
+   vec2 uv=(p.xy-uVergeBounds.xy)/(uVergeBounds.zw-uVergeBounds.xy);
+   float feather=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+   float light=texture(uVergeOcclusion,clamp(uv,0.,1.)).r;
+   col*=mix(vec3(1.),mix(vec3(.60,.72,.84),vec3(1.07,1.025,.96),light),feather);
+   col+=(noise2(p.xy*9.)-.5)*.03*(1.-smoothstep(8.,26.,distanceToEye));
  }else if(uSurface==11){
    vec2 wall=vec2(p.x*.59+p.y*.81,p.z);
    float pigmentPatch=noise2(wall*1.34);
@@ -177,8 +185,21 @@ export function sceneView(el,index,data,world=null) {
     add(gl.ARRAY_BUFFER,rgba);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,4,gl.UNSIGNED_BYTE,true,0,0);
     add(gl.ELEMENT_ARRAY_BUFFER,idx);return {vao,n:idx.length,flag};
   };
+  const verge=recipe?.verge_occlusion;
+  if(verge){
+    const texture=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,...verge.size,0,gl.RED,gl.UNSIGNED_BYTE,
+      Uint8Array.from(atob(verge.pixels),c=>c.charCodeAt(0)));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.useProgram(pg);
+    gl.uniform4fv(loc('uVergeBounds'),verge.bounds);
+  }
   const plaster=new Set(['cream','ivory','ochre','pink','brick']);
-  const surfaceFor=m=>!finish?m.flag:m.name==='ground'?10:plaster.has(m.name)?11:m.flag;
+  const surfaceFor=m=>!finish?m.flag:verge&&m.name==='road'?12:m.name==='ground'?10:plaster.has(m.name)?11:m.flag;
   const draw=index.objects.map(m=>({
     ...mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),surfaceFor(m)),
     bounds:m.bounds

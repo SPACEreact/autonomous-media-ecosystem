@@ -91,3 +91,12 @@ ridgeline outside the playable bounds, and gives the horizon broken clouds.
 Compare at the turnoff using the Soft Horizon camera settings above. The
 route and collision exports are byte-identical to Soft Horizon. The ridges
 add 972 triangles, with no additional pedestrian destinations.
+
+### Turnoff grass, vines and lighting candidate
+
+    KESARGANJ_LOOK=gouache-verge bash roam/build.sh /tmp/kesarganj-verge
+
+The seed in `gouache-verge.json` reproduces the rooted grass patches and
+wall-projected foliage. A 128-by-192 world-space occlusion texture uses the
+existing canopy and building meshes to resolve light and shadow on the road.
+The path and collision files match Warm Turnoff byte for byte.

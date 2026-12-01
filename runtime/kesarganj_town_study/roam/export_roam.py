@@ -1,6 +1,6 @@
 """Generate self-contained route and GPU mesh buffers from the real Storybook scene."""
 from pathlib import Path
-import math,json,sys,struct,random,os
+import math,json,sys,struct,random,os,base64
 from array import array
 import bpy
 from mathutils import Vector
@@ -25,7 +25,7 @@ def bvh(keys):
         fs.extend(tuple(k+j for k in p.vertices) for p in o.data.polygons)
     return BVHTree.FromPolygons(vs,fs)
 look=os.environ.get('KESARGANJ_LOOK','baseline')
-if look not in ('baseline','gouache','gouache-finish','gouache-turnoff'):
+if look not in ('baseline','gouache','gouache-finish','gouache-turnoff','gouache-verge'):
     raise ValueError(f'Unknown Roam look: {look}')
 recipe=json.loads(Path(__file__).with_name(look+'.json').read_text()) if look!='baseline' else None
 light=Vector(recipe['direct_light'] if recipe else (-.47,.28,.83))
@@ -169,6 +169,23 @@ if recipe:
         origin=p+normal*.045
         clear=sum(occluders.ray_cast(origin,ray,recipe['shadow_distance_m'])[0] is None for ray in shadow_rays)
         return [mix+(1-mix)*clear/len(shadow_rays) for mix in recipe['shadow_floor_rgb']]
+    if recipe.get('surface_dressing'):
+        from turnoff_details import dress
+        verge_route=next(r['points'] for r in roads if r['a']=='entry' and r['b']=='rhea')
+        pavement=bvh(['road'])
+        dress(sc,terrain,pavement,bvh(['cream','ochre','pink','brick','ivory']),verge_route,recipe['surface_dressing'])
+        # A small world-space occlusion texture resolves shadows between road vertices.
+        x0,y0,x1,y1=44.,148.,64.,178.
+        cols,rows=128,192
+        values=bytearray()
+        for j in range(rows):
+            for i in range(cols):
+                x=x0+(i+.5)*(x1-x0)/cols
+                y=y0+(j+.5)*(y1-y0)/rows
+                hit,*_=pavement.ray_cast((x,y,17),Z,22)
+                clear=1. if hit is None else sum(occluders.ray_cast(hit+Vector((0,0,.045)),ray,47)[0] is None for ray in shadow_rays)/len(shadow_rays)
+                values.append(round(clear*255))
+        recipe['verge_occlusion']={'bounds':[x0,y0,x1,y1],'size':[cols,rows],'pixels':base64.b64encode(values).decode()}
     receive={'stone','ground','bank','gravel','road','cream','ochre','pink','brick',
              'hero bark',ramp,aarav,shore,ghat,switch}
 else:
@@ -225,7 +242,7 @@ for o in list(sc.objects):
                     g=math.sin(p.x*12.2+p.y*19.5+p.z*32.6)*.037
                     used[j]=len(xyz)//3
                     xyz.extend((p.x,p.y,p.z))
-                    tint=shade(p,no) if o.name in receive else (1.,1.,1.)
+                    tint=shade(p,no) if o.name in receive and not (o.name=='road' and recipe.get('verge_occlusion') and 44<p.x<64 and 148<p.y<178) else (1.,1.,1.)
                     color.extend([round(max(0,min(1,f*sun*k*w+g))*255) for f,k,w in zip(c,tint,sun_rgb)]+[255])
                 indices.append(used[j])
         def feed(src):
