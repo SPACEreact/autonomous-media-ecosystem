@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kesarganj — Playable Town</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#203931;color:#f1e4c9;font:500 16px system-ui}
+main{padding:24px;text-align:center}
+h1{font:44px Georgia,serif;margin:.2em 0}button{padding:.6em 1.2em;font:inherit}
+</style>
+<main><h1>Kesarganj</h1><p id="status" role="status">Loading the town…</p><button hidden>Retry</button></main>
+<script type="module">
+const status=document.querySelector('#status');
+const retry=document.querySelector('button');
+retry.onclick=()=>location.reload();
+try {
+  const parts=await Promise.all(Array.from({length:39},async (_,i)=>{
+    const response=await fetch('game-'+String(i).padStart(2,'0'));
+    if(!response.ok)throw new Error('Town asset '+i+' returned '+response.status);
+    return response.arrayBuffer();
+  }));
+  const html=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  document.open();
+  document.write(html);
+  document.close();
+} catch(error) {
+  console.error(error);
+  status.textContent='The town could not load. Check your connection and retry.';
+  retry.hidden=false;
+}
+</script>
+</html>
