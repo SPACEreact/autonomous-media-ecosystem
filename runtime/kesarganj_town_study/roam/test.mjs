@@ -26,9 +26,12 @@ assert(r.plan('station'));sync(r);assert.equal(r.node,'station');
 assert(r.plan('highway'));sync(r);assert.equal(r.node,'highway');
 assert.equal(r.plan('temple'),false);
 const landids=[...new Set(data.routes.filter(e=>e.kind==='walk').flatMap(e=>[e.a,e.b]))];
-for(const id of landids.filter(i=>i!=='landing'&&i!=='temple'&&i!=='entry')){
+for(const id of landids.filter(i=>i!=='landing'&&i!=='temple'&&i!=='east_pond'&&i!=='entry')){
  const p=new Roam(data);assert(p.plan(id),id);sync(p);assert.equal(p.node,id);
 }
+const east=new Roam(data,'landing');
+assert(east.plan('east_pond'));sync(east);assert.equal(east.node,'east_pond');
+assert.equal(east.plan('entry'),false);
 assert.equal(data.routes.filter(r=>r.kind==='ferry').length,1);
 const positions=new Map();
 for(const edge of data.routes){

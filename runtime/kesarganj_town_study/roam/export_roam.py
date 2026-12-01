@@ -10,7 +10,7 @@ src,out,manifest=map(Path,argv)
 sys.path.insert(0,str(src.resolve()))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from world import D,points,sample,river,stair_nodes,WATER,bank_distance
-from route_surfaces import apply,station_overlook
+from route_surfaces import apply,station_overlook,surface
 from walk_grid import bake
 D['places']['vikram']={'xy':[75,104], 'label':'Below Vikram’s balcony'}
 out.mkdir(parents=True,exist_ok=True)
@@ -33,6 +33,12 @@ ramp,aarav,shore=apply(ll,sc)
 D['places']['rail']={'xy':[67,23.45],'label':'Railway bridge overlook'}
 rail_route={'mode':'walk','nodes':['station','rail'],'via':[[52,11.2],[61.2,14],[63.4,18],[63.5,23.45]],'width':2.9}
 D['routes'].append(rail_route)
+D['places']['east_pond']={'xy':[151,109],'label':'East jungle pool'}
+east_path=[(116,66),(117.5,68),(120,72),(122,74),(125,75),(128,77),
+           (131,79),(134,80),(137,83),(141,87),(144.8,91),(147,97),
+           (148.7,102),(150,106),(151,109)]
+east_route={'mode':'walk','nodes':['landing','east_pond'],'width':2.4}
+D['routes'].append(east_route)
 ghat='Storybook curved ghat, physical tread mesh'
 switch='Stone switchback to the other bank temple'
 road=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat])
@@ -47,7 +53,22 @@ rail_path=list(sample(smooth(points(rail_route)),.35))
 floor,n,index,dist=road.ray_cast(Vector((*rail_path[0],15)),Z,30)
 if floor is None:raise RuntimeError('Station ramp has no approach support')
 rail,rail_wall=station_overlook(ll,sc,floor.z,rail_path+[(67.9,23.45)])
+terrain=bvh(['ground','bank'])
+center=list(sample(smooth(east_path),.28))
+levels=[]
+for x,y in center:
+    p,*_=terrain.ray_cast(Vector((x,y,15)),Z,30)
+    if p is None:raise RuntimeError(f'Missing east forest terrain at {x:.3f},{y:.3f}')
+    levels.append(max(.51,p.z+.17))
+for i in range(len(center)-2,-1,-1):
+    levels[i]=max(levels[i],levels[i+1]-math.dist(center[i],center[i+1])*.39)
+for i in range(1,len(center)):
+    levels[i]=max(levels[i],levels[i-1]-math.dist(center[i],center[i-1])*.39)
+if abs(levels[0]-.51)>.001:raise RuntimeError('East forest grade must start at the level of its dock')
+east_profile=[(*p,z) for p,z in zip(center,levels)]
+forest=surface('East bank jungle path',east_profile+[(151.22,109.6,levels[-1])],1.35,ll['gravel'].data.materials[0],sc)
 road=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,rail])
+forest_floor=bvh([forest])
 roads=[];probes=0
 def support(tree,x,y,z=15,depth=30):
     global probes
@@ -81,6 +102,8 @@ for r in D['routes']:
                     pts.append(support(far,x,y,z+.29,.95))
         x,y,z=route[-1]
         pts.append(support(far,x,y,z+.29,.95))
+    elif r is east_route:
+        pts=[support(forest_floor,x,y,z+.18,.40) for x,y,z in east_profile]
     else:
         pts=[support(road,x,y) for x,y in sample(smooth(points(r)),.38)]
     roads.append({'a':a,'b':b,'kind':'ferry' if mode=='boat' else 'walk','points':[[round(v,4) for v in p] for p in pts]})
@@ -118,7 +141,7 @@ graph={'routes':roads,'places':D['places'],'waterline':WATER,'bounds':D['bounds'
 walls=['stone','wood','hero bark','shadow','brick','roof','cream','ivory','dark',
        'indigo','red','ochre','pink','Grounded temple retaining wall','Chamfered temple embankment',rail_wall,
        *[o.name for o in sc.objects if o.name.startswith(('Shrine ','Broken rocks'))]]
-feet=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,switch,'stone','wood',rail])
+feet=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,switch,'stone','wood',rail,forest])
 walk=bake(roads,road,feet,bvh(walls),bank_distance,river,WATER)
 (out/'walk.json').write_text(json.dumps(walk,separators=(',',':'))+'\n')
 print('WALK GRID',walk['walkable'],'candidate cells')
@@ -190,7 +213,7 @@ for o in list(sc.objects):
         pn=feed(xyz.tobytes());cn=feed(color);ti=feed(indices.tobytes())
         flag=(1 if o.name=='water' else 2 if o.name.startswith('ripple') else
               3 if o.name in ('stone','gravel','Storybook curved ghat, physical tread mesh',
-                             'Stone switchback to the other bank temple','Chamfered temple embankment',aarav,shore,rail,rail_wall) else
+                             'Stone switchback to the other bank temple','Chamfered temple embankment',aarav,shore,rail,rail_wall,forest) else
               4 if o.name in ('wood','hero bark') else
               5 if o.name.startswith(('leaf','peepal')) else 0)
         lo=[min(xyz[k::3]) for k in range(3)]

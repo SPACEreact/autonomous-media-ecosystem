@@ -4,7 +4,7 @@ An offline first-person playtest with guided and player-controlled walking, not 
 
 ## Walking mode
 
-Choose **Walk yourself**. On desktop use WASD and drag the scene to look. On touchscreens hold the four movement buttons, and drag the scene to look. In 3D the walking mode shows a small north-up compass map; in fallback the full map is your movement view. At a labeled stop the **Guided route** action rejoins the guided controls. Board explicitly at either jetty; walking cannot cross between banks. The deposited player retains walking mode after the ferry.
+The game opens in walking mode. On desktop use WASD and drag the scene to look. On touchscreens hold the four movement buttons, and drag the scene to look. In 3D the walking mode shows a small north-up compass map; in fallback the full map is your movement view. At a labeled stop the **Guided route** action rejoins the guided controls. Board explicitly at either jetty; walking cannot cross between banks. The deposited player retains walking mode after the ferry.
 
 Supports and wall edges are baked into 25 cm cells from the render scene, with conservative step limits and chest/head/shoulder checks. Playable space is the two connected route districts, not the whole map, roofs, home interiors, water or far hills.
 
@@ -16,7 +16,7 @@ Supports and wall edges are baked into 25 cm cells from the render scene, with c
 
 ## Play the packaged build
 
-Extract the ZIP. Open **Kesarganj - River Crossing.html** in a current desktop browser. No installation, internet, or local server required. Choose **Walk to the ghat**, then **Board ferry**, then **Climb to the temple**. Return the same way. Choose a different local stop from the menu at a junction. Drag to look around, or use left/right arrows. Space pauses and E boards. If WebGL2 is unavailable, the game uses the same routes on a map and labels the fallback clearly. The #map URL fragment forces the fallback.
+Extract the ZIP. Open **Kesarganj - River Crossing.html** in a current desktop browser. No installation, internet, or local server required. For route assistance, use **Guided route** at a landmark. Choose **Walk to the ghat**, then **Board ferry**, then **Climb to the temple**. Return the same way. Choose a different local stop from the menu at a junction. Drag to look around, or use left/right arrows. Space pauses and E boards. If WebGL2 is unavailable, the game uses the same routes on a map and labels the fallback clearly. The #map URL fragment forces the fallback.
 
 Walking is bounded to the connected lanes and stairs. House interiors, the cast, animals, free-form boat controls, unrestricted collision/navigation, and the finished look are not in this package.
 
@@ -67,7 +67,7 @@ first person. NPC boarding and foot contact animation are still pending.
 
 ## Rhea's Grove investigation
 
-Reach Rhea’s house, enter walking mode and choose **Investigate the grove**.
+Walk to Rhea’s house and choose **Investigate the grove**.
 Follow the trail from the watchtower and aim at the figure. **Record the figure**
 appears when it is within range and in the frame. Run back along the trail after
 it turns. The phone drops, its camera holds on the approaching Witness, then

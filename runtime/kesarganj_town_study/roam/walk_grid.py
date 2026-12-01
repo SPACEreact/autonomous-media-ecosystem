@@ -6,7 +6,7 @@ from mathutils import Vector
 
 CELL=.25
 OX,OY=19.,5.
-W,H=468,800
+W,H=568,800
 VOID=-32768
 DIRS=((1,0),(-1,0),(0,1),(0,-1))
 def bake(routes,land,stairs,obstacles,bank_distance,river,water):
@@ -15,7 +15,7 @@ def bake(routes,land,stairs,obstacles,bank_distance,river,water):
     for e in routes:
         if e['kind']!='walk':continue
         east=e['a']=='landing'
-        narrow=(e['a'],e['b']) in (('ghat','dock'),('landing','temple'))
+        narrow=(e['a'],e['b']) in (('ghat','dock'),('landing','temple'),('landing','east_pond'))
         r=1.14 if narrow else 3.75 if e['a'] in ('entry','tower','houses','tea') else 2.35
         if e["a"]=="rhea":r=5.6
         if e["a"]=="underpass":r=10.0

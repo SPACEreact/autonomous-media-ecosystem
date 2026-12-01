@@ -7,6 +7,11 @@ const story=new GroveStory(data);
 const feet=new FootField(JSON.parse(elm('foot-data').textContent));
 const stops=Object.keys(data.places).filter(id=>data.routes.some(e=>e.kind==='walk'&&(e.a===id||e.b===id)))
   .map(id=>[id,roam.positionAtNode(id)]);
+const eastStops=new Set(['landing']);
+const eastQueue=['landing'];
+for(const id of eastQueue)for(const {to} of roam.edges(id))if(!eastStops.has(to)){
+  eastStops.add(to);eastQueue.push(to);
+}
 const motion=elm('movement'),help=elm('help');
 const held=new Set(),pointerHeld=new Map();
 const keys=['KeyW','KeyS','KeyA','KeyD'];
@@ -56,7 +61,10 @@ function resumeWalk(){
       const cell=feet.cell(...save.pose);
       if(!feet.edges[cell]||Math.abs(feet.z(cell)-save.pose[2])>.04)return;
       manual=true;walkPose=[...save.pose];
-    }else if(!stop)return;
+    }else{
+      if(!stop)return;
+      manual=false;
+    }
     if(stop){roam.node=stop[0];roam.pose=[...stop[1]];}
     if(['dock','landing'].includes(save.ferryDock))roam.ferryDock=save.ferryDock;
     if(Array.isArray(save.visited))roam.visited=new Set(save.visited.filter(id=>Object.hasOwn(data.places,id)));
@@ -155,13 +163,13 @@ function sync(force=false){
     }else{
       button('Walk yourself',enterWalk);
       if(roam.node==='dock'||roam.node==='landing')button('Board ferry',ferry,true);
-      if(roam.node!=='dock'&&roam.node!=='landing'&&roam.node!=='temple')button('Walk to the ghat',()=>choose('dock'),true);
+      if(roam.node!=='dock'&&!eastStops.has(roam.node))button('Walk to the ghat',()=>choose('dock'),true);
       if(roam.node==='landing')button('Climb to the temple',()=>choose('temple'));
-      if(roam.node==='temple')button('Back to the landing',()=>choose('landing'),true);
+      if(eastStops.has(roam.node)&&roam.node!=='landing')button('Back to the landing',()=>choose('landing'),true);
       const select=document.createElement('select');select.id='visit';select.setAttribute('aria-label','Choose a local destination');
       const opts=[['','Choose a stop'],...Object.keys(data.places)
         .filter(id=>id!==roam.node&&data.routes.some(e=>e.kind==='walk'&&(e.a===id||e.b===id))
-          && ((roam.node==='landing'||roam.node==='temple')===(id==='landing'||id==='temple')))
+          && (eastStops.has(roam.node)===eastStops.has(id)))
         .map(id=>[id,lbl(id)])];
       for(const [id,label] of opts){const op=document.createElement('option');op.value=id;op.textContent=label;select.append(op);}
       select.addEventListener('change',()=>{if(select.value)choose(select.value);});menu.append(select);
@@ -209,7 +217,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&roam.leg){e.preventDefault();paused=!paused;sync(true);}
   if(e.code==='KeyE')ferry();
   if(e.code==='ArrowLeft')look+=.16;if(e.code==='ArrowRight')look-=.16;
-  if(e.code==='KeyW'&&!roam.leg){if(roam.node==='landing')choose('temple');else if(roam.node!=='dock'&&roam.node!=='temple')choose('dock');}
+  if(e.code==='KeyW'&&!roam.leg){if(roam.node==='landing')choose('temple');else if(roam.node!=='dock'&&!eastStops.has(roam.node))choose('dock');}
 });
 document.addEventListener('keyup',e=>held.delete(e.code));
 window.addEventListener?.('blur',clearMotion);
@@ -260,6 +268,8 @@ function loop(now){
 elm('camera')?.addEventListener('click',toggleCamera);
 window.addEventListener?.('pagehide',saveWalk);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWalk();});
+walkPose=feet.near(roam.pose,.85);
+manual=Boolean(walkPose);
 resumeWalk();
 sync(true);requestAnimationFrame(loop);
 // Read-only state for acceptance tests: no controls or hidden navigation shortcuts.

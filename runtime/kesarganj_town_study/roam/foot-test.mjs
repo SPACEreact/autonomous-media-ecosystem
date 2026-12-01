@@ -21,7 +21,7 @@ function flood(first){
 const home=flood(anchor('entry')),island=flood(anchor('landing'));
 assert(home.size>=35000&&island.size>=600);
 assert(![...island.keys()].some(k=>home.has(k)));
-const east=['landing','temple'];
+const east=['landing','temple','east_pond'];
 for(const id of Object.keys(data.places)){
  if(!data.routes.some(e=>e.kind==='walk'&&[e.a,e.b].includes(id)))continue;
  assert((east.includes(id)?island:home).has(anchor(id)),id);
@@ -42,6 +42,7 @@ const jetty=realWalk(home,'dock'),temple=realWalk(island,'temple');
 realWalk(home,'grove');
 realWalk(home,'pond');
 realWalk(home,'rail');
+realWalk(island,'east_pond');
 assert(temple[2]-jetty[2]>7);
 let p=jetty;
 for(let i=0;i<25;i++)p=field.move(p,2,0);

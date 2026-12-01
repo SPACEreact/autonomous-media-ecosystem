@@ -53,3 +53,9 @@ The station now connects to a raised overlook alongside the railway bridge.
 The station approach, masonry guards and deck share the exported pedestrian
 collision field. Collision traversal passed from the turnoff to the overlook.
 The track crossing remains separate from the playable walkway.
+
+The far landing now forks onto a graded trail to the east jungle pool. The
+route uses measured terrain supports and stays on the temple bank. Acceptance
+checked 22 walking destinations, 23 route edges, 39,517 connected west-bank
+cells, and 2,464 east-bank cells. A fresh visit starts in free walking, with
+the guided route available at landmarks.

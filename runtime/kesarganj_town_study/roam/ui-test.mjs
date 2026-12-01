@@ -40,8 +40,11 @@ const hit=(label)=>{const b=elements.menu.children.find(x=>x.textContent===label
 const select=(id)=>{const e=elements.menu.children.find(x=>x.tag==='select');assert(e);e.value=id;e.events.change();};
 function until(node){let limit=0;while(status().node!==node){assert(++limit<2600,node);msec+=70;cb(msec);}}
 assert.equal(status().node,'entry');
+assert.equal(status().manual,true);
+hit('Guided route');for(let i=0;i<10;i++){msec+=70;cb(msec);}
 hit('Walk to the ghat'); hit('Walking pace');until('dock');
-hit('Board ferry');until('landing');hit('Climb to the temple');until('temple');
+hit('Board ferry');until('landing');select('east_pond');until('east_pond');hit('Back to the landing');until('landing');
+hit('Climb to the temple');until('temple');
 hit('Back to the landing');until('landing');hit('Board ferry');until('dock');
 select('station');until('station');assert(commands>100);
 assert(status().visited.includes('tea'));assert(status().visited.includes('temple'));
