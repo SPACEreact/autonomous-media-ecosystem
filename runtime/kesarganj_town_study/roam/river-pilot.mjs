@@ -1,4 +1,4 @@
-import {BERTH_INSET,pathSample} from './route.mjs';
+import {BERTH_INSET,pathSample,riverCrossSection} from './route.mjs';
 
 // Pilot the river reach between the railway and highway bridges.
 export class RiverPilot {
@@ -36,11 +36,7 @@ export class RiverPilot {
   }
   inChannel(x,y){
     if(y<34||y>190)return false;
-    let i=1;
-    while(this.river[i][0]<y)i++;
-    const [a,b]=[this.river[i-1],this.river[i]];
-    const t=(y-a[0])/(b[0]-a[0]);
-    const center=a[1]+(b[1]-a[1])*t,width=a[2]+(b[2]-a[2])*t;
+    const [center,width]=riverCrossSection(this.river,y);
     return Math.abs(x-center)<width-1.15;
   }
   update(dt,throttle,steer){

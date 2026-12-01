@@ -35,7 +35,7 @@ try{
   for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);
   // Mark the context as acquired before shader work so a failure can switch to a fresh canvas.
   viewMode='3D';
-  draw=sceneView(view,index,buf.buffer);
+  draw=sceneView(view,index,buf.buffer,data);
   mode.textContent='3D preview · keyboard or touch';
   view.addEventListener('webglcontextlost',e=>{e.preventDefault();initMap('GPU reset');});
 }catch(e){initMap(e.message||'setup');}
@@ -291,7 +291,8 @@ function loop(now){
   }
   const pose=pilot.state?pilot.camera:walkPose;
   draw(manual&&!roam.leg?{pose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000,
-    pilot.state?pilot.boat:roam.ferryPose(),story.shot(),story.night);
+    pilot.state?pilot.boat:roam.ferryPose(),story.shot(),
+    Math.max(story.night,.85*Math.max(0,(1-Math.cos(now*Math.PI/385000))*.5-.12)));
   sync();
   if(now-lastSave>=1000){saveWalk();lastSave=now;}
   requestAnimationFrame(loop);

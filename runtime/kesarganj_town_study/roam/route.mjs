@@ -1,3 +1,10 @@
+export function riverCrossSection(river,y){
+  let i=1;
+  while(i<river.length-1&&river[i][0]<y)i++;
+  const [a,b]=[river[i-1],river[i]];
+  const t=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0])));
+  return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+}
 export const BERTH_INSET=1.72;
 export function pathSample(points,arc,distance){
   let i=1;

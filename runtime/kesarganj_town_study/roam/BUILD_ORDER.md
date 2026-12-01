@@ -63,3 +63,7 @@ the guided route available at landmarks.
 The boat can now be piloted between the river bridges. The steering test drove
 both directions, docked at both jetties and pushed against the channel boundary.
 The regular ferry service retains its out-and-back test.
+
+The river now has surface fish and surfacing river dolphins. Fireflies follow
+the evening light near the grove, ponds and ghat. Two-cycle checks sampled the
+river habitat bounds. The large jungle animals and cast routines are pending.

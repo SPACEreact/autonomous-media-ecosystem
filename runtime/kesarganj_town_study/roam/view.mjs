@@ -75,6 +75,7 @@ void main(){
  vec3 lit=mix(col,vec3(.643,.702,.628),fog);
  vec3 night=lit*vec3(.24,.40,.45)+vec3(.016,.023,.031);
  if(uSurface==6)night=col*.66+vec3(.036,.068,.076);
+ if(uSurface==8){oColor=vec4(1.,.84,.45,1.);return;}
  oColor=vec4(mix(lit,night,uNight),1.);
 }`;
 const sub=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
@@ -101,7 +102,7 @@ function visible(bounds,planes){
   return planes.every(([x,y,z,d])=>
     x*(x>=0?hi[0]:lo[0])+y*(y>=0?hi[1]:lo[1])+z*(z>=0?hi[2]:lo[2])+d>=-.003);
 }
-export function sceneView(el,index,data) {
+export function sceneView(el,index,data,world=null) {
   const gl=el.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});
   if(!gl)throw new Error('WebGL2 unavailable');
   function shader(type,src){const h=gl.createShader(type);gl.shaderSource(h,src);gl.compileShader(h);
@@ -168,6 +169,7 @@ export function sceneView(el,index,data) {
     clothIndices.push(a,b,b+panels,a,b+panels,a+panels);
   }
   const witness=mesh(new Float32Array(cloth),new Uint8Array(clothColors),new Uint32Array(clothIndices),6);
+  const animal=world?wildlifeMeshes(mesh):null;
   function drawMesh(m){gl.bindVertexArray(m.vao);gl.uniform1i(uSurface,m.flag);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   let eyeZ=null, t0=0;
@@ -186,14 +188,20 @@ export function sceneView(el,index,data) {
     gl.uniformMatrix4fv(uVP,false,project);gl.uniform3fv(uEye,eye);gl.uniform1f(uTime,time);gl.uniform1f(uNight,night);
     const planes=clipPlanes(project);
     for(const m of draw)if(visible(m.bounds,planes))drawMesh(m);
-    function drawProp(prop,{pose:[x,y,z],yaw}){
-      const cs=Math.cos(yaw),sn=Math.sin(yaw);
-      const transform=[cs,sn,0,0,-sn,cs,0,0,0,0,1,0,x,y,z,1],combined=[];
+    function drawProp(prop,{pose:[x,y,z],yaw,pitch=0}){
+      const cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+      const transform=[cs*cp,sn*cp,sp,0,-sn,cs,0,0,-cs*sp,-sn*sp,cp,0,x,y,z,1],combined=[];
       for(let i=0;i<4;i++)for(let j=0;j<4;j++)combined.push(project[j]*transform[4*i]+project[j+4]*transform[4*i+1]+project[j+8]*transform[4*i+2]+project[j+12]*transform[4*i+3]);
+      const relative=[eye[0]-x,eye[1]-y,eye[2]-z];
+      gl.uniform3fv(uEye,[dot(relative,transform.slice(0,3)),dot(relative,transform.slice(4,7)),dot(relative,transform.slice(8,11))]);
       gl.uniformMatrix4fv(uVP,false,combined);drawMesh(prop);
     }
     if(ferry)drawProp(deck,ferry);
     if(shot)drawProp(witness,{pose:shot.actor,yaw:shot.yaw});
+    for(const item of wildlifeAt(world,time,night,eye)){
+      const bounds=[item.pose.map(v=>v-1.1),item.pose.map(v=>v+1.1)];
+      if(visible(bounds,planes))drawProp(animal[item.kind],item);
+    }
   };
 }
 export function mapView(el,map) {
