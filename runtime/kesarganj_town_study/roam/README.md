@@ -22,14 +22,19 @@ Walking is bounded to the connected lanes and stairs. House interiors, the cast,
 
 ## Build
 
-From the parent town study folder, generate monsoon-air.blend and finish-checks.json using MONSOON_AIR.md and MONSOON_FINISH.md. Run these steps with the script paths adjusted to match the checkout:
+From the town-study folder, run:
 
-    blender -b /tmp/air/monsoon-air.blend -t 8 --python-exit-code 1 --python roam/export_roam.py -- . /tmp/roam /tmp/monsoon/finish-checks.json
-    python3 roam/pack.py /tmp/roam "/tmp/roam/Kesarganj - River Crossing.html"
-    node roam/test.mjs /tmp/roam/route.json
-    node roam/foot-test.mjs /tmp/roam/walk.json /tmp/roam/route.json
-    node roam/ui-test.mjs "/tmp/roam/Kesarganj - River Crossing.html"
-    python3 roam/gpu-check.py /tmp/roam /tmp/roam/screens  # optional Linux Mesa / Pillow
+    bash roam/build.sh /tmp/kesarganj
+
+Requires Blender 4.3, Python 3 and Node.js. The build uses the tracked Rhea GLB
+and creates the scene files, collision field, offline HTML and acceptance checks.
+Open `/tmp/kesarganj/roam/Kesarganj.html`. Use a local HTTP server for a stable
+browser origin when testing persistence across reloads.
+
+Progress saves on land. A reload during a ferry trip returns to the last saved
+dock. Press C or tap **Camera** to hide the HUD. Press C again, or tap its
+upper-right corner, to restore it. Keyboard walking and drag-to-look stay active.
+Touch walking controls return with the HUD.
 
 ## Acceptance checked
 

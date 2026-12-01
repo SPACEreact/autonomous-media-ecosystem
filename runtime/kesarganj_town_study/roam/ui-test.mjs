@@ -18,21 +18,22 @@ class Fake {
 }
 class HTMLSelectElement extends Fake {}
 class HTMLButtonElement extends Fake {}
-const handlers={};
+const handlers={},storage=new Map(),bodyClasses=new Set();
 const doc={
+  body:{classList:{toggle(k,on){if(on)bodyClasses.add(k);else bodyClasses.delete(k);}}},
   getElementById(id){return elements[id];},
   createElement(k){return k==='button'?new HTMLButtonElement(k):k==='select'?new HTMLSelectElement(k):new Fake(k);},
   addEventListener(type,fn){handlers[type]=fn;},
 };
-const elements=Object.fromEntries(['menu','status','location','mode','view','movement','help','compass'].map(x=>[x,new Fake(x,x)]));
+const elements=Object.fromEntries(['menu','status','location','mode','view','movement','help','compass','camera'].map(x=>[x,new Fake(x,x)]));
 for(const x of ['route-data','mesh-index','mesh-data','foot-data']){
  const raw=html.match(new RegExp('id="'+x+'">([\\s\\S]*?)</script>'))?.[1];
  assert(raw,x);elements[x]=new Fake(x,x);elements[x].textContent=raw;
 }
-const sandbox={document:doc,location:{hash:''},window:{},performance:{now:()=>msec},innerWidth:390,innerHeight:844,
+const sandbox={document:doc,location:{hash:''},window:{localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:(k)=>storage.get(k)}},performance:{now:()=>msec},innerWidth:390,innerHeight:844,
  requestAnimationFrame:(n)=>cb=n,HTMLSelectElement,HTMLButtonElement,Math,atob,Uint8Array,Float32Array,Uint32Array};
 const src=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
-assert(src);vm.runInNewContext(src,sandbox);
+assert(src);vm.runInNewContext(src,{...sandbox});
 assert.match(elements.mode.textContent,/Map fallback/);
 const status=()=>sandbox.window.kesarganjStatus();
 const hit=(label)=>{const b=elements.menu.children.find(x=>x.textContent===label);assert(b,label);b.events.click();};
@@ -64,3 +65,16 @@ select('dock');until('dock');hit('Walk yourself');assert.equal(status().near,'do
 hit('Board ferry');until('landing');assert.equal(status().manual,true);
 hit('Board ferry');until('dock');assert.equal(status().manual,true);
 console.log('packaged UI logic drove all ferry and walk states; 390x844 map fallback issued '+commands+' canvas draw commands');
+elements.camera.events.click();
+assert(bodyClasses.has('filming'));
+handlers.keydown({code:'KeyC'});
+assert(!bodyClasses.has('filming'));
+hit('Board ferry');until('landing');
+for(let i=0;i<20;i++){msec+=70;cb(msec);}
+const landed=status();
+sandbox.window={localStorage:sandbox.window.localStorage};
+vm.runInNewContext(src,{...sandbox});
+assert.equal(status().manual,true);
+assert.deepEqual([...status().pose],[...landed.pose]);
+hit('Board ferry');until('dock');
+console.log('Camera mode toggled and a far-bank checkpoint survived reload and returned by ferry.');

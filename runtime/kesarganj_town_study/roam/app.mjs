@@ -33,26 +33,62 @@ try{
   view.addEventListener('webglcontextlost',e=>{e.preventDefault();initMap('GPU reset');});
 }catch(e){initMap(e.message||'setup');}
 const compass=elm('compass'),paintCompass=compassView(compass,data);
-let compassTick=-1;
+let compassTick=-1, filming=false;
 let paused=false,fast=false,notice='',lastNode=null,lastLeg=null,lastSpeed=false,lastPaused=false;
+const SAVE_KEY='kesarganj-roam-v1';
+function saveWalk(){
+  if(roam.leg||transfer)return; // During a crossing, keep the last safe dock.
+  try{
+    window.localStorage.setItem(SAVE_KEY,JSON.stringify({
+      manual,pose:manual?walkPose:roam.pose,node:manual?near:roam.node,
+      heading,look,tilt,ferryDock:roam.ferryDock,visited:[...roam.visited],
+    }));
+  }catch{} // Offline file storage can be disabled by the browser.
+}
+function resumeWalk(){
+  try{
+    const save=JSON.parse(window.localStorage.getItem(SAVE_KEY));
+    if(!save||!Array.isArray(save.pose)||save.pose.length!==3||!save.pose.every(Number.isFinite))return;
+    if(![save.heading,save.look,save.tilt].every(Number.isFinite))return;
+    const stop=stops.find(([id])=>id===save.node);
+    if(save.manual){
+      const cell=feet.cell(...save.pose);
+      if(!feet.edges[cell]||Math.abs(feet.z(cell)-save.pose[2])>.04)return;
+      manual=true;walkPose=[...save.pose];
+    }else if(!stop)return;
+    if(stop){roam.node=stop[0];roam.pose=[...stop[1]];}
+    if(['dock','landing'].includes(save.ferryDock))roam.ferryDock=save.ferryDock;
+    if(Array.isArray(save.visited))roam.visited=new Set(save.visited.filter(id=>Object.hasOwn(data.places,id)));
+    ({heading,look,tilt}=save);
+  }catch{}
+}
+function toggleCamera(){
+  filming=!filming;
+  elm('camera').setAttribute('aria-pressed',String(filming));
+  document.body.classList.toggle('filming',filming);
+  clearMotion();
+}
 function lbl(id){return data.places[id]?.label||id;}
 function button(text,fn,primary=false){
   const b=document.createElement('button');b.textContent=text;b.type='button';
   if(primary)b.className='primary';b.addEventListener('click',fn);menu.append(b);return b;
 }
 function choose(id){
+  saveWalk();
   if(!roam.plan(id)){notice='Reach the opposite bank using the ferry first.';sync(true);return;}
   paused=false;look=0;notice='';sync(true);
 }
 function ferry(){
   if(manual&&!roam.leg){
     if(transfer||!['dock','landing'].includes(near))return;
+    saveWalk();
     transfer={id:near,from:[...walkPose],to:roam.positionAtNode(near),clock:0,board:true};
     clearMotion();sync(true);return;
   }
   applyFerry();
 }
 function applyFerry(){
+  saveWalk();
   const result=roam.ferry();
   if(!result)return;
   if(result==='called')notice='The ferry has been called to this dock. Board when ready.';
@@ -155,6 +191,7 @@ function walkFrame(dt,k){
   const id=currentStop(walkPose);if(id)roam.visited.add(id);
 }
 document.addEventListener('keydown',e=>{
+  if(e.code==='KeyC'&&!e.repeat&&document.body){toggleCamera();return;}
   if(manual&&!roam.leg&&keys.includes(e.code)){e.preventDefault();held.add(e.code);return;}
   if(manual&&e.code==='KeyE'){ferry();return;}
   if(e.target instanceof HTMLSelectElement||e.target instanceof HTMLButtonElement)return;
@@ -167,7 +204,7 @@ document.addEventListener('keyup',e=>held.delete(e.code));
 window.addEventListener?.('blur',clearMotion);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-let time=performance.now();
+let time=performance.now(),lastSave=time;
 function loop(now){
   const dt=Math.max(0,Math.min(.07,(now-time)/1000));time=now;
   if(transfer){
@@ -181,7 +218,10 @@ function loop(now){
   }else if(roam.leg&&!paused){
     const speed=fast?(roam.leg.mode==='ferry'?5.0:5.0):(roam.leg.mode==='ferry'?2.65:2.14);
     roam.update(speed*dt);
-    if(manual&&!roam.leg){walkPose=feet.near(roam.pose,.85)??[...roam.pose];clearMotion();sync(true);}
+    if(!roam.leg){
+      if(manual){walkPose=feet.near(roam.pose,.85)??[...roam.pose];clearMotion();sync(true);}
+      saveWalk();
+    }
   }else if(manual){
     walkFrame(dt,new Set([...held,...pointerHeld.values()]));
   }
@@ -192,8 +232,14 @@ function loop(now){
     compassTick=Math.floor(now/100);paintCompass(walkPose,heading+look);
   }
   draw(manual&&!roam.leg?{pose:walkPose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000);
-  sync();requestAnimationFrame(loop);
+  sync();
+  if(now-lastSave>=1000){saveWalk();lastSave=now;}
+  requestAnimationFrame(loop);
 }
+elm('camera')?.addEventListener('click',toggleCamera);
+window.addEventListener?.('pagehide',saveWalk);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWalk();});
+resumeWalk();
 sync(true);requestAnimationFrame(loop);
 // Read-only state for acceptance tests: no controls or hidden navigation shortcuts.
 Object.defineProperty(window,'kesarganjStatus',{value:()=>({viewMode,node:manual&&!roam.leg?near:roam.node,mode:roam.leg?.mode??null,visited:[...roam.visited],manual,near,pose:[...(manual&&!roam.leg?walkPose:roam.pose)]})});

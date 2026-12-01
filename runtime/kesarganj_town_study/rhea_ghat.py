@@ -22,6 +22,7 @@ old=set(bpy.data.objects)
 bpy.ops.import_scene.gltf(filepath=str(args.rhea.resolve()))
 added=[o for o in bpy.data.objects if o not in old]
 arm,=[o for o in added if o.type=='ARMATURE']
+arm.name='rhea_3d'
 body,=[o for o in added if o.type=='MESH' and any(m.type=='ARMATURE' and m.object==arm for m in o.modifiers)]
 for o in added:
     if o.type=='MESH' and o!=body:o.hide_render=True

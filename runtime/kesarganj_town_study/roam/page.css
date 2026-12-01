@@ -21,3 +21,7 @@ option{color:var(--ivory)}
 #movement button{min-width:47px;min-height:44px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
 #movement button:active{background:#d6ad6c;color:#182920}
 #compass{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));right:clamp(12px,3vw,29px);width:112px;height:80px;border-radius:9px;border:1px solid #b5ab7f77;pointer-events:none}
+#camera{position:fixed;z-index:3;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 88px)}
+.filming header,.filming footer,.filming #compass{visibility:hidden}
+.filming #camera{top:max(12px,env(safe-area-inset-top));opacity:0}
+.filming #camera:hover,.filming #camera:focus-visible{opacity:1}

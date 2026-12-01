@@ -9,3 +9,20 @@ Treat the existing main and live Pages as production. Keep these iterative slice
 5. **Release:** validate keyboard and touch, phone heat and frame time, reload/recovery, camera clipping, ferry round trip, and story shooting on one set. Separate offline film quality from runtime budgets. No direct production merge from this roadmap.
 
 The owner explicitly asked for a naturally grown, reachable world and for the painterly look to hold up in 3D. Keep this as a living build checklist, not a claim that the rest of the world already works.
+
+## Playable-town milestones
+
+Work from the upstream river-town layout with the existing cast assets. Keep each
+milestone buildable with `bash roam/build.sh /tmp/kesarganj`.
+
+| Milestone | Acceptance gate |
+| --- | --- |
+| 1. Reproducible playtest | Build from tracked assets. Verify guided and manual ferry return, land checkpoints, and HUD-free camera controls. |
+| 2. Connected map | Add the railway bridge, jungle trails, ponds and navigable river. Audit the named landmarks and both banks with the same collision field. Fit boarding, deck and landing transitions. |
+| 3. Monsoon Gouache | Use matched street-height, vertical-film and opposite-bank captures. Check tactile near surfaces, shape hierarchy, shadows and uninterrupted distance haze. Record settings and obtain approval before promoting any candidate. |
+| 4. Town life and Grove | Preserve the existing cast, ground limbs against actual supports and check physical separation. Add wildlife to its own habitat. Make Rhea's investigation playable through the phone-drop ending and return to roam. |
+| 5. Device acceptance | Run desktop and physical Android movement, collisions, reload, camera, ferry and story. Report frame times on the devices used. |
+
+Keep the work on the playable-town branch. Production main and the live playtest
+require owner approval. The online and offline renderers retain their separate
+budgets.
