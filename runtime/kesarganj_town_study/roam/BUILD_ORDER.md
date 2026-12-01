@@ -48,3 +48,8 @@ Rhea's first-person Grove story now plays within the connected town. Chromium
 WebGL exercised the house interaction, collision-driven keyboard movement to the
 grove, aim and record, escape, dropped-phone shot, return to roaming and reload.
 No cast locomotion or wildlife is included in that story slice.
+
+The station now connects to a raised overlook alongside the railway bridge.
+The station approach, masonry guards and deck share the exported pedestrian
+collision field. Collision traversal passed from the turnoff to the overlook.
+The track crossing remains separate from the playable walkway.

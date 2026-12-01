@@ -10,7 +10,7 @@ src,out,manifest=map(Path,argv)
 sys.path.insert(0,str(src.resolve()))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from world import D,points,sample,river,stair_nodes,WATER,bank_distance
-from route_surfaces import apply
+from route_surfaces import apply,station_overlook
 from walk_grid import bake
 D['places']['vikram']={'xy':[75,104], 'label':'Below Vikram’s balcony'}
 out.mkdir(parents=True,exist_ok=True)
@@ -30,6 +30,9 @@ if look not in ('baseline','gouache'):
 recipe=json.loads(Path(__file__).with_name('gouache.json').read_text()) if look=='gouache' else None
 light=Vector(recipe['direct_light'] if recipe else (-.47,.28,.83))
 ramp,aarav,shore=apply(ll,sc)
+D['places']['rail']={'xy':[67,23.45],'label':'Railway bridge overlook'}
+rail_route={'mode':'walk','nodes':['station','rail'],'via':[[52,11.2],[61.2,14],[63.4,18],[63.5,23.45]],'width':2.9}
+D['routes'].append(rail_route)
 ghat='Storybook curved ghat, physical tread mesh'
 switch='Stone switchback to the other bank temple'
 road=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat])
@@ -40,6 +43,11 @@ def smooth(pts):
     for _ in range(2):
         pts=[pts[0],*((a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])) for a,b in zip(pts,pts[1:]) for f in (.25,.75)),pts[-1]]
     return pts
+rail_path=list(sample(smooth(points(rail_route)),.35))
+floor,n,index,dist=road.ray_cast(Vector((*rail_path[0],15)),Z,30)
+if floor is None:raise RuntimeError('Station ramp has no approach support')
+rail,rail_wall=station_overlook(ll,sc,floor.z,rail_path+[(67.9,23.45)])
+road=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,rail])
 roads=[];probes=0
 def support(tree,x,y,z=15,depth=30):
     global probes
@@ -108,9 +116,9 @@ graph={'routes':roads,'places':D['places'],'waterline':WATER,'bounds':D['bounds'
        'river':[[y,*river(y)] for y in range(-23,234,2)],'support_probes':probes,'support_fallbacks':0,'targeted_clearance_probes':clearance_probes}
 (out/'route.json').write_text(json.dumps(graph,separators=(',',':'))+'\n')
 walls=['stone','wood','hero bark','shadow','brick','roof','cream','ivory','dark',
-       'indigo','red','ochre','pink','Grounded temple retaining wall','Chamfered temple embankment',
+       'indigo','red','ochre','pink','Grounded temple retaining wall','Chamfered temple embankment',rail_wall,
        *[o.name for o in sc.objects if o.name.startswith(('Shrine ','Broken rocks'))]]
-feet=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,switch,'stone','wood'])
+feet=bvh(['ground','gravel','road','bank',ramp,aarav,shore,ghat,switch,'stone','wood',rail])
 walk=bake(roads,road,feet,bvh(walls),bank_distance,river,WATER)
 (out/'walk.json').write_text(json.dumps(walk,separators=(',',':'))+'\n')
 print('WALK GRID',walk['walkable'],'candidate cells')
@@ -182,7 +190,7 @@ for o in list(sc.objects):
         pn=feed(xyz.tobytes());cn=feed(color);ti=feed(indices.tobytes())
         flag=(1 if o.name=='water' else 2 if o.name.startswith('ripple') else
               3 if o.name in ('stone','gravel','Storybook curved ghat, physical tread mesh',
-                             'Stone switchback to the other bank temple','Chamfered temple embankment',aarav,shore) else
+                             'Stone switchback to the other bank temple','Chamfered temple embankment',aarav,shore,rail,rail_wall) else
               4 if o.name in ('wood','hero bark') else
               5 if o.name.startswith(('leaf','peepal')) else 0)
         lo=[min(xyz[k::3]) for k in range(3)]

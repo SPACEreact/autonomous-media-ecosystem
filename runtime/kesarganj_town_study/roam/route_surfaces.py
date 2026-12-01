@@ -1,6 +1,7 @@
 """Small physical fixes to the offline playtest mesh; leave the film set untouched."""
 import bpy
-from math import hypot
+from mathutils import Vector
+from math import hypot,atan2
 
 def adjust_stone(objects):
     # An actual gap in the south bridge parapet, aligned to the rising town spur.
@@ -61,3 +62,49 @@ def apply(objects,scene):
                     (65.375,60.0833,1.94),(65.875,59.75,1.879),(66.625,59.25,1.682),G],1.10,gravel,scene),
             surface('Ghat shore path',[(63.25,57.5,1.847),(64,57.8,1.91),
                     (64.75,58.1,1.85),(65.75,58.5,1.72),G],1.03,sand,scene))
+
+def station_overlook(objects,scene,station_z,path):
+    """Raised side walk along the south face of the railway bridge."""
+    # Follow a shallow ramp from the station level to the bridge observation deck.
+    end_z=5.15
+    length=[0.]
+    for a,b in zip(path,path[1:]):
+        length.append(length[-1]+hypot(b[0]-a[0],b[1]-a[1]))
+    points=[(x,y,station_z+(end_z-station_z)*min(1,d/(length[-1]-3.2)))
+            for (x,y),d in zip(path,length)]
+    gravel=objects['gravel'].data.materials[0]
+    stone=objects['stone'].data.materials[0]
+    deck=surface('Station bridge walkway',points,1.45,gravel,scene)
+    barriers=[]
+    def block(name,center,scale,angle):
+        bpy.ops.mesh.primitive_cube_add(size=1,location=center,rotation=(0,0,angle))
+        ob=bpy.context.object
+        ob.name=name
+        ob.scale=scale
+        ob.data.materials.append(stone)
+        barriers.append(ob.name)
+    for i,(a,b) in enumerate(zip(points,points[1:])):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        d=hypot(dx,dy)
+        side=Vector((-dy/d,dx/d))
+        x,y,z=((a[j]+b[j])*.5 for j in range(3))
+        if i%4==0 and i>12:
+            for sign in (-1,1):
+                block('Station walkway pier',(x+side.x*.47*sign,y+side.y*.47*sign,(z+.22)*.5),
+                      (.46,.46,z-.22),0)
+        if i>12:
+            for sign in (-1,1):
+                block('Station walkway parapet',(x+side.x*.96*sign,y+side.y*.96*sign,z+.23),
+                      (d+.055,.15,.64),atan2(dy,dx))
+    x,y,z=points[-1]
+    dx,dy=x-points[-2][0],y-points[-2][1]
+    d=hypot(dx,dy)
+    block('Station overlook end rail',(x-dx/d*.025,y-dy/d*.025,z+.26),(.19,2.0,.69),atan2(dy,dx))
+    bpy.ops.object.select_all(action='DESELECT')
+    for name in barriers:objects[name].select_set(True)
+    bpy.context.view_layer.objects.active=objects[barriers[0]]
+    bpy.ops.object.join()
+    guard=bpy.context.object
+    guard.name='Station walkway masonry'
+    bpy.context.view_layer.update()
+    return deck,guard.name
