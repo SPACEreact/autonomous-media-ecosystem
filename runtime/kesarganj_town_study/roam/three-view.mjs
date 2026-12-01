@@ -14,6 +14,8 @@ function threeScene(canvas,index,buffer,world){
   const daylight=new THREE.Color(0xa6bcce),nightSky=new THREE.Color(0x172230);
   const templeAir=new THREE.Color(0xc6cfdf),templeZenith=new THREE.Color(0x819bcd),skyFill=new THREE.Color(0xdbe8ff),templeFill=new THREE.Color(0xc5d5f6);
   const sunColor=new THREE.Color(0xffe4c3),templeSun=new THREE.Color(0xffdfc0);
+  const laneAir=new THREE.Color(0xc4d1d7),lanternSky=new THREE.Color(0x94accb);
+  const laneFill=new THREE.Color(0xc7d9ee),laneSun=new THREE.Color(0xffdeb3);
   const ambient=new THREE.HemisphereLight(0xdbe8ff,0x8d795d,1.85);
   ambient.position.set(0,0,1);
   scene.add(ambient);
@@ -53,6 +55,8 @@ function threeScene(canvas,index,buffer,world){
         sky=mix(sky,cloud,wisps*mix(.44,.61,dream)*(1.-night));
         float nacre=exp(-pow((d.z-.09)*7.,2.))*dream*(1.-night);
         sky=mix(sky,vec3(.89,.70,.65),nacre*.28);
+        float halo=pow(max(0.,dot(d,normalize(vec3(-.61,-.78,.13)))),10.);
+        sky=mix(sky,vec3(1.,.79,.58),halo*.44*dream*(1.-night));
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`
@@ -172,6 +176,9 @@ function threeScene(canvas,index,buffer,world){
                   vec3 verge=mix(grass,dirt,earth);
                   float strip=1.-smoothstep(.48,1.35,abs(laneDepth));
                   paint.rgb=mix(paint.rgb,verge,strip*seamFade);
+                  float wash=paintWash(worldXY*vec2(.76,1.40));
+                  vec3 stroke=mix(vec3(.74,.82,.89),vec3(1.16,1.06,.91),wash);
+                  paint.rgb*=mix(vec3(1.),stroke,.58*seamFade);
                 `:`
                   float above=roamPosition.z-edge.g*12.;
                   float creep=.30+paintWash(worldXY*.8)*.46+pigment*.48;
@@ -271,6 +278,12 @@ function threeScene(canvas,index,buffer,world){
   flecks.castShadow=true;
   scene.add(flecks);
   const animateTemple=dressTemple(scene,world,templeGround);
+  const laneHaze=new THREE.Group();
+  scene.add(laneHaze);
+  const laneMist=painterMist(laneHaze,0xe5e4e1,.38,[
+    [45,145,6.7,37,9,.09,.27],[54,138,7.5,38,8,.10,.39],
+    [38,132,8.6,35,9,.12,.34],[54,152,5.85,29,7,.27,.22]
+  ]);
   const {deck,witness}=roamPropMeshes(mesh);
   scene.add(deck,witness);
   const prototypes=wildlifeMeshes(mesh), pools={};
@@ -309,17 +322,18 @@ function threeScene(canvas,index,buffer,world){
     camera.lookAt(direction.add(camera.position));
     sky.position.copy(camera.position);
     const nearTemple=1-THREE.MathUtils.smoothstep(Math.hypot(eye[0]-126,eye[1]-68),10,38);
-    scene.fog.color.copy(daylight).lerp(templeAir,nearTemple).lerp(nightSky,night);
-    scene.fog.density=.0065+.014*nearTemple;
-    ambient.color.copy(skyFill).lerp(templeFill,nearTemple);
-    sun.color.copy(sunColor).lerp(templeSun,nearTemple);
+    const nearLane=(1-THREE.MathUtils.smoothstep(Math.hypot(eye[0]-52,eye[1]-168),13,36))*(1-night);
+    scene.fog.color.copy(daylight).lerp(templeAir,nearTemple).lerp(laneAir,nearLane).lerp(nightSky,night);
+    scene.fog.density=.0065+.014*nearTemple+.020*nearLane;
+    ambient.color.copy(skyFill).lerp(templeFill,nearTemple).lerp(laneFill,nearLane);
+    sun.color.copy(sunColor).lerp(templeSun,nearTemple).lerp(laneSun,nearLane);
     sky.material.uniforms.horizon.value.copy(scene.fog.color);
-    sky.material.uniforms.zenith.value.setHex(0x688bb6).lerp(templeZenith,nearTemple).lerp(nightSky,night);
-    sky.material.uniforms.dream.value=nearTemple;
+    sky.material.uniforms.zenith.value.setHex(0x688bb6).lerp(templeZenith,nearTemple).lerp(lanternSky,nearLane).lerp(nightSky,night);
+    sky.material.uniforms.dream.value=Math.max(nearTemple,nearLane);
     sky.material.uniforms.night.value=night;
     waterTime.value=time;
-    sun.intensity=(1.9-.30*nearTemple)*(1-night*.97);
-    ambient.intensity=(1.85+.24*nearTemple)*(1-night*.78);
+    sun.intensity=(1.9-.30*nearTemple-.19*nearLane)*(1-night*.97);
+    ambient.intensity=(1.85+.24*nearTemple+.34*nearLane)*(1-night*.78);
     if(target.distanceToSquared(camera.position)>144){
       target.copy(camera.position);
       sun.target.position.copy(target);
@@ -341,6 +355,8 @@ function threeScene(canvas,index,buffer,world){
       place(pool[i],actor.pose,actor.yaw,actor.pitch);
     }
     if(p[0]>108&&p[0]<147&&p[1]>49&&p[1]<85)animateTemple(time,night);
+    laneHaze.visible=nearLane>.01;
+    if(laneHaze.visible)laneMist(time,nearLane);
     renderer.render(scene,camera);
   };
 }

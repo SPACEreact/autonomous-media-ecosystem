@@ -82,3 +82,13 @@ including the centre of the seam. Terrain height in the same raster anchors
 feathered moss and damp colour to the foot of walls instead of to a global
 height. This is material shading. The mesh edges and collision data remain
 the same.
+
+### Dreamy turnoff
+
+The turnoff adds a depth-based colour progression from warm front walls
+to cool distant shapes. The look blends in around the turnoff over a
+13-to-36-metre range and fades during the night state. The same world-space
+vapor shader as the temple places four feathered mist strips behind the
+near trees and houses. The diffuse lane shader adds a low-frequency paint
+wash over the existing material transitions. Test both from the entrance and
+from a closer view along the curve.
