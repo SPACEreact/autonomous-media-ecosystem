@@ -191,6 +191,50 @@ function visible(bounds,planes){
   return planes.every(([x,y,z,d])=>
     x*(x>=0?hi[0]:lo[0])+y*(y>=0?hi[1]:lo[1])+z*(z>=0?hi[2]:lo[2])+d>=-.003);
 }
+function roamPropMeshes(mesh){
+  // Five cross-sections form a double-ended, open wooden ferry. End
+  // planks meet the jetty at deck height in either direction.
+  const boatPositions=[],boatColors=[],boatIndices=[];
+  function boatFace(vertices,color){
+    const first=boatPositions.length/3;
+    for(const v of vertices){boatPositions.push(...v);boatColors.push(...color,255);}
+    for(let i=1;i+1<vertices.length;i++)boatIndices.push(first,first+i,first+i+1);
+  }
+  const sections=[[-1.88,.12],[-1.24,.63],[0,.75],[1.24,.63],[1.88,.12]];
+  for(let k=1;k<sections.length;k++){
+    const [x,w]=sections[k-1], [u,v]=sections[k];
+    boatFace([[x,-w,0],[x,w,0],[u,v,0],[u,-v,0]],k%2?[133,101,62]:[120,89,54]);
+    for(const side of [-1,1]){
+      boatFace([[x,side*w,.24],[u,side*v,.24],[u,side*v*.73,-.46],[x,side*w*.73,-.46]],[83,54,36]);
+      boatFace([[x,side*(w-.08),.24],[x,side*w,.24],[u,side*v,.24],[u,side*(v-.08),.24]],[161,117,71]);
+    }
+  }
+  for(const end of [-1,1]){
+    const x=end*1.88;
+    boatFace([[x,-.12,-.46],[x,.12,-.46],[x,.12,0],[x,-.12,0]],[83,54,36]);
+  }
+  const deck=mesh(new Float32Array(boatPositions),new Uint8Array(boatColors),new Uint32Array(boatIndices),4);
+  // The Witness is an original hooded silhouette. The cut of the cloth
+  // comes from tapered cross-sections, including folds and the face recess.
+  const cloth=[],clothColors=[],clothIndices=[],panels=14;
+  const rings=[[0,.29,.22],[.38,.28,.2],[1.14,.21,.17],[1.36,.29,.20],
+               [1.48,.20,.17],[1.67,.184,.15],[1.82,.118,.11],[1.87,.03,.037]];
+  for(const [height,width,depth] of rings){
+    for(let j=0;j<panels;j++){
+      const theta=2*Math.PI*j/panels,fold=.91+.12*Math.cos(j*2.65+height*.8);
+      const face=height>=1.48&&height<=1.82&&Math.cos(theta)>.68;
+      cloth.push(Math.cos(theta)*depth*(face?.67:fold),Math.sin(theta)*width*fold,height);
+      const shade=Math.max(0,Math.sin(theta+.62))*.4+.60;
+      clothColors.push(...(face?[16,22,23]:[56,83,83].map(c=>Math.round(c*shade))),255);
+    }
+  }
+  for(let k=1;k<rings.length;k++)for(let j=0;j<panels;j++){
+    const a=(k-1)*panels+j,b=(k-1)*panels+(j+1)%panels;
+    clothIndices.push(a,b,b+panels,a,b+panels,a+panels);
+  }
+  const witness=mesh(new Float32Array(cloth),new Uint8Array(clothColors),new Uint32Array(clothIndices),6);
+  return {deck,witness};
+}
 export function sceneView(el,index,data,world=null) {
   const gl=el.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});
   if(!gl)throw new Error('WebGL2 unavailable');
@@ -287,47 +331,7 @@ export function sceneView(el,index,data,world=null) {
     ...mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),surfaceFor(m)),
     bounds:m.bounds
   }));
-  // Five cross-sections form a double-ended, open wooden ferry. End
-  // planks meet the jetty at deck height in either direction.
-  const boatPositions=[],boatColors=[],boatIndices=[];
-  function boatFace(vertices,color){
-    const first=boatPositions.length/3;
-    for(const v of vertices){boatPositions.push(...v);boatColors.push(...color,255);}
-    for(let i=1;i+1<vertices.length;i++)boatIndices.push(first,first+i,first+i+1);
-  }
-  const sections=[[-1.88,.12],[-1.24,.63],[0,.75],[1.24,.63],[1.88,.12]];
-  for(let k=1;k<sections.length;k++){
-    const [x,w]=sections[k-1], [u,v]=sections[k];
-    boatFace([[x,-w,0],[x,w,0],[u,v,0],[u,-v,0]],k%2?[133,101,62]:[120,89,54]);
-    for(const side of [-1,1]){
-      boatFace([[x,side*w,.24],[u,side*v,.24],[u,side*v*.73,-.46],[x,side*w*.73,-.46]],[83,54,36]);
-      boatFace([[x,side*(w-.08),.24],[x,side*w,.24],[u,side*v,.24],[u,side*(v-.08),.24]],[161,117,71]);
-    }
-  }
-  for(const end of [-1,1]){
-    const x=end*1.88;
-    boatFace([[x,-.12,-.46],[x,.12,-.46],[x,.12,0],[x,-.12,0]],[83,54,36]);
-  }
-  const deck=mesh(new Float32Array(boatPositions),new Uint8Array(boatColors),new Uint32Array(boatIndices),4);
-  // The Witness is an original hooded silhouette. The cut of the cloth
-  // comes from tapered cross-sections, including folds and the face recess.
-  const cloth=[],clothColors=[],clothIndices=[],panels=14;
-  const rings=[[0,.29,.22],[.38,.28,.2],[1.14,.21,.17],[1.36,.29,.20],
-               [1.48,.20,.17],[1.67,.184,.15],[1.82,.118,.11],[1.87,.03,.037]];
-  for(const [height,width,depth] of rings){
-    for(let j=0;j<panels;j++){
-      const theta=2*Math.PI*j/panels,fold=.91+.12*Math.cos(j*2.65+height*.8);
-      const face=height>=1.48&&height<=1.82&&Math.cos(theta)>.68;
-      cloth.push(Math.cos(theta)*depth*(face?.67:fold),Math.sin(theta)*width*fold,height);
-      const shade=Math.max(0,Math.sin(theta+.62))*.4+.60;
-      clothColors.push(...(face?[16,22,23]:[56,83,83].map(c=>Math.round(c*shade))),255);
-    }
-  }
-  for(let k=1;k<rings.length;k++)for(let j=0;j<panels;j++){
-    const a=(k-1)*panels+j,b=(k-1)*panels+(j+1)%panels;
-    clothIndices.push(a,b,b+panels,a,b+panels,a+panels);
-  }
-  const witness=mesh(new Float32Array(cloth),new Uint8Array(clothColors),new Uint32Array(clothIndices),6);
+  const {deck,witness}=roamPropMeshes(mesh);
   const animal=world?wildlifeMeshes(mesh):null;
   function drawMesh(m){gl.bindVertexArray(m.vao);gl.uniform1i(uSurface,m.flag);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);

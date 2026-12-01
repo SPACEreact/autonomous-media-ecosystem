@@ -35,8 +35,8 @@ try{
   for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);
   // Mark the context as acquired before shader work so a failure can switch to a fresh canvas.
   viewMode='3D';
-  draw=sceneView(view,index,buf.buffer,data);
-  mode.textContent='3D preview · keyboard or touch';
+  draw=(index.renderer==='three'?threeScene:sceneView)(view,index,buf.buffer,data);
+  mode.textContent=index.renderer==='three'?'Three.js · keyboard or touch':'3D preview · keyboard or touch';
   view.addEventListener('webglcontextlost',e=>{e.preventDefault();initMap('GPU reset');});
 }catch(e){initMap(e.message||'setup');}
 const compass=elm('compass'),paintCompass=compassView(compass,data);

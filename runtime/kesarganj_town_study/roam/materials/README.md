@@ -33,3 +33,16 @@ Source sheet SHA-256 values
 
 - Roadside `703c036a64fb1400d46813842b6a71a5129e3923f2e69e7529afa2ee5ac432e9`
 - Trees and masonry `b09020b7390b954119b1e557f35c26f9da022088eb3eed0452f0d4679bc039c7`
+
+## Three.js playtest
+
+Use the same verge export:
+
+    python3 roam/pack.py /tmp/kesarganj-verge/roam /tmp/Kesarganj.html --generated-materials --three
+
+This build embeds the repository's pinned Three.js r170 module and opens
+offline. It uses standard materials with world-space texture projection,
+height-based bump detail, a warm directional light and a cool hemisphere
+fill. A local shadow map updates as the player moves between areas. Added
+canopy detail is instanced. The existing map fallback remains available
+at `#map`. Route and collision exports are shared with the Verge build.

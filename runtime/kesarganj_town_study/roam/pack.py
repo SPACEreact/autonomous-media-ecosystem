@@ -6,7 +6,10 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('build',type=Path)
 parser.add_argument('output',type=Path)
 parser.add_argument('--generated-materials',action='store_true')
+parser.add_argument('--three',action='store_true')
 args=parser.parse_args()
+if args.three and not args.generated_materials:
+    parser.error('--three requires --generated-materials')
 b,out=args.build,args.output
 route=json.loads((b/'route.json').read_text());mesh=json.loads((b/'mesh.json').read_text())
 walk=json.loads((b/'walk.json').read_text())
@@ -27,6 +30,10 @@ for o in mesh['objects']:
     assert all(o[k]%4==0 for k in ('p','c','i'))
     assert o['p']+o['vc']*12<=len(blob) and o['c']+o['vc']*4<=len(blob) and o['i']+o['ic']*4<=len(blob)
 code='\n'.join(re.sub(r'^import .*?;\n|^export ', '',(s/f).read_text(),flags=re.M) for f in ('route.mjs','river-pilot.mjs','foot.mjs','grove-story.mjs','wildlife.mjs','view.mjs','app.mjs'))
+if args.three:
+    vendor=(s.parents[2]/'loops/production_pipeline/vendor/three.module.min.js').read_bytes()
+    code='import * as THREE from "data:text/javascript;base64,'+base64.b64encode(vendor).decode()+'";\n'+(s/'three-view.mjs').read_text()+'\n'+code
+    mesh['renderer']='three'
 assert '</script' not in code.lower()
 css=(s/'page.css').read_text()
 def payload(id,value):return '<script type="application/json" id="'+id+'">'+json.dumps(value,separators=(',',':')).replace('<','\\u003c')+'</script>'
