@@ -1,10 +1,26 @@
 """Produce a local, double-clickable HTML build without third-party assets or CDN calls."""
-import sys,json,base64,re
+import argparse,json,base64,re
 from pathlib import Path
 s=Path(__file__).resolve().parent
-b=Path(sys.argv[1]);out=Path(sys.argv[2])
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('build',type=Path)
+parser.add_argument('output',type=Path)
+parser.add_argument('--generated-materials',action='store_true')
+args=parser.parse_args()
+b,out=args.build,args.output
 route=json.loads((b/'route.json').read_text());mesh=json.loads((b/'mesh.json').read_text())
 walk=json.loads((b/'walk.json').read_text())
+if args.generated_materials:
+    if not (mesh.get('look') or {}).get('verge_occlusion'):
+        parser.error('--generated-materials requires a gouache-verge export')
+    size=256
+    names=('lime-plaster','meadow','packed-earth','vine-leaves','bark','canopy','sandstone','roof')
+    tiles=[(s/'materials'/f'{name}.rgb').read_bytes() for name in names]
+    if any(len(tile)!=size*size*3 for tile in tiles):
+        raise ValueError('Generated materials must be 256×256 RGB8 tiles')
+    mesh['look']['generated_materials']={
+        'size':size,'layers':len(tiles),'pixels':base64.b64encode(b''.join(tiles)).decode()
+    }
 blob=(b/'mesh.bin').read_bytes()
 assert len(blob)==mesh['bytes']
 for o in mesh['objects']:

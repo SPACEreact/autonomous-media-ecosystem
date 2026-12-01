@@ -9,6 +9,27 @@ precision highp float;
 in vec3 vPosition; in vec3 vColor; uniform vec3 uEye; uniform int uSurface;
 uniform float uTime; uniform float uNight; out vec4 oColor;
 uniform sampler2D uVergeOcclusion;
+#ifdef GENERATED_MATERIALS
+uniform highp sampler2DArray uMaterials;
+
+vec3 materialAt(vec2 uv,float layer){
+  return texture(uMaterials,vec3(uv,layer)).rgb;
+}
+vec3 groundMaterial(vec2 p,float repeatMeters,float layer){
+  vec2 uv=p/repeatMeters;
+  vec2 rotated=mat2(.8,-.6,.6,.8)*uv*.51+vec2(.43,.17);
+  return mix(materialAt(uv,layer),materialAt(rotated,layer),.32);
+}
+vec3 wallMaterial(vec3 p,float repeatMeters,float layer){
+  vec3 weights=abs(cross(dFdx(p),dFdy(p)));
+  weights*=weights;
+  weights/=max(dot(weights,vec3(1.)),1.e-18);
+  vec3 q=p/repeatMeters;
+  return materialAt(q.yz,layer)*weights.x+
+         materialAt(q.xz,layer)*weights.y+
+         materialAt(q.xy,layer)*weights.z;
+}
+#endif
 uniform vec4 uVergeBounds;
 float salt(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 float noise2(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
@@ -58,6 +79,10 @@ void main(){
    float lichen=smoothstep(.59,.80,noise2(uv*3.2)*.72+noise2(uv*18.)*.28);
    col=mix(col,col*vec3(.79,.90,.63),lichen*.60*closeDetail);
    col+=(grain*.045+(top-.45)*.05)*closeDetail;
+#ifdef GENERATED_MATERIALS
+   vec3 stone=wallMaterial(p,2.0,6.);
+   col*=mix(vec3(1.),stone/vec3(.58,.56,.47),.65);
+#endif
 #endif
  }else if(uSurface==4){
    float n=noise2(vec2((p.x*.83+p.y*.54)*14.,p.z*1.55));
@@ -67,6 +92,10 @@ void main(){
    float ridges=noise2(bark*vec2(33.,2.2));
    col=mix(col,col*vec3(1.25,1.08,.88),n*.63);
    col+=(ridges-.5)*.105*(1.-smoothstep(12.,41.,distanceToEye));
+#ifdef GENERATED_MATERIALS
+   vec3 barkPaint=wallMaterial(p*vec3(1.6,1.6,.65),1.38,4.);
+   col*=mix(vec3(1.),barkPaint/vec3(.42,.32,.25),.68);
+#endif
 #endif
  }else if(uSurface==5){
    float n=noise2(p.xy*2.75+p.z*.41);
@@ -77,16 +106,31 @@ void main(){
    col*=mix(vec3(.82,.93,.91),vec3(1.19,1.14,.94),sunlit);
    float pigment=noise2(p.xy*12.+p.z*.74)-.5;
    col+=pigment*.083*(1.-smoothstep(16.,53.,distanceToEye));
+#ifdef GENERATED_MATERIALS
+   vec3 leaves=wallMaterial(p,1.70,5.);
+   col*=mix(vec3(1.),leaves/vec3(.40,.46,.24),.65);
+#endif
 #endif
  }else if(uSurface==10){
    float wash=noise2(p.xy*.23);
    float flecks=noise2(p.xy*5.6)-.5;
    col*=mix(vec3(.83,.93,.89),vec3(1.09,1.03,.83),wash);
+#ifdef GENERATED_MATERIALS
+   vec3 grass=groundMaterial(p.xy,2.9,1.);
+   col*=mix(vec3(1.),grass/vec3(.39,.46,.23),.80);
+#endif
    col+=flecks*.067*(1.-smoothstep(7.,28.,distanceToEye));
  }else if(uSurface==12){
    vec2 uv=(p.xy-uVergeBounds.xy)/(uVergeBounds.zw-uVergeBounds.xy);
    float feather=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
    float light=texture(uVergeOcclusion,clamp(uv,0.,1.)).r;
+#ifdef GENERATED_MATERIALS
+   vec3 earth=groundMaterial(p.xy,4.1,2.);
+   // Keep the lit earth warm and return reflected sky colour to the shade.
+   float neutral=dot(earth,vec3(.28,.55,.17));
+   earth=mix(vec3(neutral),earth,mix(.14,.56,light));
+   col*=mix(vec3(1.),earth/vec3(.61,.53,.46),.66);
+#endif
    col*=mix(vec3(1.),mix(vec3(.60,.72,.84),vec3(1.07,1.025,.96),light),feather);
    col+=(noise2(p.xy*9.)-.5)*.03*(1.-smoothstep(8.,26.,distanceToEye));
  }else if(uSurface==11){
@@ -96,6 +140,21 @@ void main(){
    float closeDetail=1.-smoothstep(12.,36.,distanceToEye);
    col*=mix(vec3(.84,.91,.88),vec3(1.10,1.04,.95),pigmentPatch*.70+streak*.30);
    col+=(noise2(wall*14.)-.5)*.035*closeDetail;
+#ifdef GENERATED_MATERIALS
+   vec3 plaster=wallMaterial(p,3.6,0.);
+   float pigment=dot(plaster,vec3(.3,.5,.2));
+   col*=mix(.62,1.30,smoothstep(.24,.76,pigment));
+#endif
+ }else if(uSurface==13){
+#ifdef GENERATED_MATERIALS
+   vec3 leaf=wallMaterial(p,.57,3.);
+   col*=mix(vec3(1.),leaf/vec3(.34,.40,.19),.70);
+#endif
+ }else if(uSurface==14){
+#ifdef GENERATED_MATERIALS
+   vec3 roof=wallMaterial(p,2.6,7.);
+   col*=mix(vec3(1.),roof/vec3(.62,.40,.34),.66);
+#endif
  }else if(uSurface!=2){
    col+=noise2(p.xy*4.5+p.z*.9)*.039-.019;
  }
@@ -139,7 +198,8 @@ export function sceneView(el,index,data,world=null) {
     if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));return h;}
   const recipe=index.look;
   const finish=recipe?.finish;
-  const fs=recipe ? FRAG.replace('precision highp float;', (finish?'#define FINISH\n':'')+'#define GOUACHE\nprecision highp float;')
+  const generated=recipe?.generated_materials;
+  const fs=recipe ? FRAG.replace('precision highp float;', (generated?'#define GENERATED_MATERIALS\n':'')+(finish?'#define FINISH\n':'')+'#define GOUACHE\nprecision highp float;')
     .replace('distanceToEye-10.',`distanceToEye-${Number(recipe.fog_start_m).toFixed(3)}`)
     .replace('d*.0086',`d*${recipe.fog_density_per_m}`)
     .replace('vec3(.643,.702,.628)',`vec3(${recipe.fog_color.join(',')})`) : FRAG;
@@ -198,8 +258,31 @@ export function sceneView(el,index,data,world=null) {
     gl.useProgram(pg);
     gl.uniform4fv(loc('uVergeBounds'),verge.bounds);
   }
+  if(generated){
+    // Keep the road shadow map on texture unit zero.
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,gl.createTexture());
+    const size=generated.size;
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGB8,size,size,generated.layers);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,0,size,size,generated.layers,gl.RGB,
+      gl.UNSIGNED_BYTE,Uint8Array.from(atob(generated.pixels),c=>c.charCodeAt(0)));
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.useProgram(pg);
+    gl.uniform1i(loc('uMaterials'),1);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   const plaster=new Set(['cream','ivory','ochre','pink','brick']);
-  const surfaceFor=m=>!finish?m.flag:verge&&m.name==='road'?12:m.name==='ground'?10:plaster.has(m.name)?11:m.flag;
+  const surfaceFor=m=>{
+    if(!finish)return m.flag;
+    if(verge&&m.name==='road')return 12;
+    if(m.name==='ground')return 10;
+    if(plaster.has(m.name))return 11;
+    if(generated&&m.name==='Turnoff wall vines')return 13;
+    if(generated&&(m.name==='roof'||m.name==='red'))return 14;
+    return m.flag;
+  };
   const draw=index.objects.map(m=>({
     ...mesh(new Float32Array(data,m.p,m.vc*3),new Uint8Array(data,m.c,m.vc*4),new Uint32Array(data,m.i,m.ic),surfaceFor(m)),
     bounds:m.bounds
