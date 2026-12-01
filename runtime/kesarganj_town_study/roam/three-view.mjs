@@ -288,7 +288,7 @@ function threeScene(canvas,index,buffer,world){
   flecks.castShadow=true;
   scene.add(flecks);
   const animateTemple=dressTemple(scene,world,templeGround);
-  const lightHouses=buildLaneHouses(scene);
+  const lightHouses=buildLaneHouses(scene,index.houses);
   const laneHaze=new THREE.Group();
   scene.add(laneHaze);
   const laneMist=painterMist(laneHaze,0xe5e4e1,.38,[

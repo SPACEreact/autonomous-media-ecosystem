@@ -102,3 +102,13 @@ coral shutters, an arched door and a timber balcony with pots. The shader
 uses the existing plaster pigment for surface wear. Roof tiles, louvers,
 railings and other repeated box details are instanced by material. This
 pass shows the exteriors from the playable lane.
+
+### House silhouettes across town
+
+`house_plan.py` is shared by the Blender blockout and the Roam exporter.
+It assigns 11 exterior profiles to 23 existing footprints, including paired
+gables, low hips, clipped gables, lean-tos, stepped terraces, arched parapets
+and two roadside showcase houses. Taller terrace and split-level houses can
+have a projecting window bay above the lane. The station gets an elongated
+hip roof and a raised centre. Re-export the mesh index before packaging to
+embed the plan. The roof, parapet and upper-bay changes are exterior additions.

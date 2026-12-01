@@ -1,6 +1,6 @@
 // Exterior details are set against the authored house footprints.
 // Dimensions use scene.py's Z-up world and local house axes.
-function buildLaneHouses(scene){
+function buildLaneHouses(scene,plan=[]){
   const finish=(color,roughness=.86)=>new THREE.MeshStandardMaterial({color,roughness});
   const timber=finish(0x645043), deep=finish(0x26373c), trim=finish(0xe3cfaa);
   const coral=finish(0xb85437), teal=finish(0x3d7375), stone=finish(0x8a8173);
@@ -156,6 +156,117 @@ function buildLaneHouses(scene){
       const spray=taller.add(new THREE.IcosahedronGeometry(.13,0),leaf,x+.10*Math.cos(angle),y+.10*Math.sin(angle),z+.24+i*.031);
       spray.scale.set(.67,.84,1.19);
       spray.rotation.set(angle*.8,angle*.36,angle);
+    }
+  }
+  const roofColors={
+    brick:finish(0x6e5149),ochre:finish(0x8b543b),cream:finish(0x66716a),pink:finish(0x8a6557),ivory:finish(0x9b694c)
+  };
+  for(const material of Object.values(roofColors))material.side=THREE.DoubleSide;
+  const lime=finish(0xb1a28a);
+  lime.side=THREE.DoubleSide;
+  function roofPanel(h,vertices,faces,material){
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(vertices.flat(),3));
+    g.setIndex(faces.flat());
+    g.computeVertexNormals();
+    h.add(g,material,0,0,0);
+  }
+  function pitched(h,width,depth,z,rise,material,profile){
+    const x=width*.5,y=depth*.5;
+    const clipped=profile==='jerkinhead',hipped=profile==='hipped';
+    const ridge=hipped?y*.48:clipped?y*.71:y;
+    const peakX=clipped?-x*.15:0;
+    const points=[[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z],[peakX,-ridge,z+rise],[peakX,ridge,z+rise]];
+    if(clipped){
+      // Half hips leave a vertical gable below a short sloping cap.
+      points.push([peakX,-y,z+rise*.62],[peakX,y,z+rise*.62]);
+      roofPanel(h,points,[[0,6,4],[0,4,5],[0,5,3],[3,5,7],[1,4,6],[1,5,4],[1,2,5],[2,7,5]],material);
+      roofPanel(h,points,[[0,1,6],[3,7,2]],lime);
+    }else{
+      roofPanel(h,points,[[0,4,5],[0,5,3],[1,2,5],[1,5,4]],material);
+      roofPanel(h,points,[[0,1,4],[3,5,2]],hipped?material:lime);
+    }
+    h.box(peakX,0,z+rise,.096,ridge*2+.04,.104,timber);
+    for(const side of [-1,1])h.box(side*x,0,z-.016,.095,depth,.14,timber);
+  }
+  function parapet(h,width,depth,z,kind){
+    const x=width*.5,y=depth*.5;
+    for(const side of [-1,1])h.box(side*(x-.08),0,z+.18,.15,depth,.36,lime);
+    if(kind==='arch'){
+      const points=[[-x,z],[x,z],[x,z+.22]];
+      for(let i=0;i<=20;i++){
+        const ratio=1-i/10;
+        points.push([ratio*x,z+.23+.55*Math.pow(Math.max(0,1-ratio*ratio),1.5)]);
+      }
+      const shape=new THREE.Shape();
+      points.forEach(([u,height],i)=>i?shape.lineTo(u,height):shape.moveTo(u,height));
+      shape.closePath();
+      for(const side of [-1,1]){
+        const wall=h.add(new THREE.ShapeGeometry(shape),lime,0,side*y,0);
+        wall.rotation.x=Math.PI/2;
+      }
+    }else{
+      for(const side of [-1,1]){
+        h.box(0,side*(y-.06),z+.12,width,.16,.25,lime);
+        h.box(0,side*(y-.06),z+.28,width+.08,.20,.064,timber);
+        for(let i=-1;i<=1;i++)h.box(i*width*.36,side*(y-.06),z+.32,.22,.21,.46,lime);
+      }
+    }
+  }
+  function lean(h,width,depth,z,rise,material){
+    const x=width*.5,y=depth*.5;
+    const vertices=[[-x,-y,z],[x,-y,z+rise],[x,y,z+rise],[-x,y,z],[x,-y,z],[x,y,z]];
+    roofPanel(h,vertices,[[0,1,2],[0,2,3]],material);
+    roofPanel(h,vertices,[[0,4,1],[3,2,5],[4,5,2],[4,2,1]],lime);
+    h.box(x,0,z+rise,.11,depth,.15,timber);
+    h.box(-x,0,z,.11,depth,.15,timber);
+  }
+  for(const spec of plan){
+    const {pose,width:w,depth:d,floors,angle,profile,wall:wallColor,front}=spec;
+    if(profile==='blue-balcony'||profile==='tile-cottage')continue;
+    const house=home(...pose,angle);
+    const z=floors*2.65+.214,paint=roofColors[wallColor]??burnt;
+    const crest=Math.min(1.24,w*.27);
+    if(profile==='terrace'||profile==='balcony-terrace'||profile==='arched-parapet'){
+      parapet(house,w+.29,d+.33,z,profile==='arched-parapet'?'arch':'step');
+      if(profile==='terrace')house.box(-w*.18,d*.18,z+.38,w*.39,d*.32,.78,lime);
+    }else if(profile==='lean-to'){
+      lean(house,w+.54,d+.47,z,.82,paint);
+    }else if(profile==='split-roof'){
+      pitched(house,w+.45,d+.46,z,crest*.61,paint,'hipped');
+      const upper=home(pose[0],pose[1],pose[2],angle);
+      upper.root.position.x-=w*.15*Math.cos(angle);
+      upper.root.position.y-=w*.15*Math.sin(angle);
+      upper.box(0,0,z+.51,w*.49,d*.55,1.02,lime);
+      pitched(upper,w*.53,d*.62,z+1.02,crest*.61,paint,'gable');
+    }else if(profile==='station'){
+      pitched(house,w+.58,d+.57,z,.93,paint,'hipped');
+      house.box(0,0,z+.72,w*.22,1.39,.77,lime);
+      pitched(house,w*.27,1.62,z+1.13,.52,paint,'gable');
+    }else{
+      pitched(house,w+.54,d+.52,z,crest,paint,profile);
+    }
+    if(floors>1&&(profile==='split-roof'||profile==='arched-parapet')){
+      // The upper bay changes the wall silhouette without adding ground-
+      // level collision. The existing house remains the structural mass.
+      const fac=wall(house,front>0?Math.PI:0,d*.5+.017);
+      const center=profile==='split-roof'?-w*.18:w*.13;
+      const span=profile==='split-roof'?w*.44:w*.55;
+      const projection=profile==='split-roof'?.31:.23;
+      fac(center,3.91,span,projection+.12,1.56,lime,projection*.5);
+      fac(center,3.13,span+.19,projection+.19,.13,stone,projection*.5);
+      fac(center,4.72,span+.24,projection+.24,.14,paint,projection*.55);
+      for(const s of [-1,1]){
+        const offset=center+s*span*.233;
+        fac(offset,4.0,span*.357,.034,1.02,deep,projection+.059);
+        fac(offset,4.0,span*.29,.039,.88,amber,projection+.078);
+        fac(offset,4.0,.042,.032,.87,timber,projection+.101);
+        fac(offset,3.88,span*.31,.033,.045,timber,projection+.101);
+      }
+    }
+    if(profile==='gable'||profile==='jerkinhead'){
+      house.box(w*.23,d*.19,z+crest*.65,.26,.32,.85,stone);
+      house.box(w*.23,d*.19,z+crest*.65+.45,.36,.41,.11,lime);
     }
   }
   // Submit repetitive roof tiles, slats and rails in material batches.

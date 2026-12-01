@@ -4,6 +4,7 @@ from pathlib import Path
 from mathutils import Vector
 from math import cos,sin,pi,hypot
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+from house_plan import HOUSE_PLAN
 from world import D,xy,river,height,bank_distance,points,sample,distance,WATER,stair_nodes
 
 out=Path(sys.argv[sys.argv.index("--")+1]).resolve()
@@ -179,11 +180,7 @@ def house(x,y,w,d,f,angle,body,face=-1,base=None):
     return offset
 
 # Named points are street-side anchors, not house centres: keep doors and gullies open.
-for row in [(48,157,5,5,2,.06,'pink',-1),(75,88,5.0,4.4,1,-.21,'ochre',-1),(79,106,5.1,4.6,2,.09,'cream',-1),(67,75,4.4,4.7,1,-.27,'ivory',-1),(45,8,12,4.5,1,0,'ochre',1),
-            (36,150,3.7,5.2,2,.45,'ochre',1),(34,142,4.2,4.4,1,.38,'brick',1),(49,118,4.4,5,1,.14,'cream',1),
-            (62,121,4.8,5.4,2,-.12,'ochre',-1),(61,112,4.7,4.2,1,.26,'brick',1),(52,104,3.7,5.1,2,.04,'cream',-1),
-            (66,105,3.5,2.8,1,.24,'pink',-1),(46,106,3.0,4,2,.12,'ochre',1),(40,113,4.2,5.0,1,.33,'brick',1),(58,123,3,4,1,-.24,'pink',-1),(54,116,2.6,3.1,1,.12,'ochre',-1),(73,116,3.6,4,2,.1,'cream',-1),(67,120,3.2,4,1,.3,'ivory',-1),(65,96,3.0,3,1,.12,'ivory',-1),(55,78,4.0,4.4,1,-.24,'cream',1),
-            (51,66,4.5,4,1,-.14,'ochre',-1),(44,63,4.5,3.4,1,-.1,'brick',-1),(46,165,4.2,4.6,1,.2,'brick',-1)]:
+for *row, _profile in HOUSE_PLAN:
     off=house(*row)
     if row[0]==79:
         box('stone',off(0,-3.22,2.68),(4.7,1.8,.22),row[5])

@@ -9,7 +9,8 @@ argv=sys.argv[sys.argv.index('--')+1:]
 src,out,manifest=map(Path,argv)
 sys.path.insert(0,str(src.resolve()))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from world import D,points,sample,river,stair_nodes,WATER,bank_distance
+from world import D,points,sample,river,stair_nodes,WATER,bank_distance,height
+from house_plan import HOUSE_PLAN
 from route_surfaces import apply,station_overlook,surface
 from walk_grid import bake
 D['places']['vikram']={'xy':[75,104], 'label':'Below Vikram’s balcony'}
@@ -260,5 +261,9 @@ for o in list(sc.objects):
 if not objects:raise RuntimeError('Empty geometry')
 (out/'mesh.bin').write_bytes(B)
 summary={'objects':objects,'bytes':len(B),'look':recipe,'triangles':sum(o['ic']//3 for o in objects)}
+summary['houses']=[
+    dict(pose=[x,y,round(height(x,y),6)],width=w,depth=d,floors=f,angle=angle,wall=wall,front=front,profile=profile)
+    for x,y,w,d,f,angle,wall,front,profile in HOUSE_PLAN
+]
 (out/'mesh.json').write_text(json.dumps(summary,separators=(',',':'))+'\n')
 print('ROAM EXPORT',len(B),summary['triangles'],len(objects),'tread/path probes',probes,0)

@@ -1,0 +1,27 @@
+"""Authored house footprints and Three.js exterior profiles."""
+
+HOUSE_PLAN = (
+    (48, 157, 5, 5, 2, 0.06, 'pink', -1, 'blue-balcony'),
+    (75, 88, 5.0, 4.4, 1, -0.21, 'ochre', -1, 'hipped'),
+    (79, 106, 5.1, 4.6, 2, 0.09, 'cream', -1, 'balcony-terrace'),
+    (67, 75, 4.4, 4.7, 1, -0.27, 'ivory', -1, 'gable'),
+    (45, 8, 12, 4.5, 1, 0, 'ochre', 1, 'station'),
+    (36, 150, 3.7, 5.2, 2, 0.45, 'ochre', 1, 'jerkinhead'),
+    (34, 142, 4.2, 4.4, 1, 0.38, 'brick', 1, 'gable'),
+    (49, 118, 4.4, 5, 1, 0.14, 'cream', 1, 'terrace'),
+    (62, 121, 4.8, 5.4, 2, -0.12, 'ochre', -1, 'split-roof'),
+    (61, 112, 4.7, 4.2, 1, 0.26, 'brick', 1, 'lean-to'),
+    (52, 104, 3.7, 5.1, 2, 0.04, 'cream', -1, 'arched-parapet'),
+    (66, 105, 3.5, 2.8, 1, 0.24, 'pink', -1, 'hipped'),
+    (46, 106, 3.0, 4, 2, 0.12, 'ochre', 1, 'lean-to'),
+    (40, 113, 4.2, 5.0, 1, 0.33, 'brick', 1, 'gable'),
+    (58, 123, 3, 4, 1, -0.24, 'pink', -1, 'terrace'),
+    (54, 116, 2.6, 3.1, 1, 0.12, 'ochre', -1, 'split-roof'),
+    (73, 116, 3.6, 4, 2, 0.1, 'cream', -1, 'arched-parapet'),
+    (67, 120, 3.2, 4, 1, 0.3, 'ivory', -1, 'hipped'),
+    (65, 96, 3.0, 3, 1, 0.12, 'ivory', -1, 'split-roof'),
+    (55, 78, 4.0, 4.4, 1, -0.24, 'cream', 1, 'jerkinhead'),
+    (51, 66, 4.5, 4, 1, -0.14, 'ochre', -1, 'lean-to'),
+    (44, 63, 4.5, 3.4, 1, -0.1, 'brick', -1, 'hipped'),
+    (46, 165, 4.2, 4.6, 1, 0.2, 'brick', -1, 'tile-cottage'),
+)
