@@ -81,3 +81,13 @@ Hero house interiors, an accessible Vikram balcony, the four cast routines
 and the large jungle animals are upcoming. See [ACCEPTANCE.md](ACCEPTANCE.md)
 for the tested scenarios, software frame intervals and physical-device work
 still required.
+
+### Warm Turnoff candidate
+
+    KESARGANJ_LOOK=gouache-turnoff bash roam/build.sh /tmp/kesarganj-turnoff
+
+The reference pass warms direct light, cools shade, adds a layered southern
+ridgeline outside the playable bounds, and gives the horizon broken clouds.
+Compare at the turnoff using the Soft Horizon camera settings above. The
+route and collision exports are byte-identical to Soft Horizon. The ridges
+add 972 triangles, with no additional pedestrian destinations.

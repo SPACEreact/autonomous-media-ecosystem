@@ -25,7 +25,7 @@ def bvh(keys):
         fs.extend(tuple(k+j for k in p.vertices) for p in o.data.polygons)
     return BVHTree.FromPolygons(vs,fs)
 look=os.environ.get('KESARGANJ_LOOK','baseline')
-if look not in ('baseline','gouache','gouache-finish'):
+if look not in ('baseline','gouache','gouache-finish','gouache-turnoff'):
     raise ValueError(f'Unknown Roam look: {look}')
 recipe=json.loads(Path(__file__).with_name(look+'.json').read_text()) if look!='baseline' else None
 light=Vector(recipe['direct_light'] if recipe else (-.47,.28,.83))
@@ -173,6 +173,26 @@ if recipe:
              'hero bark',ramp,aarav,shore,ghat,switch}
 else:
     receive=set()
+if recipe and recipe.get('south_ridges'):
+    # Layered terrain south of the turnoff. These meshes lie beyond the
+    # existing town bounds and do not enter the pedestrian collision bake.
+    for layer,(row,base,peak,pigment) in enumerate([
+        (-38,4,16,(.24,.37,.38)),(-79,10,27,(.29,.41,.49)),(-125,16,45,(.34,.45,.57))
+    ]):
+        mat=bpy.data.materials.new(f'South ridge pigment {layer}')
+        mat.diffuse_color=(*pigment,1)
+        verts=[]
+        for i in range(82):
+            x=-240+i*8
+            y=row+6*math.sin(i*.29+layer)
+            crest=base+peak*(.63+.20*math.sin(i*.22+layer*1.47)+.10*math.sin(i*.51)+.06*math.sin(i*1.38))
+            verts.extend(((x,y-19,-8),(x,y,crest),(x,y+19,-8)))
+        faces=[(i+j,i+j+3,i+j+4,i+j+1) for i in range(0,len(verts)-3,3) for j in (0,1)]
+        mesh=bpy.data.meshes.new(mat.name)
+        mesh.from_pydata(verts,[],faces)
+        mesh.materials.append(mat)
+        sc.collection.objects.link(bpy.data.objects.new(mat.name,mesh))
+sun_rgb=recipe.get('sun_rgb',(1.,1.,1.)) if recipe else (1.,1.,1.)
 for o in list(sc.objects):
     if o.type!='MESH' or o.hide_render or not o.visible_camera or o.name in ('rhea_body','Icosphere'):continue
     if any(m and m.use_nodes and any(n.type=='OUTPUT_MATERIAL' and n.inputs['Volume'].is_linked for n in m.node_tree.nodes) for m in o.data.materials):continue
@@ -206,7 +226,7 @@ for o in list(sc.objects):
                     used[j]=len(xyz)//3
                     xyz.extend((p.x,p.y,p.z))
                     tint=shade(p,no) if o.name in receive else (1.,1.,1.)
-                    color.extend([round(max(0,min(1,f*sun*k+g))*255) for f,k in zip(c,tint)]+[255])
+                    color.extend([round(max(0,min(1,f*sun*k*w+g))*255) for f,k,w in zip(c,tint,sun_rgb)]+[255])
                 indices.append(used[j])
         def feed(src):
             i=len(B);B.extend(src);return i

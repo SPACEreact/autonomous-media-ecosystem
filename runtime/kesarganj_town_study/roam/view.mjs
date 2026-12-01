@@ -140,17 +140,26 @@ export function sceneView(el,index,data,world=null) {
   const sky=finish?gl.createProgram():null;
   if(sky){
     gl.attachShader(sky,shader(gl.VERTEX_SHADER,`#version 300 es
-      out float vHeight;
+      out vec2 vSky;
       void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;
-      vHeight=p.y;gl_Position=vec4(p,.999,1.);}`));
+      vSky=p;gl_Position=vec4(p,.999,1.);}`));
     gl.attachShader(sky,shader(gl.FRAGMENT_SHADER,`#version 300 es
       precision mediump float;
-      in float vHeight;uniform vec2 uAir;out vec4 color;
+      in vec2 vSky;uniform vec4 uAir;out vec4 color;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(117.7,279.1)))*43758.5453);}
+      float cloudNoise(vec2 p){
+        vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+      }
       void main(){
-        float h=sin(uAir.x+atan(vHeight*.60));
+        float h=sin(uAir.x+atan(vSky.y*.60));
         vec3 horizon=vec3(${recipe.fog_color.join(',')});
         vec3 zenith=vec3(${finish.zenith.join(',')});
         vec3 day=mix(horizon,zenith,smoothstep(-.04,.76,h));
+        ${recipe.south_ridges?`vec2 q=vec2(uAir.z+atan(vSky.x*.60*uAir.w),h)*vec2(4.6,10.);
+        float bank=cloudNoise(q)+cloudNoise(q*2.27)*.29;
+        float cloud=smoothstep(.64,.92,bank)*smoothstep(.01,.12,h)*(1.-smoothstep(.43,.75,h));
+        day=mix(day,vec3(.91,.88,.86),cloud*.83);`:''}
         vec3 dark=day*vec3(.24,.40,.45)+vec3(.016,.023,.031);
         color=vec4(mix(day,dark,uAir.y),1.);
       }`));
@@ -237,7 +246,7 @@ export function sceneView(el,index,data,world=null) {
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     if(sky){
       gl.useProgram(sky);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
-      gl.uniform2f(air,shot?.camera?.tilt??tilt,night);
+      gl.uniform4f(air,shot?.camera?.tilt??tilt,night,shot?.camera?.yaw??yaw,w/h);
       gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
     }
     gl.useProgram(pg);
