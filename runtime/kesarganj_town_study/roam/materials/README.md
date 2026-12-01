@@ -62,3 +62,13 @@ the flag line toward the facade. The camera pair looks from
 `(116.9, 66.25, .63)` at `(128.5, 69.8, 8.8)` and from
 `(125.9, 65.3, 4.97)` at `(127.55, 70, 8.8)`, with 1.61 metres of
 eye height added. Captures use 620×830 at one second.
+
+### Dreamy temple iteration
+
+The temple lighting blends in by distance to the bank. The daytime palette
+uses a lavender-blue sky, peach near the horizon, cooler diffuse fill and
+softer highlights on saffron cloth. Temple stone samples a coarser mip level
+and uses less bump. The second matched pass added feathered, wind-driven
+mist at the lower approach and river bank. It uses world-space polygons with
+depth testing and falls off at night to preserve the Grove lighting.
+Use the same camera pair above to review the variation.

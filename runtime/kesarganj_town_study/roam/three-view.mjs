@@ -12,8 +12,8 @@ function threeScene(canvas,index,buffer,world){
   camera.up.set(0,0,1);
   scene.fog=new THREE.FogExp2(0xa8bdc8,.0065);
   const daylight=new THREE.Color(0xa6bcce),nightSky=new THREE.Color(0x172230);
-  const templeAir=new THREE.Color(0xb2c5dc),skyFill=new THREE.Color(0xdbe8ff),templeFill=new THREE.Color(0xb6ccff);
-  const sunColor=new THREE.Color(0xffe4c3),templeSun=new THREE.Color(0xffd5a3);
+  const templeAir=new THREE.Color(0xc6cfdf),templeZenith=new THREE.Color(0x819bcd),skyFill=new THREE.Color(0xdbe8ff),templeFill=new THREE.Color(0xc5d5f6);
+  const sunColor=new THREE.Color(0xffe4c3),templeSun=new THREE.Color(0xffdfc0);
   const ambient=new THREE.HemisphereLight(0xdbe8ff,0x8d795d,1.85);
   ambient.position.set(0,0,1);
   scene.add(ambient);
@@ -32,12 +32,12 @@ function threeScene(canvas,index,buffer,world){
 
   const sky=new THREE.Mesh(new THREE.SphereGeometry(420,24,16),new THREE.ShaderMaterial({
     side:THREE.BackSide,depthWrite:false,fog:false,
-    uniforms:{horizon:{value:daylight.clone()},zenith:{value:new THREE.Color(0x688bb6)},night:{value:0}},
+    uniforms:{horizon:{value:daylight.clone()},zenith:{value:new THREE.Color(0x688bb6)},night:{value:0},dream:{value:0}},
     vertexShader:'varying vec3 skyDirection; void main(){skyDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`
       varying vec3 skyDirection;
       uniform vec3 horizon,zenith;
-      uniform float night;
+      uniform float night,dream;
       float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 v){
         vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
@@ -49,7 +49,10 @@ function threeScene(canvas,index,buffer,world){
         vec2 q=vec2(atan(d.y,d.x),d.z)*vec2(10.,13.);
         float billow=noise(q)*.60+noise(q*2.19)*.28+noise(q*5.17)*.12;
         float wisps=smoothstep(.55,.73,billow)*smoothstep(.025,.16,d.z)*(1.-smoothstep(.31,.72,d.z));
-        sky=mix(sky,vec3(.89,.85,.78),wisps*.44*(1.-night));
+        vec3 cloud=mix(vec3(.89,.85,.78),vec3(.99,.91,.87),dream);
+        sky=mix(sky,cloud,wisps*mix(.44,.61,dream)*(1.-night));
+        float nacre=exp(-pow((d.z-.09)*7.,2.))*dream*(1.-night);
+        sky=mix(sky,vec3(.89,.70,.65),nacre*.28);
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`
@@ -114,7 +117,7 @@ function threeScene(canvas,index,buffer,world){
         m.map=texture(rgba,THREE.RGBAFormat);
         m.map.colorSpace=THREE.SRGBColorSpace;
         m.bumpMap=texture(height,THREE.RedFormat);
-        m.bumpScale=scales[tile]*(flag===15?.58:1);
+        m.bumpScale=scales[tile]*(flag===15?.28:1);
         m.customProgramCacheKey=()=>`roam-project-${tile}-${flag}`;
         m.onBeforeCompile=shader=>{
           shader.uniforms.roamScale={value:tiles[tile]};
@@ -128,7 +131,7 @@ function threeScene(canvas,index,buffer,world){
               vec3 n=abs(normalize(cross(dFdx(roamPosition),dFdy(roamPosition))));
               vec3 w=n*n*n*n;
               w/=max(dot(w,vec3(1.)),.0001);
-              return texture2D(layer,q.yz)*w.x+texture2D(layer,q.xz)*w.y+texture2D(layer,q.xy)*w.z;
+              return texture2D(layer,q.yz,${flag===15?"1.6":"0."})*w.x+texture2D(layer,q.xz,${flag===15?"1.6":"0."})*w.y+texture2D(layer,q.xy,${flag===15?"1.6":"0."})*w.z;
             }
           `+shader.fragmentShader.replace('#include <map_fragment>',`
             vec4 paint=roamSample(map);
@@ -261,15 +264,16 @@ function threeScene(canvas,index,buffer,world){
     sky.position.copy(camera.position);
     const nearTemple=1-THREE.MathUtils.smoothstep(Math.hypot(eye[0]-126,eye[1]-68),10,38);
     scene.fog.color.copy(daylight).lerp(templeAir,nearTemple).lerp(nightSky,night);
-    scene.fog.density=.0065+.0032*nearTemple;
+    scene.fog.density=.0065+.014*nearTemple;
     ambient.color.copy(skyFill).lerp(templeFill,nearTemple);
     sun.color.copy(sunColor).lerp(templeSun,nearTemple);
     sky.material.uniforms.horizon.value.copy(scene.fog.color);
-    sky.material.uniforms.zenith.value.setHex(0x688bb6).lerp(nightSky,night);
+    sky.material.uniforms.zenith.value.setHex(0x688bb6).lerp(templeZenith,nearTemple).lerp(nightSky,night);
+    sky.material.uniforms.dream.value=nearTemple;
     sky.material.uniforms.night.value=night;
     waterTime.value=time;
-    sun.intensity=1.9*(1-night*.97);
-    ambient.intensity=1.85*(1-night*.78);
+    sun.intensity=(1.9-.30*nearTemple)*(1-night*.97);
+    ambient.intensity=(1.85+.24*nearTemple)*(1-night*.78);
     if(target.distanceToSquared(camera.position)>144){
       target.copy(camera.position);
       sun.target.position.copy(target);
@@ -290,7 +294,7 @@ function threeScene(canvas,index,buffer,world){
       used[actor.kind]=i+1;
       place(pool[i],actor.pose,actor.yaw,actor.pitch);
     }
-    if(p[0]>108&&p[0]<147&&p[1]>49&&p[1]<85)animateTemple(time);
+    if(p[0]>108&&p[0]<147&&p[1]>49&&p[1]<85)animateTemple(time,night);
     renderer.render(scene,camera);
   };
 }
