@@ -32,7 +32,7 @@ for o in mesh['objects']:
 code='\n'.join(re.sub(r'^import .*?;\n|^export ', '',(s/f).read_text(),flags=re.M) for f in ('route.mjs','river-pilot.mjs','foot.mjs','grove-story.mjs','wildlife.mjs','view.mjs','app.mjs'))
 if args.three:
     vendor=(s.parents[2]/'loops/production_pipeline/vendor/three.module.min.js').read_bytes()
-    code='import * as THREE from "data:text/javascript;base64,'+base64.b64encode(vendor).decode()+'";\n'+(s/'three-view.mjs').read_text()+'\n'+code
+    code='import * as THREE from "data:text/javascript;base64,'+base64.b64encode(vendor).decode()+'";\n'+(s/'temple-look.mjs').read_text()+'\n'+(s/'three-view.mjs').read_text()+'\n'+code
     mesh['renderer']='three'
 assert '</script' not in code.lower()
 css=(s/'page.css').read_text()

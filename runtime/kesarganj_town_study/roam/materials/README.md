@@ -46,3 +46,19 @@ height-based bump detail, a warm directional light and a cool hemisphere
 fill. A local shadow map updates as the player moves between areas. Added
 canopy detail is instanced. The existing map fallback remains available
 at `#map`. Route and collision exports are shared with the Verge build.
+
+### Temple ascent art pass
+
+The Three.js build includes the temple dressing in `temple-look.mjs`. It
+samples the existing landing-to-temple route and raycasts against exported
+treads and terrain to place marigolds and flag stands. Flower heads are
+instanced and the cloth moves with a phase offset per pennant. Relief bands,
+garlands and two small rooftop forms sit on the existing shrine.
+
+The first matched render exposed warm retaining masonry competing with
+the cloth. The second iteration cools and desaturates the approach stone,
+reduces its bump strength, adds a cooler fill near the temple, and extends
+the flag line toward the facade. The camera pair looks from
+`(116.9, 66.25, .63)` at `(128.5, 69.8, 8.8)` and from
+`(125.9, 65.3, 4.97)` at `(127.55, 70, 8.8)`, with 1.61 metres of
+eye height added. Captures use 620×830 at one second.

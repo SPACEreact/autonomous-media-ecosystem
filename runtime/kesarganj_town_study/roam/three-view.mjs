@@ -12,6 +12,8 @@ function threeScene(canvas,index,buffer,world){
   camera.up.set(0,0,1);
   scene.fog=new THREE.FogExp2(0xa8bdc8,.0065);
   const daylight=new THREE.Color(0xa6bcce),nightSky=new THREE.Color(0x172230);
+  const templeAir=new THREE.Color(0xb2c5dc),skyFill=new THREE.Color(0xdbe8ff),templeFill=new THREE.Color(0xb6ccff);
+  const sunColor=new THREE.Color(0xffe4c3),templeSun=new THREE.Color(0xffd5a3);
   const ambient=new THREE.HemisphereLight(0xdbe8ff,0x8d795d,1.85);
   ambient.position.set(0,0,1);
   scene.add(ambient);
@@ -112,8 +114,8 @@ function threeScene(canvas,index,buffer,world){
         m.map=texture(rgba,THREE.RGBAFormat);
         m.map.colorSpace=THREE.SRGBColorSpace;
         m.bumpMap=texture(height,THREE.RedFormat);
-        m.bumpScale=scales[tile];
-        m.customProgramCacheKey=()=>`roam-project-${tile}`;
+        m.bumpScale=scales[tile]*(flag===15?.58:1);
+        m.customProgramCacheKey=()=>`roam-project-${tile}-${flag}`;
         m.onBeforeCompile=shader=>{
           shader.uniforms.roamScale={value:tiles[tile]};
           shader.vertexShader='varying vec3 roamPosition;\n'+shader.vertexShader.replace(
@@ -131,6 +133,7 @@ function threeScene(canvas,index,buffer,world){
           `+shader.fragmentShader.replace('#include <map_fragment>',`
             vec4 paint=roamSample(map);
             paint.rgb=mix(vec3(dot(paint.rgb,vec3(.27,.59,.14))),paint.rgb,${saturation[tile].toFixed(2)});
+            ${flag===15?'paint.rgb=mix(vec3(dot(paint.rgb,vec3(.27,.59,.14))),paint.rgb,.34)*vec3(.83,.89,1.05);':''}
             diffuseColor*=paint;
           `).replace('#include <normal_fragment_maps>',`
             float relief=roamSample(bumpMap).r*bumpScale;
@@ -174,13 +177,17 @@ function threeScene(canvas,index,buffer,world){
     return -1;
   }
 
-  const leafPatches=[];
+  const leafPatches=[],templeGround=[];
   for(const m of index.objects){
+    const templeStone=['Stone switchback to the other bank temple','Chamfered temple embankment','Grounded temple retaining wall'].includes(m.name);
     const o=mesh(new Float32Array(buffer,m.p,m.vc*3),new Uint8Array(buffer,m.c,m.vc*4),
-      new Uint32Array(buffer,m.i,m.ic),m.flag,tileFor(m));
+      new Uint32Array(buffer,m.i,m.ic),templeStone?15:m.flag,templeStone?6:tileFor(m));
     o.receiveShadow=m.flag!==1;
     o.castShadow=m.flag===4||m.flag===5||plaster.has(m.name)||m.name==='roof'||m.name==='red';
     scene.add(o);
+    if(m.bounds[0][0]<132&&m.bounds[1][0]>115&&m.bounds[0][1]<73&&m.bounds[1][1]>63&&
+        ['ground','bank','gravel','road','Stone switchback to the other bank temple','Chamfered temple embankment'].includes(m.name))
+      templeGround.push(o);
     if(m.flag===5&&leafPatches.length<3000&&m.bounds[1][1]>=147&&m.bounds[0][1]<=182){
       const xyz=o.geometry.attributes.position.array, faces=o.geometry.index.array;
       for(let i=0;i<faces.length;i+=9){
@@ -214,6 +221,7 @@ function threeScene(canvas,index,buffer,world){
   flecks.receiveShadow=true;
   flecks.castShadow=true;
   scene.add(flecks);
+  const animateTemple=dressTemple(scene,world,templeGround);
   const {deck,witness}=roamPropMeshes(mesh);
   scene.add(deck,witness);
   const prototypes=wildlifeMeshes(mesh), pools={};
@@ -251,7 +259,11 @@ function threeScene(canvas,index,buffer,world){
     direction.set(Math.cos(heading)*Math.cos(pitch),Math.sin(heading)*Math.cos(pitch),Math.sin(pitch));
     camera.lookAt(direction.add(camera.position));
     sky.position.copy(camera.position);
-    scene.fog.color.copy(daylight).lerp(nightSky,night);
+    const nearTemple=1-THREE.MathUtils.smoothstep(Math.hypot(eye[0]-126,eye[1]-68),10,38);
+    scene.fog.color.copy(daylight).lerp(templeAir,nearTemple).lerp(nightSky,night);
+    scene.fog.density=.0065+.0032*nearTemple;
+    ambient.color.copy(skyFill).lerp(templeFill,nearTemple);
+    sun.color.copy(sunColor).lerp(templeSun,nearTemple);
     sky.material.uniforms.horizon.value.copy(scene.fog.color);
     sky.material.uniforms.zenith.value.setHex(0x688bb6).lerp(nightSky,night);
     sky.material.uniforms.night.value=night;
@@ -278,6 +290,7 @@ function threeScene(canvas,index,buffer,world){
       used[actor.kind]=i+1;
       place(pool[i],actor.pose,actor.yaw,actor.pitch);
     }
+    if(p[0]>108&&p[0]<147&&p[1]>49&&p[1]<85)animateTemple(time);
     renderer.render(scene,camera);
   };
 }
