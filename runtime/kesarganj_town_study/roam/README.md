@@ -44,3 +44,18 @@ Touch walking controls return with the HUD.
 - 286,374 triangles / 80 batches in the prototype. No speed or frame-rate promise for a real phone. No full in-browser 3D journey or actual device check yet.
 - 1,214 downward route probes; zero guessed elevations. 447 additional checks on the turnoff and near the old temple slab passed. Biggest rise between exported walking samples fell from 47 cm to 16 cm. The 25 cm field connects all 16 west-side stops (35,956 reachable cells) and both east-side stops (652 reachable cells) without a walkable link across the river. The ferry is a guided 46.5 m ride and can't be bypassed with a walking plan.
 - No main, live site, or release changes.
+
+## Monsoon Gouache review build
+
+The founder-selected A palette is the reference. The optional real-time
+candidate adds directional shadows from the scene geometry and near-surface
+pigment detail. It uses the same world, route, collision field and continuous
+distance fog as the baseline.
+
+    KESARGANJ_LOOK=gouache bash roam/build.sh /tmp/kesarganj-gouache
+
+The settings in `gouache.json` are candidate settings awaiting visual approval.
+For a matched comparison, use the turnoff looking south (yaw −π/2, tilt −0.05,
+960×540), the 14th ghat-to-dock route sample (yaw 0.24, tilt −0.08, 540×960)
+and the temple landing (yaw 3.68, tilt −0.03, 960×540). Compare at one second,
+with the same time and camera on both builds.

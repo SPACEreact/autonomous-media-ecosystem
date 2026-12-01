@@ -1,6 +1,6 @@
 """Generate self-contained route and GPU mesh buffers from the real Storybook scene."""
 from pathlib import Path
-import math,json,sys,struct,random
+import math,json,sys,struct,random,os
 from array import array
 import bpy
 from mathutils import Vector
@@ -24,6 +24,11 @@ def bvh(keys):
         o=ll[name];j=len(vs);vs.extend(o.matrix_world@v.co for v in o.data.vertices)
         fs.extend(tuple(k+j for k in p.vertices) for p in o.data.polygons)
     return BVHTree.FromPolygons(vs,fs)
+look=os.environ.get('KESARGANJ_LOOK','baseline')
+if look not in ('baseline','gouache'):
+    raise ValueError(f'Unknown Roam look: {look}')
+recipe=json.loads(Path(__file__).with_name('gouache.json').read_text()) if look=='gouache' else None
+light=Vector(recipe['direct_light'] if recipe else (-.47,.28,.83))
 ramp,aarav,shore=apply(ll,sc)
 ghat='Storybook curved ghat, physical tread mesh'
 switch='Stone switchback to the other bank temple'
@@ -123,6 +128,20 @@ def colour(m):
         if ps:return tuple(rgb1(f) for f in ps.inputs['Base Color'].default_value[:3])
     return tuple(rgb1(f) for f in m.diffuse_color[:3])
 B=bytearray();objects=[]
+if recipe:
+    cast=[o.name for o in sc.objects if o.type=='MESH' and not o.hide_render and (
+        o.name.startswith(('leaf','peepal','hero bark','Shrine ')) or
+        o.name in ('wood','stone','roof','brick','cream','ochre','pink','indigo','Grounded temple retaining wall'))]
+    occluders=bvh(cast)
+    shadow_rays=[(light+Vector(offset)).normalized() for offset in recipe['shadow_ray_offsets']]
+    def shade(p,normal):
+        origin=p+normal*.045
+        clear=sum(occluders.ray_cast(origin,ray,recipe['shadow_distance_m'])[0] is None for ray in shadow_rays)
+        return [mix+(1-mix)*clear/len(shadow_rays) for mix in recipe['shadow_floor_rgb']]
+    receive={'stone','ground','bank','gravel','road','cream','ochre','pink','brick',
+             'hero bark',ramp,aarav,shore,ghat,switch}
+else:
+    receive=set()
 for o in list(sc.objects):
     if o.type!='MESH' or o.hide_render or not o.visible_camera or o.name in ('rhea_body','Icosphere'):continue
     if any(m and m.use_nodes and any(n.type=='OUTPUT_MATERIAL' and n.inputs['Volume'].is_linked for n in m.node_tree.nodes) for m in o.data.materials):continue
@@ -151,11 +170,12 @@ for o in list(sc.objects):
             for j in js:
                 if j not in used:
                     v=me.vertices[j];p=positions[j];no=(nm@v.normal).normalized()
-                    sun=.83+.22*max(0,no.dot(Vector((-.47,.28,.83))))
+                    sun=.83+.22*max(0,no.dot(light))
                     g=math.sin(p.x*12.2+p.y*19.5+p.z*32.6)*.037
                     used[j]=len(xyz)//3
                     xyz.extend((p.x,p.y,p.z))
-                    color.extend([round(max(0,min(1,f*sun+g))*255) for f in c]+[255])
+                    tint=shade(p,no) if o.name in receive else (1.,1.,1.)
+                    color.extend([round(max(0,min(1,f*sun*k+g))*255) for f,k in zip(c,tint)]+[255])
                 indices.append(used[j])
         def feed(src):
             i=len(B);B.extend(src);return i
@@ -171,6 +191,6 @@ for o in list(sc.objects):
     e.to_mesh_clear()
 if not objects:raise RuntimeError('Empty geometry')
 (out/'mesh.bin').write_bytes(B)
-summary={'objects':objects,'bytes':len(B),'triangles':sum(o['ic']//3 for o in objects)}
+summary={'objects':objects,'bytes':len(B),'look':recipe,'triangles':sum(o['ic']//3 for o in objects)}
 (out/'mesh.json').write_text(json.dumps(summary,separators=(',',':'))+'\n')
 print('ROAM EXPORT',len(B),summary['triangles'],len(objects),'tread/path probes',probes,0)

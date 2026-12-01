@@ -13,12 +13,22 @@ float noise2(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
  return mix(mix(salt(i),salt(i+vec2(1,0)),f.x),mix(salt(i+vec2(0,1)),salt(i+vec2(1,1)),f.x),f.y);}
 void main(){
  vec3 p=vPosition; vec3 col=vColor;
+ float distanceToEye=length(p-uEye);
  if(uSurface==1){
    float y=38.8+.26*p.x+1.7*sin(p.x*.19);
    float width=max(2.6,2.6+.14*(137.-p.x));
    float gleam=pow(max(0.,1.-abs(p.y-y)/width),1.55);
    float ripple=sin(p.x*4.7+sin(p.y*.43+uTime*.7)*1.1-uTime*1.2)*.016;
+#ifdef GOUACHE
+   // Broken bands of reflected light. Keep the temple as the brightest point inland.
+   vec2 flow=vec2(p.x*.42+sin(p.y*.28)*.63,p.y*3.2-uTime*.5);
+   float wave=noise2(flow)*.78+noise2(flow*1.92)*.22;
+   float strokes=smoothstep(.34,.74,wave);
+   col=mix(vec3(.27,.45,.40),vec3(.88,.73,.45),gleam*(.67+.31*strokes));
+   col+=(strokes-.43)*.055;
+#else
    col=mix(vec3(.30,.50,.46),vec3(.85,.71,.43),gleam)+ripple;
+#endif
  }else if(uSurface==3){
    vec3 n=normalize(cross(dFdx(p),dFdy(p)));
    float top=abs(n.z);
@@ -30,16 +40,36 @@ void main(){
    float rough=noise2(uv*9.)*.064+noise2(uv*24.)*.025-.046;
    float wet=.10*exp(-max(p.z,0.)*.35);
    col=col*(1.-joint*.24-wet)+rough;
+#ifdef GOUACHE
+   float closeDetail=1.-smoothstep(9.,30.,distanceToEye);
+   float grain=noise2(uv*47.)-.5;
+   float lichen=smoothstep(.59,.80,noise2(uv*3.2)*.72+noise2(uv*18.)*.28);
+   col=mix(col,col*vec3(.79,.90,.63),lichen*.60*closeDetail);
+   col+=(grain*.045+(top-.45)*.05)*closeDetail;
+#endif
  }else if(uSurface==4){
    float n=noise2(vec2((p.x*.83+p.y*.54)*14.,p.z*1.55));
    col+=pow(n,2.7)*.096-.04;
+#ifdef GOUACHE
+   vec2 bark=vec2((p.x*.83+p.y*.54)+sin(p.z*1.7)*.046,p.z);
+   float ridges=noise2(bark*vec2(33.,2.2));
+   col=mix(col,col*vec3(1.25,1.08,.88),n*.63);
+   col+=(ridges-.5)*.105*(1.-smoothstep(12.,41.,distanceToEye));
+#endif
  }else if(uSurface==5){
    float n=noise2(p.xy*2.75+p.z*.41);
    col+=mix(-.037,.046,n);
+#ifdef GOUACHE
+   vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+   float sunlit=max(0.,dot(face,normalize(vec3(-.47,.28,.83))));
+   col*=mix(vec3(.82,.93,.91),vec3(1.19,1.14,.94),sunlit);
+   float pigment=noise2(p.xy*12.+p.z*.74)-.5;
+   col+=pigment*.083*(1.-smoothstep(16.,53.,distanceToEye));
+#endif
  }else if(uSurface!=2){
    col+=noise2(p.xy*4.5+p.z*.9)*.039-.019;
  }
- float d=max(0.,length(p-uEye)-10.);
+ float d=max(0.,distanceToEye-10.);
  float heightFade=.61+.39*exp(-max(p.z,0.)*.066);
  float fog=1.-exp(-d*.0086*heightFade);
  oColor=vec4(mix(col,vec3(.643,.702,.628),fog),1.);
@@ -73,7 +103,12 @@ export function sceneView(el,index,data) {
   if(!gl)throw new Error('WebGL2 unavailable');
   function shader(type,src){const h=gl.createShader(type);gl.shaderSource(h,src);gl.compileShader(h);
     if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));return h;}
-  const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(pg);
+  const recipe=index.look;
+  const fs=recipe ? FRAG.replace('precision highp float;', '#define GOUACHE\nprecision highp float;')
+    .replace('distanceToEye-10.',`distanceToEye-${Number(recipe.fog_start_m).toFixed(3)}`)
+    .replace('d*.0086',`d*${recipe.fog_density_per_m}`)
+    .replace('vec3(.643,.702,.628)',`vec3(${recipe.fog_color.join(',')})`) : FRAG;
+  const pg=gl.createProgram();gl.attachShader(pg,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(pg,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);
   if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pg));
   const loc=(s)=>gl.getUniformLocation(pg,s);
   const uVP=loc('uVP'),uEye=loc('uEye'),uSurface=loc('uSurface'),uTime=loc('uTime');
