@@ -1,0 +1,132 @@
+{
+  "recipe_id": "kesarganj_overhaul_03_procedural_vegetation",
+  "title": "Kesarganj GPU-Instanced Wildflowers, Meadow Grass, Ferns & Shrubs",
+  "subsystem": "procedural_vegetation",
+  "engine_version": "Three.js + WebGL2",
+  "approval_status": "pending_user_approval",
+  "source_modules": [
+    "runtime/kesarganj_town_study/roam/vegetation-system.mjs",
+    "runtime/kesarganj_town_study/roam/painterly-atlases.mjs",
+    "runtime/kesarganj_town_study/roam/wind-system.mjs"
+  ],
+  "visual_goal": "Replace sparse geometric grass spikes and pink sphere flower blobs with rich, FBM-clustered 3D grass tufts, cottage flowerbed borders, roadside wildflowers, ghat-scaled ferns/weeds, riverside reeds, and wind-swaying bougainvillea/ivy accents using 4 GPU-instanced draw calls.",
+  "reference_spec": {
+    "coordinate_system": "Z-up (XY ground plane, +Z up)",
+    "draw_call_budget": 4,
+    "batches": [
+      "veg-grass-tufts (6-blade curved 3-segment 3D tuft)",
+      "veg-wildflowers (3-plane 60deg star card + top rosette)",
+      "veg-ferns-weeds (3-plane arched splayed frond)",
+      "veg-shrubs-vines (3-plane 60deg star shrub/vine card)"
+    ]
+  },
+  "before_screenshots": [
+    "out/overhaul_qa/baseline/01_turnoff_lane.png",
+    "out/overhaul_qa/baseline/02_blue_house_courtyard.png",
+    "out/overhaul_qa/baseline/04_riverbank_ghat.png"
+  ],
+  "after_screenshots": [
+    "out/overhaul_qa/iter3/01_turnoff_lane.png",
+    "out/overhaul_qa/iter3/02_blue_house_courtyard.png",
+    "out/overhaul_qa/iter3/04_riverbank_ghat.png"
+  ],
+  "implementation_steps": [
+    "Generate 1024x1024 4x4 painterly foliageAtlas in painterly-atlases.mjs (16 gouache tiles with 4px safe UV insets).",
+    "Build spatial triangle height samplers for ground/bank/road meshes, extract boulder/trunk bases, and load house OBBs + turnoff RGBA SDF (roadDist, wallDist) in kv_buildTerrainSampler().",
+    "Populate hero flowerbeds along pink cottage curbing (48.2..51.6, 162.3..168.6), blue house courtyard (50.1..52.8, 154.0..160.2), right foreground verge (47.0..53.4, 168.6..175.8), and left-verge wildflower drift (56.5..64.5, 156.0..171.5).",
+    "Run 22,000 FBM-clustered village scatter candidates (65% core corridor, 35% outer banks) placing grass, wildflowers, ferns, clover, fallen leaves, and riverside reeds while excluding roads, water (z<=0.28), steep cliffs (nz<0.60), and house interiors.",
+    "Apply interleaved deterministic shuffle (preserving first 180 hero instances) so foliageDensity scaling reduces density evenly across the map without clipping later regions.",
+    "Compile 4 MeshStandardMaterial instances with per-instance aUvRect, aPhase, aSway, root AO, backlit SSS, GPU distance fade (kv_distFade), and world-aligned injectGlobalWind()."
+  ],
+  "shader_hooks_and_parameters": {
+    "entry_functions": [
+      "buildVegetationSystem(scene, index, buffer, turnoff, atlases, wind, envConfig)",
+      "kv_makeFoliageMaterial(atlases, wind, envConfig, opts)"
+    ],
+    "instance_attributes": [
+      "aUvRect (vec4: uMin, vMin, width, height)",
+      "aPhase (float: deterministic golden-ratio phase)",
+      "aSway (float vertex attribute: 0 at root -> 1 at tip)"
+    ],
+    "uniforms": {
+      "uCamPos": "vec3",
+      "uMaxDist": "float (scaled by preset.grassDistance: [1.0, 0.92, 0.85, 1.15] per batch)",
+      "uSunDir": "vec3",
+      "uSunLightScale": "float",
+      "uSssStrength": "float (envConfig.painterly.sssStrength, default 0.68)"
+    },
+    "material_presets": {
+      "grass": "alphaTest=0.42, windStrength=0.38, stiffness=0.32, flutter=0.35, rootAoMin=0.58, sssTint=[1.05,1.15,0.42]",
+      "flower": "alphaTest=0.42, windStrength=0.28, stiffness=0.42, flutter=0.32, rootAoMin=0.68, sssTint=[1.18,0.98,0.72]",
+      "fern": "alphaTest=0.42, windStrength=0.22, stiffness=0.52, flutter=0.26, rootAoMin=0.62, sssTint=[0.95,1.12,0.45]",
+      "shrub": "alphaTest=0.42, windStrength=0.20, stiffness=0.58, flutter=0.34, rootAoMin=0.72, sssTint=[1.16,0.84,0.76]"
+    },
+    "vertex_order_rule": "MUST invoke injectGlobalWind() BEFORE replacing #include <begin_vertex> in kv_makeFoliageMaterial so kv_distFade is declared and initialized before wind offset multiplies by step(0.005, kv_distFade)."
+  },
+  "texture_atlas_references": {
+    "atlas": "foliageAtlas.map (1024x1024 CanvasTexture, 4x4 grid, 256x256 cells, 4px inset)",
+    "tiles_used": {
+      "0": "wild_grass_tuft (col 0, row 0)",
+      "1": "tall_wild_grass (col 1, row 0)",
+      "2": "white_daisies (col 2, row 0)",
+      "3": "yellow_wildflowers (col 3, row 0)",
+      "4": "orange_marigolds (col 0, row 1)",
+      "5": "purple_village_flowers (col 1, row 1)",
+      "6": "magenta_bougainvillea (col 2, row 1)",
+      "7": "woodland_fern (col 3, row 1)",
+      "8": "broad_leaf_weed (col 0, row 2)",
+      "9": "clover_ground_cover (col 1, row 2)",
+      "10": "fallen_leaves_twigs (col 2, row 2)",
+      "11": "ivy_cluster (col 3, row 2)",
+      "13": "riverside_reeds (col 1, row 3)",
+      "14": "small_wildflowers (col 2, row 3)",
+      "15": "dry_straw_debris (col 3, row 3)"
+    }
+  },
+  "placement_rules": {
+    "total_instances_iter3": 6492,
+    "exclusions": "Inside house OBBs; ground z <= 0.28; slope nz < 0.60; onRoadMesh && roadDist > -0.22.",
+    "ghat_step_filter_iter3": "In x in [62..83], y in [45..67], scale weeds/ferns by 0.58x, omit oversized broad_leaf_weed, substitute 0.24..0.36 white_daisies / small_wildflowers.",
+    "left_verge_drift_iter3": "x in [56.5..64.5], y in [156.0..171.5], 220 flower candidates around boulders & pasture fence.",
+    "preset_density_ratio": "clamp(preset.foliageDensity, 0.15, 1.0) applied uniformly across all 4 batches."
+  },
+  "lighting_configuration": {
+    "receiveShadow": true,
+    "castShadow": false,
+    "noNormalInk": true,
+    "sss_backlighting": "pow(max(dot(viewDir, -sunDir), 0.0001), 2.8) * 0.92 * thin + wrap * 0.24, scaled by uSssStrength * uSunLightScale."
+  },
+  "failed_experiments": [
+    {
+      "iteration": "iter1",
+      "symptom": "All 4 vegetation layers failed WebGL vertex shader compilation (4 of the 9 console GLSL errors) and rendered invisible.",
+      "root_cause": "kv_makeFoliageMaterial injected its #include <begin_vertex> block declaring float kv_distFade AFTER injectGlobalWind(), so the wind offset snippet read step(0.005, kv_distFade) before kv_distFade was declared.",
+      "resolution": "Called injectGlobalWind() first so its #include <begin_vertex> block is placed below kv_distFade declaration (verified decl < use across all 4 instanced materials)."
+    },
+    {
+      "iteration": "iter2",
+      "symptom": "Foreground broad_leaf_weed cards along stone steps in 04_riverbank_ghat read oversized/clumpy; open left pasture around mossy boulder in 01_turnoff_lane looked slightly sparse.",
+      "root_cause": "Uniform weed scale in ghat step region [62..83, 45..67] and absence of a dedicated left-verge wildflower drift.",
+      "resolution": "Iter 3 scaled ghat-zone ferns/weeds by 0.58x, suppressed broad_leaf_weed on ghat steps, and added the 220-attempt left-verge wildflower drift (pink/magenta small_wildflowers, lavender spikes, white daisies, yellow wildflowers)."
+    }
+  ],
+  "performance_measurements": {
+    "hardware_context": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) at 1280x720",
+    "iter1_preset_scaling_broken_shaders": {
+      "console_errors": 9,
+      "notes": "Vegetation shaders failed to compile in Iter 1; fixed prior to Iter 2."
+    },
+    "iter2_preset_scaling": {
+      "low_2_poses": { "avgFps": 5.66, "avgRollingFps": 6.6, "avgTriangles": 570896.3, "avgDrawCalls": 545.5 },
+      "medium_2_poses": { "avgFps": 5.04, "avgRollingFps": 6.05, "avgTriangles": 644978.3, "avgDrawCalls": 550.5 },
+      "high_2_poses": { "avgFps": 5.13, "avgRollingFps": 5.75, "avgTriangles": 714535.3, "avgDrawCalls": 557.5 },
+      "cinematic_2_poses": { "avgFps": 4.41, "avgRollingFps": 5.25, "avgTriangles": 718201.3, "avgDrawCalls": 554.0 }
+    },
+    "iter3_preset_scaling": {
+      "low_2_poses": { "avgFps": 3.67, "avgRollingFps": 5.8, "avgTriangles": 573968.3, "avgDrawCalls": 545.0 },
+      "medium_2_poses": { "avgFps": 4.23, "avgRollingFps": 6.05, "avgTriangles": 649391.3, "avgDrawCalls": 550.0 },
+      "high_2_poses": { "avgFps": 3.55, "avgRollingFps": 5.25, "avgTriangles": 721376.3, "avgDrawCalls": 554.5 },
+      "cinematic_2_poses": { "avgFps": 3.45, "avgRollingFps": 5.15, "avgTriangles": 732936.3, "avgDrawCalls": 554.5 }
+    }
+  }
+}

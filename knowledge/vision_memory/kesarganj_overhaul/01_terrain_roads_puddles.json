@@ -1,0 +1,197 @@
+{
+  "recipe_id": "kesarganj_overhaul_01_terrain_roads_puddles",
+  "title": "Kesarganj Terrain, Dirt Roads, Rain Puddles & Verge Scatter",
+  "subsystem": "terrain_roads_puddles",
+  "engine_version": "Three.js + WebGL2",
+  "approval_status": "pending_user_approval",
+  "source_modules": [
+    "runtime/kesarganj_town_study/roam/terrain-overhaul.mjs",
+    "runtime/kesarganj_town_study/roam/painterly-atlases.mjs",
+    "runtime/kesarganj_town_study/roam/three-view.mjs"
+  ],
+  "visual_goal": "Replace flat, untextured dirt roads and uniform green ground sheets with warm reddish-ochre earth, multi-scale pebble/grit detail, compacted wheel ruts, damp soil pockets, feathered clover/grass verges, natural rain puddles with subtle golden glint and night sky attenuation, and grounded mossy verge boulders/stones/fallen leaves.",
+  "reference_spec": {
+    "coordinate_system": "Z-up (XY ground plane, +Z elevation)",
+    "target_look": "Warm reddish-ochre earth road with compacted parallel tracks, organic grass/clover margins, damp mud pockets, mirror-roughness rain puddles with micro-ripple normals and restrained Fresnel sky reflection, and mossy boulders along turnoff lane verges.",
+    "hero_puddle_coordinates_xy": [
+      [55.05, 166.35],
+      [56.02, 161.55]
+    ],
+    "target_mesh_tiles": {
+      "1": "ground / bank / Ghat shore path",
+      "2": "road / gravel / Town turnoff ramp / Aarav ghat approach / Station bridge walkway",
+      "6": "stone / Turnoff boulders / retaining walls / ghat steps (restrained 0.42x moss/0.35x mud on flag===15 temple stone)"
+    }
+  },
+  "before_screenshots": [
+    "out/overhaul_qa/baseline/01_turnoff_lane.png",
+    "out/overhaul_qa/baseline/02_blue_house_courtyard.png",
+    "out/overhaul_qa/baseline/06_village_panorama.png",
+    "out/overhaul_qa/comparisons/baseline_vs_iter3.png"
+  ],
+  "after_screenshots": [
+    "out/overhaul_qa/iter3/01_turnoff_lane.png",
+    "out/overhaul_qa/iter3/02_blue_house_courtyard.png",
+    "out/overhaul_qa/iter3/06_village_panorama.png",
+    "out/overhaul_qa/iter3/tod_01_turnoff_lane_evening.png",
+    "out/overhaul_qa/iter3/tod_01_turnoff_lane_night.png"
+  ],
+  "implementation_steps": [
+    "Generate seamless 512x512 procedural terrainDetail textures (albedo, normalMap, roughnessMap) in painterly-atlases.mjs with periodic FBM soil/grit, 160 wrapped gouache pebbles, and 85 fallen leaf/twig flecks.",
+    "Enhance tile 1, 2, and 6 materials via enhanceTerrainMaterial() / injectTerrainOverhaulShader() chaining existing onBeforeCompile hooks and injecting world varyings (roamPosition, roamWorldNormal).",
+    "Blend dual-rotated detail samples (to_xy / 2.25 and rotated to_rotXY / 0.94), wheel-rut tracks (to_rutA at 0.69, to_rutB at 0.88 of to_rDist with center dust ridge at 0.785), gravel verge clusters, damp soil pockets, and procedural + hero turnoff puddles.",
+    "Inject roughness overrides in #include <roughnessmap_fragment> (0.86..0.96 dry soil, 0.76 gravel, 0.68 ruts, 0.58 damp pockets, 0.42 puddle rim, 0.085 puddle water) and metalness override (0.08 in puddles) inside #include <metalnessmap_fragment>.",
+    "Inject puddle micro-ripple normals via self-contained to_perturbNormalArb() and Fresnel sky + solar corona/glint reflections in #include <lights_fragment_end> with night reflection attenuation.",
+    "Build 4 InstancedMesh scatter batches in buildRoadDetailScatter() grounded via spatial triangle height queries against mesh.bin ground/road triangles and turnoff SDF."
+  ],
+  "shader_hooks_and_parameters": {
+    "entry_functions": [
+      "injectTerrainOverhaulShader(shader, opts)",
+      "enhanceTerrainMaterial(material, opts)",
+      "buildRoadDetailScatter(scene, index, buffer, turnoff, atlases, envConfig)"
+    ],
+    "uniforms": {
+      "uToDetailAlbedo": "sampler2D (terrainDetail.albedo, 512x512 sRGB)",
+      "uToDetailNormal": "sampler2D (terrainDetail.normalMap, 512x512 linear)",
+      "uToDetailRough": "sampler2D (terrainDetail.roughnessMap, 512x512 linear)",
+      "uToMossMask": "sampler2D (weatheringMaps.mossMask, 512x512 linear)",
+      "uToAgedMasonry": "sampler2D (weatheringMaps.agedMasonry, 512x512 sRGB)",
+      "uToRoamEdge": "sampler2D (turnoff RGBA SDF + elevation map)",
+      "uToRoamEdgeBounds": "vec4 (default [16, 0, 150, 210])",
+      "uToSunDir": "vec3",
+      "uToSunLightScale": "float",
+      "uToSkyTop": "vec3",
+      "uToSkyHorizon": "vec3",
+      "uToNight": "float",
+      "uToSunset": "float",
+      "uToTime": "float",
+      "uToWeatherStrength": "float (envConfig.painterly.weatheringStrength, default 0.72)",
+      "uToMossBlend": "float (envConfig.painterly.mossBlend, default 0.74)",
+      "uToPuddleStrength": "float (default 1.0)",
+      "uToBumpMult": "float (envConfig.painterly.bumpMult, default 0.85)"
+    },
+    "puddle_parameters_iter3": {
+      "puddle_roughnessFactor": 0.085,
+      "puddle_metalnessFactor": 0.08,
+      "puddle_rim_smoothstep": "smoothstep(0.06, 0.38, to_puddleRaw) * (1.0 - smoothstep(0.40, 0.68, to_puddleRaw))",
+      "puddle_water_smoothstep": "smoothstep(0.42, 0.78, to_puddleRaw)",
+      "sun_glint_power_and_gain": "pow(max(to_sAlign, 0.0001), 24.0) * 0.45 * uToSunLightScale * (1.0 - uToNight * 0.92) * 0.72",
+      "sun_corona_gain": "pow(max(to_sAlign, 0.0001), 7.0) * 0.32 * (1.0 - uToNight * 0.90)",
+      "night_sky_reflection_tint": "mix(to_skyRefl, vec3(0.06, 0.09, 0.16), uToNight * 0.80)",
+      "night_attenuation": "1.0 - uToNight * 0.78",
+      "indirectSpecular_clamp": "clamp(..., vec3(0.0), vec3(0.95))"
+    },
+    "rut_and_boulder_parameters": {
+      "rut_contrast": "vec3(0.72, 0.65, 0.61) * 0.84",
+      "boulder_cap_moss_max": 0.94
+    }
+  },
+  "texture_atlas_references": {
+    "terrainDetail.albedo": "512x512 CanvasTexture (RepeatWrapping, SRGBColorSpace)",
+    "terrainDetail.normalMap": "512x512 CanvasTexture (RepeatWrapping, NoColorSpace, Sobel from heightfield strength 2.2)",
+    "terrainDetail.roughnessMap": "512x512 CanvasTexture (RepeatWrapping, NoColorSpace)",
+    "weatheringMaps.mossMask": "512x512 CanvasTexture (RepeatWrapping, NoColorSpace)",
+    "weatheringMaps.agedMasonry": "512x512 CanvasTexture (RepeatWrapping, SRGBColorSpace)",
+    "foliageAtlas.fallen_leaves_twigs": {
+      "index": 10,
+      "col": 2,
+      "row": 2,
+      "uMin": 0.50390625,
+      "vMin": 0.25390625,
+      "uMax": 0.74609375,
+      "vMax": 0.49609375
+    }
+  },
+  "placement_rules": {
+    "scatter_draw_calls": 4,
+    "batches": {
+      "verge-stones": {
+        "max_instances": 380,
+        "roadVal_range": "[0.34, 0.54]",
+        "wallDist_min": 0.10,
+        "min_slope_nz": 0.76
+      },
+      "mossy-boulders": {
+        "max_instances": 36,
+        "hero_verge_placements": 16,
+        "roadVal_max_hero": 0.47,
+        "roadVal_max_proc": 0.43,
+        "wallDist_min_proc": 0.22,
+        "min_slope_nz": 0.72
+      },
+      "scatter-contact-shadows": {
+        "max_instances": 180,
+        "noNormalInk": true,
+        "polygonOffset": [-2, -2]
+      },
+      "fallen-golden-leaves": {
+        "max_instances": 340,
+        "noNormalInk": true,
+        "min_slope_nz": 0.80,
+        "wallDist_min": 0.08
+      }
+    },
+    "quality_scaling_counts": {
+      "low": "stones 116 / boulders 23 / shadows 55 / leaves 103 (castShadow=false on boulders)",
+      "medium": "stones 231 / boulders 30 / shadows 110 / leaves 207",
+      "high": "stones 330 / boulders 36 / shadows 157 / leaves 296",
+      "cinematic": "stones 380 / boulders 36 / shadows 180 / leaves 340"
+    },
+    "exclusions": "Hero house footprints (44.6..51.4 x 153.8..160.2 and 43.0..49.0 x 161.8..168.0) and walkable road centers excluded."
+  },
+  "lighting_configuration": {
+    "sun_uniforms": "Driven live by atmosphere-lighting.mjs (uToSunDir, uToSunLightScale, uToSkyTop, uToSkyHorizon, uToNight, uToSunset).",
+    "tod_sweep_verification": "Verified across 07:00, 14:30, 17:00, 17:45, 21:30 with zero console/GLSL errors."
+  },
+  "failed_experiments": [
+    {
+      "iteration": "iter1",
+      "symptom": "All ground/bank (tile===1) and road/gravel (tile===2) meshes disappeared completely (3 WebGL GLSL compilation errors, leaving sky dome visible underneath).",
+      "root_cause": "injectTerrainOverhaulShader injected metalnessFactor = mix(metalnessFactor, 0.08, to_puddleWater); inside #include <roughnessmap_fragment>, which executes before Three.js declares float metalnessFactor = metalness; in #include <metalnessmap_fragment>.",
+      "resolution": "Moved metalnessFactor assignment into a separate metalnessSnippet injected after #include <metalnessmap_fragment>, and added self-contained to_perturbNormalArb() independent of USE_BUMPMAP."
+    },
+    {
+      "iteration": "iter2",
+      "symptom": "Evening (17:45) foreground puddle exhibited a blocky square bloom box; night (21:30) puddles reflected overly bright pale-blue sky.",
+      "root_cause": "Mirror-low roughnessFactor (0.045) and unclamped sun glint/corona triggered square bloom kernel saturation at 17:45; night sky reflection lacked night attenuation.",
+      "resolution": "Softened puddle roughnessFactor to 0.085, feathered shoreline smoothstep(0.42, 0.78), lowered glint/corona gain and clamped indirectSpecular puddle sky to 0.95, and attenuated night sky reflection by (1.0 - uToNight * 0.78) tinted toward vec3(0.06, 0.09, 0.16)."
+    }
+  ],
+  "performance_measurements": {
+    "hardware_context": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) at 1280x720",
+    "baseline_default": {
+      "avgFps": 10.14,
+      "avgFrameMs": 98.77,
+      "maxP95FrameMs": 133.3,
+      "avgDrawCalls": null,
+      "avgTriangles": null,
+      "console_error_count": 0
+    },
+    "iter1_default_medium_broken_terrain": {
+      "avgFps": 5.08,
+      "avgRollingFps": 5.12,
+      "avgFrameMs": 196.76,
+      "console_error_count": 9
+    },
+    "iter2_default_medium": {
+      "avgFps": 11.78,
+      "avgRollingFps": 10.77,
+      "avgFrameMs": 84.93,
+      "maxP95FrameMs": 100.1,
+      "avgDrawCalls": 524.5,
+      "avgTriangles": 619618.8,
+      "console_error_count": 0
+    },
+    "iter3_default_medium": {
+      "avgFps": 5.2,
+      "avgRollingFps": 5.53,
+      "avgFrameMs": 194.63,
+      "maxP95FrameMs": 333.2,
+      "avgDrawCalls": 524.3,
+      "avgTriangles": 624768.8,
+      "geometries": 380,
+      "textures": 330,
+      "console_error_count": 0
+    }
+  }
+}

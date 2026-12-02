@@ -1,0 +1,140 @@
+{
+  "recipe_id": "kesarganj_overhaul_04_tree_canopies_wind",
+  "title": "Kesarganj Volumetric Tree Canopies, Mossy Root Flares & Global Wind System",
+  "subsystem": "tree_canopies_wind",
+  "engine_version": "Three.js + WebGL2",
+  "approval_status": "pending_user_approval",
+  "source_modules": [
+    "runtime/kesarganj_town_study/roam/tree-overhaul.mjs",
+    "runtime/kesarganj_town_study/roam/wind-system.mjs",
+    "runtime/kesarganj_town_study/roam/painterly-atlases.mjs",
+    "runtime/kesarganj_town_study/roam/three-view.mjs"
+  ],
+  "visual_goal": "Replace faceted low-poly flag===5 icosphere tree blobs and smooth cylinder trunks with volumetric 3-plane crossed/pitched leaf-cluster rosettes with dappled alpha-cutout shadows, mossy 5-buttress root flares, bark furrow enhancement, and a cohesive Z-up travelling gust wind system.",
+  "reference_spec": {
+    "coordinate_system": "Z-up (XY ground plane, +Z elevation)",
+    "draw_call_budget": 3,
+    "batches": [
+      "tree-canopy-hero (village corridor x=[14..148], y=[2..194] + peepal*, castShadow=true with alpha-cutout customDepthMaterial)",
+      "tree-canopy-distant (outer forest across full map, castShadow=false)",
+      "tree-trunk-root-flares (5-buttress mossy collar InstancedMesh at ground-touching flag===4 trunks)"
+    ]
+  },
+  "before_screenshots": [
+    "out/overhaul_qa/baseline/01_turnoff_lane.png",
+    "out/overhaul_qa/baseline/04_riverbank_ghat.png",
+    "out/overhaul_qa/baseline/06_village_panorama.png"
+  ],
+  "after_screenshots": [
+    "out/overhaul_qa/iter3/01_turnoff_lane.png",
+    "out/overhaul_qa/iter3/04_riverbank_ghat.png",
+    "out/overhaul_qa/iter3/06_village_panorama.png"
+  ],
+  "implementation_steps": [
+    "Generate 1024x1024 2x2 canopyAtlas (map + normalMap) in painterly-atlases.mjs with 4 gouache foliage silhouettes (banyan_cluster, neem_spray, mango_crown, sunlit_edge_tuft) and 6px safe UV insets.",
+    "Build createWindController() + injectGlobalWind() + applyGlobalWind() + sampleWind() in wind-system.mjs using travelling macro gust waves in XY and ANGLE-safe pow() expressions.",
+    "Suppress legacy flag===5 canopy meshes via suppressLegacyCanopies() and extract spatial canopy clusters across the entire map into heroCells (1.55m peepal / 2.25m hero) and distantCells (3.65m).",
+    "Compute per-XY-column crown height bands (crownT) to layer deep emerald undersides (banyan_cluster 0x2c4f2a/0x385e2e), mid-crown mango/neem (0x5c8834/0x4b772e), and sunlit upper-crown edge/cap cards (sunlit_edge_tuft / neem_spray 0xb4ca48/0x99b63c).",
+    "Build sculpted 5-buttress root-flare collars (kt_buildRootFlareGeometry(), z=-0.28..1.25) with linear bark vertex colors and height-tapered moss (kt-root-bark-v2), plus in-place bark rib/moss shader enhancement on existing flag===4 trunk meshes (kt_enhanceExistingTrunks()).",
+    "Bind alpha-cutout MeshDepthMaterial (kt-canopy-hero-v1-depth) with matching wind and distance fade so hero canopies cast dappled leaf shadows."
+  ],
+  "shader_hooks_and_parameters": {
+    "entry_functions": [
+      "buildTreeOverhaul(scene, index, buffer, turnoff, atlases, wind, envConfig)",
+      "createWindController(envConfig)",
+      "injectGlobalWind(shader, opts)",
+      "applyGlobalWind(material, controller, opts)",
+      "sampleWind(x, y, z, time, envConfig)"
+    ],
+    "wind_uniforms": {
+      "uWindTime": "float (simTime * max(0.25, gustSpeed * 0.35))",
+      "uWindDir": "vec2 (XY ground-plane unit vector, default angle 0.42 rad)",
+      "uWindStrength": "float (default 0.36)",
+      "uWindGust": "float (smooth gust envelope around 0.48)",
+      "uWindFreq": "float (default 0.62)",
+      "uWindTurbulence": "float (default 0.28)"
+    },
+    "canopy_uniforms_and_attributes": {
+      "attributes": ["aUvRect (vec4)", "aEdgeMask (float)", "aPhase (float)", "aSway (float)"],
+      "uniforms": ["uCamPos", "uMaxDist", "uSunDir", "uSunLightScale", "uSssStrength"],
+      "hero_wind_opts": "strength=0.24, stiffness=0.44, flutter=0.46, gustScale=0.12, bendZFactor=0.14",
+      "distant_wind_opts": "strength=0.20, stiffness=0.50, flutter=0.36, gustScale=0.12, bendZFactor=0.14",
+      "alphaTest": 0.38,
+      "vertex_order_rule": "MUST invoke injectGlobalWind() BEFORE replacing #include <begin_vertex> in kt_makeCanopyMaterial() so kt_fade is declared before wind offset reads step(0.005, kt_fade)."
+    },
+    "root_flare_parameters_iter3": {
+      "rings_z_r_moss": [
+        "z=-0.28, r=1.72, moss=1.0",
+        "z=0.04, r=1.52, moss=0.80",
+        "z=0.32, r=1.18, moss=0.38",
+        "z=0.72, r=0.92, moss=0.04",
+        "z=1.25, r=0.72, moss=0.0"
+      ],
+      "linear_bark_rgb": [0.052, 0.035, 0.024],
+      "moss_height_fade": "1.0 - smoothstep(0.08, 0.84, vRootLocalZ)"
+    }
+  },
+  "texture_atlas_references": {
+    "canopyAtlas.map": "1024x1024 CanvasTexture (2x2 grid, 512x512 cells, 6px inset, SRGBColorSpace)",
+    "canopyAtlas.normalMap": "1024x1024 CanvasTexture (2x2 domed lobe normals, NoColorSpace)",
+    "canopy_tiles": {
+      "0": "banyan_cluster (col 0, row 0)",
+      "1": "neem_spray (col 1, row 0)",
+      "2": "mango_crown (col 0, row 1)",
+      "3": "sunlit_edge_tuft (col 1, row 1)"
+    },
+    "root_textures": [
+      "weatheringMaps.mossMask (512x512)",
+      "terrainDetail.normalMap (512x512)"
+    ]
+  },
+  "placement_rules": {
+    "village_corridor_bounds": "x in [14..148], y in [2..194] or name startsWith('peepal')",
+    "iter3_card_counts": {
+      "heroCards_max": 5610,
+      "distantCards_max": 3837,
+      "rootFlares": 835
+    },
+    "lod_scaling": {
+      "heroRatio": "clamp(0.28 + lod * 0.62, 0.38, 1.0)",
+      "distRatio": "clamp(lod * 0.85, 0.25, 1.0)",
+      "hero_maxDist": "115 + 60 * lod",
+      "dist_maxDist": "195 + 75 * lod"
+    }
+  },
+  "lighting_configuration": {
+    "hero_castShadow": true,
+    "hero_customDepthMaterial": "MeshDepthMaterial (RGBADepthPacking, alphaTest=0.38, DoubleSide, wind-synced)",
+    "distant_castShadow": false,
+    "sss_backlighting": "Cool inner tint (0.74, 1.02, 0.34) to warm outer tint (1.16, 1.18, 0.40) driven by vEdgeMask, uSssStrength, and uSunLightScale."
+  },
+  "failed_experiments": [
+    {
+      "iteration": "iter1",
+      "symptom": "Both tree-canopy-hero and tree-canopy-distant failed WebGL vertex shader compilation (ERROR: 'kt_fade' : undeclared identifier), leaving all trees as bare spiky trunks; root flares also showed a bright green horizontal collar seam against dark trunks.",
+      "root_cause": "kt_makeCanopyMaterial() injected kt_fade declaration AFTER injectGlobalWind(); root-flare upper ring radius/color/moss cutoff contrasted sharply with flag===4 trunk bark.",
+      "resolution": "Called injectGlobalWind() before begin_vertex replacement in both canopy and depth materials; switched root flares to dark linear bark (0.072->0.052, 0.048->0.035, 0.032->0.024) and tapered moss via aRootLocalZ to 0.0 by z=0.84."
+    },
+    {
+      "iteration": "iter2",
+      "symptom": "A few pointed bare flag===4 branch tips poked above outer canopy crowns in 01_turnoff_lane (midground left) and 06_village_panorama (far right).",
+      "root_cause": "Upper-crown cards sat centered on cluster centroids below final branch tip Z.",
+      "resolution": "Iter 3 lifted upper-crown cards (crownT > 0.55) by +0.45..0.85m, reduced downward Z bias to 0.06x baseScale, and added a dedicated sunlit upper-crown cap layer (l===2)."
+    }
+  ],
+  "performance_measurements": {
+    "hardware_context": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) at 1280x720",
+    "iter2_default_medium": {
+      "avgFps": 11.78,
+      "avgDrawCalls": 524.5,
+      "avgTriangles": 619618.8,
+      "console_error_count": 0
+    },
+    "iter3_default_medium": {
+      "avgFps": 5.2,
+      "avgDrawCalls": 524.3,
+      "avgTriangles": 624768.8,
+      "notes": "Upper-crown cap layer added ~5.1k triangles across hero poses relative to Iter 2."
+    }
+  }
+}

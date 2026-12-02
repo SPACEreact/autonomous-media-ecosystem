@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "cache_id": "kesarganj_overhaul",
+  "title": "Kesarganj 3D Visual Overhaul Recipe Cache",
+  "engine": "kesarganj3d_roam",
+  "engine_version": "Three.js + WebGL2 + Blender 5.3",
+  "channel_id": "02_ai_storytelling",
+  "approval_status": "pending_user_approval",
+  "style_guide": "docs/kesarganj_visual_style_guide.md",
+  "character_pipeline_doc": "docs/kesarganj_character_dev_pipeline.md",
+  "cast_audit_file": "knowledge/vision_memory/kesarganj_overhaul/character_cast_audit.json",
+  "qa_root": "out/overhaul_qa",
+  "hardware_measured": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) @ 1280x720",
+  "summary_metrics": {
+    "baseline": {
+      "avgFps": 10.14,
+      "avgFrameMs": 98.77,
+      "total_runtime_mb": 28.113,
+      "console_error_count": 0
+    },
+    "iter1": {
+      "avgFps": 5.08,
+      "avgFrameMs": 196.76,
+      "total_runtime_mb": 28.441,
+      "console_error_count": 9
+    },
+    "iter2": {
+      "avgFps": 11.78,
+      "avgRollingFps": 10.77,
+      "avgFrameMs": 84.93,
+      "avgDrawCalls": 524.5,
+      "avgTriangles": 619618.8,
+      "total_runtime_mb": 28.445,
+      "console_error_count": 0
+    },
+    "iter3": {
+      "avgFps": 5.2,
+      "avgRollingFps": 5.53,
+      "avgFrameMs": 194.63,
+      "avgDrawCalls": 524.3,
+      "avgTriangles": 624768.8,
+      "geometries": 380,
+      "textures": 330,
+      "total_runtime_mb": 28.449,
+      "console_error_count": 0
+    },
+    "iter4_chars": {
+      "avgFps": 9.01,
+      "avgRollingFps": 8.32,
+      "avgFrameMs": 115.94,
+      "maxP95FrameMs": 183.3,
+      "avgDrawCalls": 544.8,
+      "avgTriangles": 628934.2,
+      "geometries": 425,
+      "textures": 331,
+      "total_runtime_mb": 28.508,
+      "console_error_count": 0
+    }
+  },
+  "recipes": [
+    {
+      "id": "01_terrain_roads_puddles",
+      "file": "knowledge/vision_memory/kesarganj_overhaul/01_terrain_roads_puddles.json",
+      "module": "runtime/kesarganj_town_study/roam/terrain-overhaul.mjs",
+      "approval_status": "pending_user_approval"
+    },
+    {
+      "id": "02_lighting_atmosphere_tod",
+      "file": "knowledge/vision_memory/kesarganj_overhaul/02_lighting_atmosphere_tod.json",
+      "module": "runtime/kesarganj_town_study/roam/atmosphere-lighting.mjs",
+      "approval_status": "pending_user_approval"
+    },
+    {
+      "id": "03_procedural_vegetation",
+      "file": "knowledge/vision_memory/kesarganj_overhaul/03_procedural_vegetation.json",
+      "module": "runtime/kesarganj_town_study/roam/vegetation-system.mjs",
+      "approval_status": "pending_user_approval"
+    },
+    {
+      "id": "04_tree_canopies_wind",
+      "file": "knowledge/vision_memory/kesarganj_overhaul/04_tree_canopies_wind.json",
+      "module": "runtime/kesarganj_town_study/roam/tree-overhaul.mjs",
+      "approval_status": "pending_user_approval"
+    },
+    {
+      "id": "05_weathering_props_life",
+      "file": "knowledge/vision_memory/kesarganj_overhaul/05_weathering_props_life.json",
+      "module": "runtime/kesarganj_town_study/roam/village-props.mjs",
+      "approval_status": "pending_user_approval"
+    },
+    {
+      "id": "06_quality_presets_perf",
+      "file": "knowledge/vision_memory/kesarganj_overhaul/06_quality_presets_perf.json",
+      "module": "runtime/kesarganj_town_study/roam/env-config.mjs",
+      "approval_status": "pending_user_approval"
+    },
+    {
+      "id": "07_character_dev_pipeline",
+      "file": "knowledge/vision_memory/kesarganj_overhaul/07_character_dev_pipeline.json",
+      "module": "runtime/kesarganj_town_study/roam/character-look.mjs",
+      "approval_status": "pending_user_approval"
+    }
+  ]
+}

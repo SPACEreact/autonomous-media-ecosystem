@@ -1,0 +1,136 @@
+{
+  "recipe_id": "kesarganj_overhaul_07_character_dev_pipeline",
+  "title": "Kesarganj Hybrid Character Development Pipeline, Painterly Cast & Grounded Accents",
+  "subsystem": "character_dev_pipeline",
+  "engine_version": "Three.js + WebGL2 + Blender 5.3",
+  "approval_status": "pending_user_approval",
+  "source_modules": [
+    "runtime/kesarganj_town_study/roam/character-look.mjs",
+    "runtime/kesarganj_town_study/roam/cast-population.mjs",
+    "runtime/kesarganj_town_study/roam/audit_cast_blender.py",
+    "runtime/kesarganj_town_study/roam/three-view.mjs",
+    "runtime/kesarganj_town_study/roam/wind-system.mjs"
+  ],
+  "skill_suites_and_docs": [
+    ".agents/skills/img2threejs/ (Apache-2.0, SKILL.md v2.0.1)",
+    ".agents/skills/blender-skills/ (MIT, package.json v1.4.0, 28 blender-* sub-skills)",
+    "config/skill_registry.json (35 total entries: 33 existing + img2threejs + blender-skills)",
+    "docs/kesarganj_character_dev_pipeline.md",
+    "knowledge/vision_memory/kesarganj_overhaul/character_cast_audit.json"
+  ],
+  "visual_goal": "Eliminate washed-out grey villager shading and dark outline halos on GLB cast humans and animals, enrich handloom palettes with backlit golden rim/SSS and brush-roughness modulation, ground all cast and animals with a 1-draw-call InstancedMesh contact-shadow system, attach wind-swaying Indian village garments/headwear/pots, and establish a hybrid Blender 5.3 + img2threejs character authoring pipeline.",
+  "reference_spec": {
+    "coordinate_system": "glTF 2.0 +Y-up GLBs wrapped in Z-up world via upPivot.rotation.x = Math.PI/2 + yawPivot; procedural Three.js accents and villagers authored directly in Z-up.",
+    "track_a_hero_cast_and_animals": "EL4CTEO/blender-skills (MIT) via Blender 5.3.0 headless run_in_blender.py for fitted clothing, hair cards, retopo (15k-25k tris hero LOD0), Cycles ORM baking, rigging, action baking/loop checks, and web glTF 2.0 export.",
+    "track_b_crowd_and_attire": "img2threejs (Apache-2.0) code-only Three.js procedural factories (zero network fetches) for gamcha/dupatta strips, pagdi/straw hats, terracotta/brass pots, and procedural crowd NPCs."
+  },
+  "before_screenshots": [
+    "out/overhaul_qa/baseline/01_turnoff_lane.png",
+    "out/overhaul_qa/baseline/02_blue_house_courtyard.png",
+    "out/overhaul_qa/baseline/03_village_chowk.png"
+  ],
+  "after_screenshots": [
+    "out/overhaul_qa/iter4_chars/01_turnoff_lane.png",
+    "out/overhaul_qa/iter4_chars/02_blue_house_courtyard.png",
+    "out/overhaul_qa/iter4_chars/03_village_chowk.png"
+  ],
+  "implementation_steps": [
+    "Install img2threejs (Apache-2.0) and EL4CTEO/blender-skills (MIT, 28 sub-skills) into .agents/skills/ with .git stripped and zero overwrites of existing workspace skills; register both in config/skill_registry.json (35 total entries).",
+    "Implement read-only audit_cast_blender.py (Blender 5.3 bpy + glTF 2.0 fallback) and generate character_cast_audit.json across 24 GLBs (8 roam humans, 8 roam animals, 4 base hero cast in assets/cast3d/, 4 UE5 finger-rigged hero cast in out/ue5_pack/cast/).",
+    "Implement character-look.mjs exposing enhanceCharacterMaterial(), createCharacterLookSystem(), and buildProceduralIndianVillager() with handloom garment chroma enrichment (preserving skin/eye/hair/fur/beak/horn), shared painterly shader (kesarganj-char-painterly-v1), 1-draw-call InstancedMesh contact shadows (MAX_SHADOW_ACTORS=96), and wind-wired gamcha/dupatta/turban/straw-hat/pot accents.",
+    "Wire character-look.mjs into pack.py, lookdev_server.py, three-view.mjs, and cast-population.mjs; handle deferred unmounted clone lifecycle cleanly.",
+    "Verify with node --check, Node VM smoke tests, all 6 Roam Node checks, packed Kesarganj.html Playwright smoke test, and iter4_chars --skip-tod --strict QA."
+  ],
+  "shader_hooks_and_parameters": {
+    "entry_functions": [
+      "enhanceCharacterMaterial(root, opts)",
+      "createCharacterLookSystem(scene, wind, envConfig, atmo)",
+      "buildProceduralIndianVillager(variantSeed, wind, envConfig, opts)"
+    ],
+    "painterly_shader": {
+      "cache_key": "kesarganj-char-painterly-v1",
+      "uniforms": {
+        "uSunDir": "vec3 (live sun direction)",
+        "uSunLightScale": "float",
+        "uSssStrength": "float (default 0.68)",
+        "uCharNight": "float",
+        "uCharSssTint": "vec3 (default [1.08, 0.92, 0.70])",
+        "uCharRimAmt": "float (default 0.68)",
+        "uCharWrapAmt": "float (default 0.28)",
+        "uCharBrushAmp": "float (default 0.10)"
+      },
+      "roughness_modulation": "clRoughBrush noise over vCharLocalPos, clamped [0.64, 0.97]",
+      "shadow_lift": "reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.16, 0.19, 0.27) * clShadowSide * 0.30",
+      "garment_enrichment": "envMapIntensity lowered 0.85 -> 0.35, HSL saturation lifted (hsl.s * 1.24 + 0.08/0.09, clamped <= 0.86), khadiWarm lerp for low-saturation cloth",
+      "handloom_palette": ["0xd9822b", "0x2f536e", "0xc8583e", "0xeba230", "0xeadbc0", "0xb63b36", "0x5f7e52", "0x2b7578", "0x9c5a44"]
+    },
+    "contact_shadows": {
+      "instanced_mesh_max": 96,
+      "draw_calls": 1,
+      "texture": "64x64 radial slate-umber DataTexture with polygonOffset",
+      "cull_distances_m": { "low": 28, "medium": 48, "high": 72, "cinematic": 105 },
+      "skip_rules": "Skips flying birds (castShadow === false)"
+    },
+    "procedural_accents": {
+      "shared_materials": ["sharedClothMat (applyGlobalWind on uv.y)", "sharedHeadwearMat", "sharedTerracottaMat", "sharedBrassMat"],
+      "draw_calls_per_accented_human": "1-3 (0 extra textures, auto-skips animals)"
+    }
+  },
+  "texture_atlas_references": {
+    "contact_shadow_disc": "Procedural 64x64 DataTexture (character-look.mjs)",
+    "roam_cast_glbs_audited": "8 humans in out/playable-town/roam/models/humans/*.glb (0 embedded images, 5-9 materials) + 8 animals in out/playable-town/roam/models/animals/*.glb (0-1 images, 1-7 materials)",
+    "hero_cast_glbs_audited": "4 base GLBs in assets/cast3d/*.glb + 4 finger-rigged GLBs in out/ue5_pack/cast/*.glb (3 materials, 1 image each)"
+  },
+  "placement_rules": {
+    "deferred_mount_support": "enhanceCastRoot(cloned, tintHex) patches materials immediately while unmounted and completes shadow/accent attachment once mounted in scene (via cast-population.mjs hook or 0.75s scanSceneCastMovers fallback).",
+    "outline_suppression": "obj.userData.noNormalInk = true on all enhanced cast meshes, contact shadows, and procedural garments/headwear."
+  },
+  "lighting_configuration": {
+    "rim_and_sss": "Backlit golden rim (mix(vec3(1.18, 0.86, 0.46), vec3(0.64, 0.78, 1.04), uCharNight)) + soft wrap SSS (0.28) + backlit translucency (0.34) driven by atmo.uniforms.sunDir and sunLightScale."
+  },
+  "failed_experiments": [
+    {
+      "iteration": "baseline_to_iter3_pre_char_look",
+      "symptom": "Cast villagers in 01_turnoff_lane and 03_village_chowk appeared low-contrast/washed-out grey with faint outline halos and no grounded contact shadows; audit also confirmed hero cast GLBs (aarav, kabir, rhea, vikram) are absent from out/playable-town/roam/models/, carry ~40.2k tris (above 10-30k web target), and have 0 embedded animation clips.",
+      "root_cause": "Default MeshStandardMaterial envMapIntensity (~0.85) + unenriched neutral GLB materials washed out under sky fill, noNormalInk was unset on some cast parts, and hero GLBs had not yet been retopologized/exported into roam/models/.",
+      "resolution": "Added character-look.mjs (handloom chroma lift, envMapIntensity 0.35, noNormalInk=true, backlit rim/SSS, 1-draw-call contact shadows, and wind-wired gamcha/dupatta/straw-hat/pot accents) verified in iter4_chars; documented Track A Blender 5.3 retopo/animation/export path in docs/kesarganj_character_dev_pipeline.md for future hero GLB drops."
+    }
+  ],
+  "performance_measurements": {
+    "hardware_context": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) at 1280x720, medium preset, pose_tod=17.0",
+    "iter4_chars_default_medium_6_poses": {
+      "avgFps": 9.01,
+      "avgRollingFps": 8.32,
+      "avgFrameMs": 115.94,
+      "avgPerfFrameMs": 122.11,
+      "maxP95FrameMs": 183.3,
+      "avgDrawCalls": 544.8,
+      "avgTriangles": 628934.2,
+      "geometries": 425,
+      "textures": 331,
+      "console_error_count": 0,
+      "page_error_count": 0,
+      "failed_request_count": 0,
+      "bad_response_count": 0,
+      "asset_footprint_mb": 28.508,
+      "asset_footprint_bytes": 29893052,
+      "Kesarganj_html_bytes": 24754131,
+      "live_bundle_mjs_bytes": 744463,
+      "delta_vs_iter3": "+20.5 avg draw calls and +4,165.4 avg triangles over iter3 (524.3 draws / 624,768.8 tris)"
+    },
+    "per_pose_iter4_chars": {
+      "01_turnoff_lane": { "avgFps": 7.58, "rollingFps": 6.5, "avgFrameMs": 131.92, "drawCalls": 621, "triangles": 694794.7 },
+      "02_blue_house_courtyard": { "avgFps": 10.14, "rollingFps": 7.6, "avgFrameMs": 98.58, "drawCalls": 438, "triangles": 568854.7 },
+      "03_village_chowk": { "avgFps": 10.0, "rollingFps": 8.4, "avgFrameMs": 99.98, "drawCalls": 542, "triangles": 612534.0 },
+      "04_riverbank_ghat": { "avgFps": 10.59, "rollingFps": 8.8, "avgFrameMs": 94.41, "drawCalls": 529, "triangles": 615884.0 },
+      "05_temple_ascent": { "avgFps": 5.9, "rollingFps": 9.2, "avgFrameMs": 169.4, "drawCalls": 490, "triangles": 580941.0 },
+      "06_village_panorama": { "avgFps": 9.87, "rollingFps": 9.4, "avgFrameMs": 101.36, "drawCalls": 649, "triangles": 700596.7 }
+    },
+    "cast_audit_totals": {
+      "total_glb_audited": 24,
+      "total_triangles": 361610,
+      "total_bytes": 42317428,
+      "audit_mode": "blender_5.3_bpy+gltf2"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // This entry point is bundled without dependencies into an offline HTML file.
 const elm=(id)=>document.getElementById(id);
 const data=JSON.parse(elm('route-data').textContent);
+const audio=typeof createProximityAudio==='function'?createProximityAudio(data):null;
 const index=JSON.parse(elm('mesh-index').textContent);
 const roam=new Roam(data);
 const story=new GroveStory(data);
@@ -20,37 +21,120 @@ function clearMotion(){held.clear();pointerHeld.clear();}
 let manual=false,walkPose=null,near=null,transfer=null,lastNear=null,lastManual=false;
 const menu=elm('menu'),status=elm('status'),locationLabel=elm('location'),mode=elm('mode');
 const view=elm('view');
-let activeView=view,draw,viewMode,px=null,look=0,tilt=-.035,heading=-Math.PI/2;
+let activeView=view,draw=null,viewMode,px=null,look=0,tilt=-.035,heading=-Math.PI/2;
+let cachedMeshBuf=null,cachedMatBytes=null,gpuLost=false;
+
 function initMap(reason=''){
   if(viewMode==='3D'){
     const c=document.createElement('canvas');c.id='view';activeView.replaceWith(c);activeView=c;bindLook();
   }
   draw=mapView(activeView,data);viewMode='Map fallback';
-  mode.textContent='Map fallback • 3D not available'+(reason?' on this browser':'');
+  mode.textContent='Map fallback • 3D not available'+(reason?` (${reason})`:'');
 }
-try{
-  if(location.hash==='#map')throw new Error('map');
+
+function getMeshBuffer(){
+  if(cachedMeshBuf)return cachedMeshBuf;
+  if(typeof window!=='undefined'&&window.__DEV_MESH_BUFFER){
+    cachedMeshBuf=window.__DEV_MESH_BUFFER;
+    return cachedMeshBuf;
+  }
   const raw=atob(elm('mesh-data').textContent.trim());
   const buf=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);
-  // Mark the context as acquired before shader work so a failure can switch to a fresh canvas.
+  cachedMeshBuf=buf.buffer;
+  return cachedMeshBuf;
+}
+
+function decodeJpegTiles(tiles,tileSize){
+  return new Promise((resolve,reject)=>{
+    if(typeof Image==='undefined'||typeof document==='undefined'){
+      reject(new Error('Image decoder unavailable'));
+      return;
+    }
+    const c=document.createElement('canvas');
+    c.width=c.height=tileSize;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    if(!ctx){reject(new Error('2D canvas unavailable'));return;}
+    const area=tileSize*tileSize;
+    const out=new Uint8Array(tiles.length*area*3);
+    Promise.all(tiles.map(b64=>new Promise((res,rej)=>{
+      const img=new Image();
+      img.onload=()=>res(img);
+      img.onerror=()=>rej(new Error('Failed to decode material tile'));
+      img.src='data:image/jpeg;base64,'+b64;
+    }))).then(imgs=>{
+      for(let t=0;t<imgs.length;t++){
+        ctx.drawImage(imgs[t],0,0,tileSize,tileSize);
+        const rgba=ctx.getImageData(0,0,tileSize,tileSize).data;
+        const base=t*area*3;
+        for(let i=0;i<area;i++){
+          out[base+i*3]=rgba[i*4];
+          out[base+i*3+1]=rgba[i*4+1];
+          out[base+i*3+2]=rgba[i*4+2];
+        }
+      }
+      resolve(out);
+    }).catch(reject);
+  });
+}
+
+function start3D(){
+  if(location.hash==='#map')throw new Error('map');
+  if(typeof WebGL2RenderingContext==='undefined'||typeof document==='undefined'||typeof Image==='undefined'){
+    throw new Error('WebGL2 unavailable');
+  }
+  const meshBuf=getMeshBuffer();
+  const packed=index.look?.generated_materials;
+  if(!cachedMatBytes&&typeof window!=='undefined'&&window.__DEV_MATERIALS_BYTES){
+    cachedMatBytes=window.__DEV_MATERIALS_BYTES;
+  }
   viewMode='3D';
-  draw=(index.renderer==='three'?threeScene:sceneView)(view,index,buf.buffer,data);
-  mode.textContent=index.renderer==='three'?'Three.js · keyboard or touch':'3D preview · keyboard or touch';
-  view.addEventListener('webglcontextlost',e=>{e.preventDefault();initMap('GPU reset');});
-}catch(e){initMap(e.message||'setup');}
+  if(cachedMatBytes||!packed||packed.format!=='jpeg-tiles'){
+    draw=threeScene(activeView,index,meshBuf,data,cachedMatBytes);
+    mode.textContent='Three.js · keyboard or touch';
+    return;
+  }
+  mode.textContent='Loading watercolor tiles…';
+  decodeJpegTiles(packed.tiles,packed.size||512).then(bytes=>{
+    cachedMatBytes=bytes;
+    if(gpuLost)return;
+    draw=threeScene(activeView,index,meshBuf,data,bytes);
+    mode.textContent='Three.js · keyboard or touch';
+    if(typeof bindEnvSync==='function')bindEnvSync();
+  }).catch(e=>{
+    console.error('3D init failed:',e);
+    initMap(e?.message||'setup');
+  });
+}
+
+activeView.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  if(viewMode!=='3D')return;
+  gpuLost=true;
+  mode.textContent='Restoring 3D GPU context…';
+});
+activeView.addEventListener('webglcontextrestored',()=>{
+  if(viewMode!=='3D')return;
+  gpuLost=false;
+  try{start3D();}catch(e){console.error('3D restore failed:',e);}
+});
+
+try{
+  start3D();
+}catch(e){console.error('3D init failed:',e);initMap(e?.message||'setup');}
+
 const compass=elm('compass'),paintCompass=compassView(compass,data);
-let compassTick=-1, filming=false;
+let compassTick=-1,filming=false;
 let paused=false,fast=false,notice='',lastNode=null,lastLeg=null,lastSpeed=false,lastPaused=false;
 const SAVE_KEY='kesarganj-roam-v1';
 function saveWalk(){
-  if(roam.leg||transfer||pilot.state)return; // During a crossing, keep the last safe dock.
+  if(roam.leg||transfer||pilot.state)return;
   try{
     window.localStorage.setItem(SAVE_KEY,JSON.stringify({
       manual,pose:manual?walkPose:roam.pose,node:manual?near:roam.node,
       heading,look,tilt,story:story.checkpoint,ferryDock:roam.ferryDock,visited:[...roam.visited],
     }));
-  }catch{} // Offline file storage can be disabled by the browser.
+  }catch{}
 }
 function resumeWalk(){
   try{
@@ -60,7 +144,7 @@ function resumeWalk(){
     const stop=stops.find(([id])=>id===save.node);
     if(save.manual){
       const cell=feet.cell(...save.pose);
-      if(!feet.edges[cell]||Math.abs(feet.z(cell)-save.pose[2])>.04)return;
+      if(!save.interior&&(!feet.edges[cell]||Math.abs(feet.z(cell)-save.pose[2])>.04))return;
       manual=true;walkPose=[...save.pose];
     }else{
       if(!stop)return;
@@ -242,9 +326,112 @@ document.addEventListener('keyup',e=>held.delete(e.code));
 window.addEventListener?.('blur',clearMotion);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-let time=performance.now(),lastSave=time;
-function loop(now){
-  const dt=Math.max(0,Math.min(.24,(now-time)/1000));time=now;
+const audioBtn=elm('audio-toggle');
+function syncAudioBtn(){
+  if(!audioBtn||!audio)return;
+  const st=audio.getState();
+  audioBtn.textContent=st.muted?'🔇 Muted':'🔊 Sound';
+  audioBtn.setAttribute('aria-pressed',String(!st.muted));
+}
+if(audioBtn&&audio){
+  audioBtn.addEventListener('click',()=>{audio.toggle();syncAudioBtn();});
+  syncAudioBtn();
+}
+const envParams=(typeof URLSearchParams==='function'&&typeof location!=='undefined')?new URLSearchParams(location.search||''):null;
+const parseEnvNum=(key,fallback)=>{
+  const raw=envParams?.get(key);
+  if(raw===null||raw===undefined||raw==='')return fallback;
+  const v=Number(raw);
+  return Number.isFinite(v)?v:fallback;
+};
+const parseEnvTod=(fallback)=>{
+  const raw=envParams?.get('tod');
+  if(raw){
+    const key=raw.trim().toLowerCase();
+    if(typeof KESARGANJ_TOD_PRESETS==='object'&&Object.prototype.hasOwnProperty.call(KESARGANJ_TOD_PRESETS,key)){
+      return KESARGANJ_TOD_PRESETS[key];
+    }
+    const v=Number(raw);
+    if(Number.isFinite(v))return ((v%24)+24)%24;
+  }
+  return fallback;
+};
+const isDeterministic=envParams?.get('deterministic')==='1';
+let cycleTod=parseEnvTod(14.5);
+let cycleSpeed=isDeterministic?0:parseEnvNum('cycleSpeed',0.06);
+let cycleFog=Math.max(0.2,Math.min(2.2,parseEnvNum('fog',1.0)));
+let cycleCamOverride=null;
+let simSec=0;
+const QUALITY_ORDER=['low','medium','high','cinematic'];
+const QUALITY_LABELS={low:'Low',medium:'Med',high:'High',cinematic:'Cine'};
+let qualityBtn=null;
+function syncQualityBtn(){
+  if(!qualityBtn)return;
+  const q=window.__kesarganjEnv?.quality||'high';
+  qualityBtn.textContent='Quality: '+(QUALITY_LABELS[q]||q);
+  qualityBtn.setAttribute('aria-label','Graphics quality '+q);
+}
+if(typeof document!=='undefined'&&typeof document.body?.append==='function'){
+  if(typeof document.head?.append==='function'){
+    const st=document.createElement('style');
+    st.textContent='#quality-toggle{position:fixed;z-index:3;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 174px);min-height:32px;padding:5px 10px;font-size:12px;backdrop-filter:blur(6px)}.filming #quality-toggle,.phone-shot #quality-toggle{visibility:hidden!important}';
+    document.head.append(st);
+  }
+  qualityBtn=document.createElement('button');
+  qualityBtn.id='quality-toggle';
+  qualityBtn.type='button';
+  qualityBtn.title='Cycle graphics quality preset (Low / Med / High / Cine)';
+  qualityBtn.addEventListener('click',()=>{
+    const cur=window.__kesarganjEnv?.quality||'high';
+    const idx=QUALITY_ORDER.indexOf(cur);
+    const next=QUALITY_ORDER[(idx+1)%QUALITY_ORDER.length];
+    window.__kesarganjEnv?.setQuality?.(next);
+    syncQualityBtn();
+  });
+  document.body.append(qualityBtn);
+  syncQualityBtn();
+}
+let envSyncBound=false;
+function bindEnvSync(){
+  if(typeof window==='undefined'||envSyncBound)return;
+  const cfg=window.__kesarganjEnv?.config;
+  if(!cfg)return;
+  envSyncBound=true;
+  if(Number.isFinite(cfg.tod)&&envParams?.get('tod')){
+    cycleTod=((cfg.tod%24)+24)%24;
+  }
+  syncQualityBtn();
+  cfg.onChange?.((_,reason)=>{
+    if(reason==='quality'||reason==='reset')syncQualityBtn();
+    if(reason==='tod'){
+      const t=window.__kesarganjEnv?.tod;
+      if(Number.isFinite(t)&&Math.abs(cycleTod-t)>1e-4){
+        cycleTod=((t%24)+24)%24;
+        cycleSpeed=0;
+      }
+    }
+  });
+}
+bindEnvSync();
+function cyclePhaseName(tod){
+  const h=((tod%24)+24)%24;
+  if(h>=4.8&&h<7.4)return 'Dawn Mist';
+  if(h>=7.4&&h<11.0)return 'Morning';
+  if(h>=11.0&&h<16.8)return 'Day';
+  if(h>=16.8&&h<18.9)return 'Sunset';
+  if(h>=18.9&&h<20.4)return 'Dusk';
+  return 'Night';
+}
+function cycleNightFactor(tod){
+  const h=((tod%24)+24)%24;
+  if(h>=20.0||h<4.8)return 1.0;
+  if(h>=17.8&&h<20.0)return Math.max(0,Math.min(1,(h-17.8)/2.2));
+  if(h>=4.8&&h<6.8)return Math.max(0,Math.min(1,1-(h-4.8)/2.0));
+  return 0.0;
+}
+
+let time=performance.now(),lastSave=time,lastAudioPose=null;
+function stepSimulation(dt,elapsedSec){
   if(pilot.state){
     const k=new Set([...held,...pointerHeld.values()]);
     const id=pilot.update(dt,Number(k.has('KeyW'))-Number(k.has('KeyS')),
@@ -284,18 +471,57 @@ function loop(now){
     glitch.className=story.clock>=5.75?'signal-lost':'';
     document.body.classList.toggle('phone-shot',story.stage==='ending');
   }
-  const showCompass=manual&&!roam.leg&&viewMode==='3D';
+  const showCompass=manual&&!roam.leg&&viewMode==='3D'&&!cycleCamOverride;
   compass.hidden=!showCompass;
-  if(showCompass&&Math.floor(now/100)!==compassTick){
-    compassTick=Math.floor(now/100);paintCompass(pilot.state?pilot.camera:walkPose,heading+look);
+  if(showCompass&&Math.floor(elapsedSec*10)!==compassTick){
+    compassTick=Math.floor(elapsedSec*10);paintCompass(pilot.state?pilot.camera:walkPose,heading+look);
   }
+  if(cycleSpeed!==0)cycleTod=((cycleTod+dt*cycleSpeed)%24+24)%24;
   const pose=pilot.state?pilot.camera:walkPose;
-  draw(manual&&!roam.leg?{pose,visited:roam.visited,leg:null}:roam,heading+look,tilt,now/1000,
-    pilot.state?pilot.boat:roam.ferryPose(),story.shot(),
-    Math.max(story.night,.85*Math.max(0,(1-Math.cos(now*Math.PI/385000))*.5-.12)));
+  const nightVal=Math.max(story.night,cycleNightFactor(cycleTod));
+  if(!gpuLost&&draw){
+    draw(manual&&!roam.leg?{pose,visited:roam.visited,leg:null}:roam,heading+look,tilt,elapsedSec,
+      pilot.state?pilot.boat:roam.ferryPose(),story.shot(),nightVal,
+      {tod:cycleTod,fog:cycleFog,camOverride:cycleCamOverride});
+  }
+  if(audio){
+    const listenerPose=cycleCamOverride?.pose??(pilot.state?pilot.camera:(manual&&!roam.leg?walkPose:roam.pose));
+    const moveSpeed=(dt>0.0005&&lastAudioPose&&listenerPose)?Math.hypot(listenerPose[0]-lastAudioPose[0],listenerPose[1]-lastAudioPose[1])/dt:0;
+    lastAudioPose=listenerPose?[...listenerPose]:null;
+    const onFerry=Boolean(pilot.state||roam.leg?.mode==='ferry');
+    audio.update(listenerPose,cycleCamOverride?.yaw??(heading+look),moveSpeed,dt,nightVal,data.interiors,onFerry);
+  }
   sync();
-  if(now-lastSave>=1000){saveWalk();lastSave=now;}
+}
+function loop(now){
+  const dt=Math.max(0,Math.min(.24,(now-time)/1000));time=now;
+  if(!isDeterministic){
+    simSec+=dt;
+    stepSimulation(dt,simSec);
+    if(now-lastSave>=1000){saveWalk();lastSave=now;}
+  }
   requestAnimationFrame(loop);
+}
+if(typeof window!=='undefined'){
+  window.__kesarganjCycle={
+    getState:()=>({tod:Number(cycleTod.toFixed(3)),phase:cyclePhaseName(cycleTod),nightVal:Number(cycleNightFactor(cycleTod).toFixed(3)),cycleSpeed,fog:cycleFog}),
+    setTime:(hour,keepRunning=false)=>{
+      if(typeof hour==='string'&&typeof KESARGANJ_TOD_PRESETS==='object'&&Object.prototype.hasOwnProperty.call(KESARGANJ_TOD_PRESETS,hour.trim().toLowerCase())){
+        cycleTod=KESARGANJ_TOD_PRESETS[hour.trim().toLowerCase()];
+      }else if(Number.isFinite(Number(hour))){
+        cycleTod=((Number(hour)%24)+24)%24;
+      }
+      if(!keepRunning)cycleSpeed=0;
+      if(window.__kesarganjEnv?.setTod&&Math.abs((window.__kesarganjEnv.tod??cycleTod)-cycleTod)>1e-4){
+        window.__kesarganjEnv.setTod(cycleTod);
+      }
+      return window.__kesarganjCycle.getState();
+    },
+    setSpeed:(hrsPerSec)=>{if(Number.isFinite(Number(hrsPerSec)))cycleSpeed=Number(hrsPerSec);return window.__kesarganjCycle.getState();},
+    setFog:(amt)=>{if(Number.isFinite(Number(amt)))cycleFog=Math.max(0.2,Math.min(2.2,Number(amt)));return window.__kesarganjCycle.getState();},
+    setCameraOverride:(cam)=>{cycleCamOverride=cam?{pose:[...cam.pose],yaw:Number(cam.yaw),tilt:Number(cam.tilt),fov:cam.fov!=null?Number(cam.fov):61.9}:null;},
+    step:(dtSec=1/24)=>{const stepDt=Math.max(0,Math.min(.24,Number(dtSec)||1/24));simSec+=stepDt;stepSimulation(stepDt,simSec);return window.__kesarganjCycle.getState();},
+  };
 }
 elm('camera')?.addEventListener('click',toggleCamera);
 window.addEventListener?.('pagehide',saveWalk);

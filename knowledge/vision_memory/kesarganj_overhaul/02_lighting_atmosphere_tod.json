@@ -1,0 +1,191 @@
+{
+  "recipe_id": "kesarganj_overhaul_02_lighting_atmosphere_tod",
+  "title": "Kesarganj 4-TOD Lighting, Sky Dome, 5-Layer Atmosphere & Filmic Post-Processing",
+  "subsystem": "lighting_atmosphere_tod",
+  "engine_version": "Three.js + WebGL2",
+  "approval_status": "pending_user_approval",
+  "source_modules": [
+    "runtime/kesarganj_town_study/roam/atmosphere-lighting.mjs",
+    "runtime/kesarganj_town_study/roam/env-config.mjs",
+    "runtime/kesarganj_town_study/roam/three-view.mjs"
+  ],
+  "visual_goal": "Eliminate heavy comic black ink outlines and gouache posterization while establishing warm golden upper-left backlighting, cool slate-violet sky fill in shadows, 5-layer Z-up aerial depth across distant treelines/hills/valley mist, and cohesive Morning/Afternoon/Golden/Evening/Night moods.",
+  "reference_spec": {
+    "coordinate_system": "Z-up (XY horizon plane, +Z zenith)",
+    "art_direction": "Painterly animated-film realism: zero comic outlines (normalInk=0.0, inkStrength=0.0, gouacheSteps=0.0), ACES filmic tone mapping with 24% shadow chroma retention, cool shadow shift, and directional warm-vs-cool Mie atmospheric scattering.",
+    "tod_anchors_hours": {
+      "morning": 7.0,
+      "afternoon": 14.5,
+      "golden_hero": 17.0,
+      "evening": 17.75,
+      "night": 21.5
+    }
+  },
+  "before_screenshots": [
+    "out/overhaul_qa/baseline/01_turnoff_lane.png",
+    "out/overhaul_qa/baseline/03_village_chowk.png",
+    "out/overhaul_qa/baseline/06_village_panorama.png",
+    "out/overhaul_qa/baseline/tod_sheet.png"
+  ],
+  "after_screenshots": [
+    "out/overhaul_qa/iter3/01_turnoff_lane.png",
+    "out/overhaul_qa/iter3/03_village_chowk.png",
+    "out/overhaul_qa/iter3/06_village_panorama.png",
+    "out/overhaul_qa/iter3/tod_sheet.png",
+    "out/overhaul_qa/comparisons/baseline_vs_iter3_tod.png"
+  ],
+  "implementation_steps": [
+    "Configure env-config.mjs painterly defaults with normalInk=0.0, inkStrength=0.0, lumaEdgeStrength=0.03, gouacheSteps=0.0, paperGrain=0.03, paperRelief=0.05, feltGrain=0.08, sssStrength=0.68, shadowCool=0.42, vibrance=1.12, sunWarmth=1.10, and add golden_hero (h=17.0) keyframe.",
+    "Build 5-layer distant landscape in buildDistantLandscape() centered at (72, 105): 5 valley mist ribbons, 2 scalloped treeline rings (r=176m, r=238m with open river valley corridors), and 2 outer rolling hill skirts (r=246..355m, r=340..462m).",
+    "Create Z-up lighting rig in createAtmosphereAndLighting(): HemisphereLight (ambient), shadow-casting DirectionalLight (sun) with texel-snapped frustum and shadowUpdateInterval cadence, and counter-DirectionalLight (bounce).",
+    "Create 490m sky dome ShaderMaterial with multi-stop horizon-to-zenith gradient, backlit horizon glow, pastel cumulus clouds, twinkling stars, moon disc/halo, solar Mie corona, and sky-space radial rays.",
+    "Build 4-pass post-processing pipeline in buildPost()/renderPost(): main sceneRT (HalfFloat when supported + DepthTexture), skipped normalRT when outline ink <= 0.015, restrained bloom extract + separable blur (skipped on low), quarter-res screen-space radial sun shafts (skipped on low/night), and final ACES filmic composite with depth contact AO and 5-layer Z-up valley mist."
+  ],
+  "shader_hooks_and_parameters": {
+    "entry_functions": [
+      "buildDistantLandscape(scene, envConfig, index)",
+      "createAtmosphereAndLighting(scene, renderer, camera, envConfig, index)",
+      "sampleKesarganjTod(todHours, out)"
+    ],
+    "post_passes_and_uniforms": {
+      "normal_pass_skip_condition": "effNormalInk <= 0.015 && effInkStrength <= 0.015 (legacy 0.42/0.45 values mapped to 0.0)",
+      "bloom_extract": "threshold=0.62, knee=0.44; skipped completely when preset.bloomEnabled===false (low preset); medium=1 blur pass, high/cinematic=2 blur passes",
+      "sun_shafts": "shaftMat quarter-res radial occlusion (skipped on low preset or currentNight >= 0.85); medium=4 taps (no extra blur), high=6 taps + blur, cinematic=8 taps + blur",
+      "contact_ao": "uAoTaps: off=0 (low preset), low=4 (medium preset, strength=0.22), medium=6 (high preset, strength=0.28), high=8 (cinematic preset, strength=0.34); dC < 85.0m",
+      "aces_filmic": "acesFilmic(col * 0.96) blended 24% with chroma-preserving luminance scale",
+      "cool_shadow_shift": "mix(vec3(1.03, 1.01, 0.97), vec3(0.91, 0.95, 1.11), smoothstep(0.42, 0.05, l))"
+    }
+  },
+  "texture_atlas_references": {
+    "render_targets": [
+      "sceneRT (HalfFloatType if EXT_color_buffer_float/half_float else UnsignedByteType + UnsignedIntType DepthTexture on WebGL2)",
+      "normalRT (skipped when outlines <= 0.015)",
+      "bloomA / bloomB (quarter-res)",
+      "shaftRT (quarter-res crepuscular shafts)"
+    ]
+  },
+  "placement_rules": {
+    "distant_landscape_center_xy": [72.0, 105.0],
+    "valley_mist_planes": [
+      "[40, 114, 4.6] 74x24m",
+      "[28, 86, 4.2] 78x26m",
+      "[94, 72, 2.4] 90x28m",
+      "[118, 138, 3.8] 84x24m",
+      "[52, 32, 3.6] 92x26m"
+    ],
+    "treeline_rings_m": [176, 238],
+    "hill_skirts_m": ["246..355", "340..462"],
+    "river_valley_corridor": "Attenuates ridge/crown heights along NNE/SSW river channel (x ~ 95..120)"
+  },
+  "lighting_configuration": {
+    "shadow_config_iter3": {
+      "frustum_half_extents_m": "28 (mapSize>=1536), 26 (1024), 22 (512)",
+      "shadow_radius": "2.4 (high/cinematic), 2.0 (medium), 1.5 (low)",
+      "normalBias": 0.16,
+      "bias": -0.00038,
+      "autoUpdate": false,
+      "texel_snap": "0.5m increments on eyeVec when movedFar(>144m^2), movedStep(>3.0m^2 on cadence), todJumped(>0.04h), or sunShifted(>0.004)"
+    },
+    "tod_keyframes_atmo_iter3": {
+      "morning_7_0": {
+        "horizon": "0xf0d9c0",
+        "zenith": "0x6ea0d4",
+        "sunColor": "0xffd79d",
+        "sunIntensity": 2.72,
+        "ambientIntensity": 1.56,
+        "bounceIntensity": 0.58,
+        "sunElev": 0.37,
+        "sunAz": -0.72
+      },
+      "afternoon_14_5": {
+        "horizon": "0xe0ebf0",
+        "zenith": "0x689dd0",
+        "sunColor": "0xfff0d4",
+        "sunIntensity": 3.05,
+        "ambientIntensity": 1.68,
+        "bounceIntensity": 0.64,
+        "sunElev": 0.75,
+        "sunAz": -0.92
+      },
+      "golden_hero_17_0": {
+        "env_config_horizon": "0xf6c595",
+        "env_config_zenith": "0x7390c2",
+        "heroEveningDir": "elev=0.265, az=-1.12 blended 0.92x in [16.2..19.2]"
+      },
+      "evening_17_75": {
+        "horizon": "0xffd094",
+        "zenith": "0x6983b8",
+        "fog": "0xe8b98b",
+        "sunColor": "0xffba68",
+        "sunIntensity": 2.88,
+        "ambientColor": "0x98afe4",
+        "ambientIntensity": 1.64,
+        "bounceColor": "0x86a4e2",
+        "bounceIntensity": 0.62,
+        "sunElev": 0.265,
+        "sunAz": -1.12
+      },
+      "night_21_5": {
+        "horizon": "0x121c30",
+        "zenith": "0x060b18",
+        "fog": "0x111b2e",
+        "sunColor": "0x88a8e6",
+        "sunIntensity": 0.46,
+        "ambientIntensity": 0.68,
+        "bounceIntensity": 0.27,
+        "mist_fog_blend": "0.90 warm / 0.92 cool"
+      }
+    }
+  },
+  "failed_experiments": [
+    {
+      "iteration": "iter1",
+      "symptom": "FPS dropped ~50% (10.14 -> 5.08 FPS) and low preset (5.24 FPS) was no faster than cinematic (5.93 FPS).",
+      "root_cause": "Bloom extract/blur, quarter-res shaftRT, and full contact AO taps ran unconditionally across presets without skipping unused passes on low.",
+      "resolution": "Iter 2 skipped bloom extract/blur when bloomEnabled===false (low), skipped shaftRT on low/night, skipped normalRT when outlines <= 0.015, and scaled AO taps (0/4/6/8), cutting VM render calls from 5 to 2 on low."
+    },
+    {
+      "iteration": "iter2",
+      "symptom": "Foreground trunk in 06_village_panorama showed blocky shadow texels on medium (1024px); 03_village_chowk shadowed mud read slightly dark; 21:30 night horizon/mist could be deeper navy.",
+      "root_cause": "Shadow frustum half-extent (+/-34m) spread 1024px texels too thinly; ambient/bounce fill in afternoon/evening was conservative; night horizon/fog hexes were brighter slate-blue.",
+      "resolution": "Iter 3 tightened shadow frustum to +/-28/26/22m with radius=2.4, normalBias=0.16, bias=-0.00038; lifted ambient/bounce intensities ~13-15%; and deepened 21:30 horizon/fog to 0x121c30/0x111b2e with 0.90/0.92 night mist blend."
+    }
+  ],
+  "performance_measurements": {
+    "hardware_context": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) at 1280x720",
+    "baseline_default": {
+      "avgFps": 10.14,
+      "avgFrameMs": 98.77,
+      "tod_01_turnoff_lane_fps": {
+        "morning_7_0": 10.47,
+        "afternoon_14_5": 9.89,
+        "evening_17_75": 8.66,
+        "night_21_5": 9.09
+      }
+    },
+    "iter2_default_medium": {
+      "avgFps": 11.78,
+      "avgRollingFps": 10.77,
+      "avgFrameMs": 84.93,
+      "tod_01_turnoff_lane_fps": {
+        "morning_7_0": 11.43,
+        "afternoon_14_5": 12.0,
+        "evening_17_75": 11.43,
+        "night_21_5": 12.0
+      }
+    },
+    "iter3_default_medium": {
+      "avgFps": 5.2,
+      "avgRollingFps": 5.53,
+      "avgFrameMs": 194.63,
+      "maxP95FrameMs": 333.2,
+      "tod_01_turnoff_lane_fps": {
+        "morning_7_0": 6.15,
+        "afternoon_14_5": 3.64,
+        "evening_17_75": 7.27,
+        "night_21_5": 5.93
+      },
+      "notes": "Iter 3 shadow.radius=2.4 + extra upper canopy cap cards increased iGPU frame time vs Iter 2 while holding 0 errors across all presets and TODs."
+    }
+  }
+}

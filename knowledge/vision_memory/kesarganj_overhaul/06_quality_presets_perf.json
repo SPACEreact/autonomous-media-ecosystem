@@ -1,0 +1,171 @@
+{
+  "recipe_id": "kesarganj_overhaul_06_quality_presets_perf",
+  "title": "Kesarganj Quality Presets, Telemetry Pipeline & Hardware Performance Profile",
+  "subsystem": "quality_presets_perf",
+  "engine_version": "Three.js + WebGL2",
+  "approval_status": "pending_user_approval",
+  "source_modules": [
+    "runtime/kesarganj_town_study/roam/env-config.mjs",
+    "runtime/kesarganj_town_study/roam/three-view.mjs",
+    "runtime/kesarganj_town_study/roam/app.mjs",
+    "runtime/kesarganj_town_study/roam/overhaul_qa.py"
+  ],
+  "visual_goal": "Provide deterministic low/medium/high/cinematic quality scaling, live ?quality= and ?tod= URL overrides, runtime telemetry via window.__kesarganjPerf and window.__kesarganjEnv, and clean monotonic draw/triangle/shader scaling across Intel UHD 630 iGPU and desktop GPUs.",
+  "reference_spec": {
+    "presets": ["low", "medium", "high", "cinematic"],
+    "auto_detection_rules": {
+      "low": "SwiftShader/llvmpipe/Software/Microsoft Basic renderer, mobile UA, cores<=2, or mem<=2GB",
+      "medium": "Intel UHD/HD/Iris, Mali, Adreno 3/4/5, cores<=4, or mem<=4GB",
+      "high": "Desktop discrete GPU / >4 cores & >4GB RAM fallback"
+    }
+  },
+  "before_screenshots": [
+    "out/overhaul_qa/baseline/poses_sheet.png",
+    "out/overhaul_qa/iter1/presets_sheet.png"
+  ],
+  "after_screenshots": [
+    "out/overhaul_qa/iter3/poses_sheet.png",
+    "out/overhaul_qa/iter3/presets_sheet.png",
+    "out/overhaul_qa/comparisons/baseline_vs_iter3.png"
+  ],
+  "implementation_steps": [
+    "Define KESARGANJ_QUALITY_PRESETS in env-config.mjs covering shadowMapSize, shadowUpdateInterval, pixelRatioCap, maxRenderWidth, foliageDensity, grassDistance, treeCardLod, ambientParticles, bloomEnabled, aoQuality, postAA, anisotropyCap, and waterDetail.",
+    "Implement createPerfTracker(renderer, envConfig) exposing window.__kesarganjPerf (120-sample rolling window for rollingFps, avgFrameMs, p95FrameMs, drawCalls, triangles, geometries, textures, qualityPreset, frameCount).",
+    "Set renderer.info.autoReset = false in three-view.mjs and call renderer.info.reset() at the start of every render tick so drawCalls/triangles accumulate across shadow + scene + post passes.",
+    "Subscribe all 6 subsystems (atmo, roadScatter, veg, trees, props, life) to envConfig.onChange() and enforce dynamic resolution scaling via pixelRatioCap, maxRenderWidth, and adaptive limit in three-view.mjs.",
+    "Expose #quality-toggle in app.mjs and LookDev Quality/TOD pills in lookdev_server.py; verify via overhaul_qa.py --presets --strict."
+  ],
+  "shader_hooks_and_parameters": {
+    "quality_presets": {
+      "low": {
+        "shadowMapSize": 512,
+        "shadowUpdateInterval": 8,
+        "pixelRatioCap": 0.75,
+        "maxRenderWidth": 800,
+        "foliageDensity": 0.30,
+        "grassDistance": 26,
+        "treeCardLod": 0.40,
+        "ambientParticles": 80,
+        "bloomEnabled": false,
+        "aoQuality": "off",
+        "postAA": "none",
+        "anisotropyCap": 1,
+        "waterDetail": "low"
+      },
+      "medium": {
+        "shadowMapSize": 1024,
+        "shadowUpdateInterval": 4,
+        "pixelRatioCap": 1.0,
+        "maxRenderWidth": 1024,
+        "foliageDensity": 0.65,
+        "grassDistance": 44,
+        "treeCardLod": 0.70,
+        "ambientParticles": 160,
+        "bloomEnabled": true,
+        "aoQuality": "low",
+        "postAA": "fxaa",
+        "anisotropyCap": 2,
+        "waterDetail": "medium"
+      },
+      "high": {
+        "shadowMapSize": 1536,
+        "shadowUpdateInterval": 2,
+        "pixelRatioCap": 1.25,
+        "maxRenderWidth": 1280,
+        "foliageDensity": 1.0,
+        "grassDistance": 68,
+        "treeCardLod": 1.0,
+        "ambientParticles": 260,
+        "bloomEnabled": true,
+        "aoQuality": "medium",
+        "postAA": "fxaa",
+        "anisotropyCap": 4,
+        "waterDetail": "high"
+      },
+      "cinematic": {
+        "shadowMapSize": 2048,
+        "shadowUpdateInterval": 1,
+        "pixelRatioCap": 1.5,
+        "maxRenderWidth": 1600,
+        "foliageDensity": 1.35,
+        "grassDistance": 95,
+        "treeCardLod": 1.35,
+        "ambientParticles": 420,
+        "bloomEnabled": true,
+        "aoQuality": "high",
+        "postAA": "smaa",
+        "anisotropyCap": 8,
+        "waterDetail": "cinematic"
+      }
+    },
+    "runtime_globals": [
+      "window.__kesarganjEnv (quality, tod, presets, todPresets, setQuality, setTod, getPreset, setParam, inspect, reset)",
+      "window.__kesarganjPerf (rollingFps, avgFrameMs, p95FrameMs, drawCalls, triangles, geometries, textures, qualityPreset, frameCount)"
+    ]
+  },
+  "texture_atlas_references": {
+    "runtime_asset_footprint_iter3": {
+      "total_runtime_mb": 28.449,
+      "total_runtime_bytes": 29830423,
+      "Kesarganj.html_bytes": 24689868,
+      "live_bundle.mjs_bytes": 681834,
+      "mesh.bin_bytes": 15276692,
+      "yoru-watercolor.bin_bytes": 6291456
+    }
+  },
+  "placement_rules": {
+    "overhaul_qa_locked_poses": [
+      "01_turnoff_lane: [52.0, 174.0, 7.78], yaw=-1.7508, tilt=0.04, fov=61.9",
+      "02_blue_house_courtyard: [55.6, 155.8, 6.62], yaw=2.92, tilt=0.03, fov=61.9",
+      "03_village_chowk: [61.0, 103.0, 4.41], yaw=-0.58, tilt=-0.03, fov=61.9",
+      "04_riverbank_ghat: [67.0, 59.0, 3.17], yaw=0.25, tilt=-0.04, fov=61.9",
+      "05_temple_ascent: [116.0, 66.0, 2.12], yaw=0.24, tilt=0.16, fov=61.9",
+      "06_village_panorama: [48.0, 198.0, 11.86], yaw=-1.4508, tilt=-0.05, fov=61.9"
+    ]
+  },
+  "lighting_configuration": {
+    "adaptive_budget": "three-view.mjs dynamically adjusts render scale limit in [0.68..1.0] when rolling frame dt exceeds 0.045s or drops below 0.026s."
+  },
+  "failed_experiments": [
+    {
+      "iteration": "iter1",
+      "symptom": "__kesarganjPerf reported avgDrawCalls=1.0 and avgTriangles=2.0 across every preset and pose; all 4 quality presets ran at nearly identical ~5 FPS.",
+      "root_cause": "Three.js renderer.info.autoReset defaults to true, resetting counters on the final 2-triangle fullscreen composite quad in renderPost(); additionally, presets initially shared identical maxRenderWidth/bloom/AO paths.",
+      "resolution": "Set renderer.info.autoReset = false with renderer.info.reset() at frame start in three-view.mjs; differentiated KESARGANJ_QUALITY_PRESETS and gated bloom/shafts/AO/shadows in atmosphere-lighting.mjs."
+    }
+  ],
+  "performance_measurements": {
+    "hardware_context": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) at 1280x720, pose_tod=17.0",
+    "baseline": {
+      "default_6_poses": {
+        "avgFps": 10.14,
+        "avgFrameMs": 98.77,
+        "maxP95FrameMs": 133.3,
+        "avgDrawCalls": null,
+        "avgTriangles": null,
+        "console_errors": 0
+      }
+    },
+    "iter1_pre_autoreset_fix": {
+      "default_medium_6_poses": { "avgFps": 5.08, "avgRollingFps": 5.12, "avgFrameMs": 196.76, "avgDrawCalls_bug": 1.0, "avgTriangles_bug": 2.0, "console_errors": 9 },
+      "low": { "avgFps": 5.24, "avgRollingFps": 5.8 },
+      "medium": { "avgFps": 4.81, "avgRollingFps": 5.35 },
+      "high": { "avgFps": 5.41, "avgRollingFps": 5.92 },
+      "cinematic": { "avgFps": 5.93, "avgRollingFps": 6.5 }
+    },
+    "iter2": {
+      "default_medium_6_poses": { "avgFps": 11.78, "avgRollingFps": 10.77, "avgFrameMs": 84.93, "maxP95FrameMs": 100.1, "avgDrawCalls": 524.5, "avgTriangles": 619618.8, "geometries": 380, "textures": 330, "console_errors": 0 },
+      "low_2_hero_poses": { "avgFps": 5.66, "avgRollingFps": 6.6, "avgFrameMs": 177.46, "avgDrawCalls": 545.5, "avgTriangles": 570896.3, "console_errors": 0 },
+      "medium_2_hero_poses": { "avgFps": 5.04, "avgRollingFps": 6.05, "avgFrameMs": 199.95, "avgDrawCalls": 550.5, "avgTriangles": 644978.3, "console_errors": 0 },
+      "high_2_hero_poses": { "avgFps": 5.13, "avgRollingFps": 5.75, "avgFrameMs": 194.94, "avgDrawCalls": 557.5, "avgTriangles": 714535.3, "console_errors": 0 },
+      "cinematic_2_hero_poses": { "avgFps": 4.41, "avgRollingFps": 5.25, "avgFrameMs": 227.45, "avgDrawCalls": 554.0, "avgTriangles": 718201.3, "console_errors": 0 }
+    },
+    "iter3": {
+      "default_medium_6_poses": { "avgFps": 5.2, "avgRollingFps": 5.53, "avgFrameMs": 194.63, "maxP95FrameMs": 333.2, "avgDrawCalls": 524.3, "avgTriangles": 624768.8, "geometries": 380, "textures": 330, "console_errors": 0 },
+      "low_2_hero_poses": { "avgFps": 3.67, "avgRollingFps": 5.8, "avgFrameMs": 274.92, "maxP95FrameMs": 399.8, "avgDrawCalls": 545.0, "avgTriangles": 573968.3, "console_errors": 0 },
+      "medium_2_hero_poses": { "avgFps": 4.23, "avgRollingFps": 6.05, "avgFrameMs": 236.61, "maxP95FrameMs": 449.7, "avgDrawCalls": 550.0, "avgTriangles": 649391.3, "console_errors": 0 },
+      "high_2_hero_poses": { "avgFps": 3.55, "avgRollingFps": 5.25, "avgFrameMs": 286.6, "maxP95FrameMs": 416.5, "avgDrawCalls": 554.5, "avgTriangles": 721376.3, "console_errors": 0 },
+      "cinematic_2_hero_poses": { "avgFps": 3.45, "avgRollingFps": 5.15, "avgFrameMs": 294.94, "maxP95FrameMs": 383.2, "avgDrawCalls": 554.5, "avgTriangles": 732936.3, "console_errors": 0 }
+    }
+  }
+}

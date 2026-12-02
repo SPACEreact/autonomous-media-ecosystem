@@ -1,0 +1,126 @@
+{
+  "recipe_id": "kesarganj_overhaul_05_weathering_props_life",
+  "title": "Kesarganj Building Weathering, Storytelling Props & Ambient Village Life",
+  "subsystem": "weathering_props_life",
+  "engine_version": "Three.js + WebGL2",
+  "approval_status": "pending_user_approval",
+  "source_modules": [
+    "runtime/kesarganj_town_study/roam/terrain-overhaul.mjs",
+    "runtime/kesarganj_town_study/roam/village-props.mjs",
+    "runtime/kesarganj_town_study/roam/ambient-life.mjs",
+    "runtime/kesarganj_town_study/roam/painterly-atlases.mjs",
+    "runtime/kesarganj_town_study/roam/cast-population.mjs"
+  ],
+  "visual_goal": "Break up clean CG plaster/roofs with world-space foundation moss, mud splash, peeling masonry, and water streaks; frame the village with stone flowerbed curbs, rustic fences, wind-swaying clotheslines, bougainvillea arches, ivy, terracotta matkas, benches, window curtains, falling leaves, bright chimney smoke, butterflies, birds, dust motes, and fireflies.",
+  "reference_spec": {
+    "coordinate_system": "Z-up (XY ground plane, +Z up)",
+    "walkable_clearance": "All ground props filtered against turnoff road SDF, camera poses, cast spots, and doorway/laneAnchor corridors (verified min walkable route clearance 1.773m, 0 blocked).",
+    "draw_call_budget": "9 draw calls in village-props.mjs + 5 draw calls in ambient-life.mjs"
+  },
+  "before_screenshots": [
+    "out/overhaul_qa/baseline/01_turnoff_lane.png",
+    "out/overhaul_qa/baseline/02_blue_house_courtyard.png",
+    "out/overhaul_qa/baseline/03_village_chowk.png"
+  ],
+  "after_screenshots": [
+    "out/overhaul_qa/iter3/01_turnoff_lane.png",
+    "out/overhaul_qa/iter3/02_blue_house_courtyard.png",
+    "out/overhaul_qa/iter3/03_village_chowk.png"
+  ],
+  "implementation_steps": [
+    "Generate 512x512 seamless weathering maps (mossMask, dampStreaks, agedMasonry, weatheredRoof) in painterly-atlases.mjs and upgrade tile 11 (ivy_cluster) to organic curved tendrils with multi-scale overlapping leaves.",
+    "Apply enhanceBuildingMaterial() / injectBuildingWeatheringShader() to tile 0 (plaster walls: 0..0.9m foundation moss, 0..0.6m mud splash, peeling plaster exposing agedMasonry with lip darkening, vertical eave dampStreaks), tile 7 (khaprel clay roof variation + mossy eaves), and tile 6 (stone walls).",
+    "Build 9 draw-call prop batches in buildVillageProps(): stoneCurbBlocks (43), fenceParts (31), clothesline ropes/pins + 14 wind-swaying garments, hangingVineSprays (47), flowerbedCards (46), terracottaPots (8), benches/charpais (20 woodParts), and split interior window curtains (8 panels across 4 windows).",
+    "Shift dogSpots[0] in cast-population.mjs from (52.2, 155.3) to (53.3, 155.8) clear of the courtyard terracotta pot.",
+    "Build 5 zero-alloc draw calls in buildAmbientLife() scaled by envConfig.preset.ambientParticles: falling golden leaves (max 110), HDR luminous cream-white chimney smoke billboards (max 72), flapping butterflies (max 42), circling birds (max 24), and camera-centered dust motes + bank fireflies (Points max 180)."
+  ],
+  "shader_hooks_and_parameters": {
+    "building_weathering": {
+      "entry_functions": ["injectBuildingWeatheringShader(shader, opts)", "enhanceBuildingMaterial(material, tile, flag, turnoff, atlases, envConfig)"],
+      "tile_0_plaster": "bw_creepH = 0.26 + bw_fbm * 0.62; splash 0.22..0.60m; peel band 0.18..6.0m exposing bw_masonrySample; vertical dampStreaks below eaves",
+      "tile_7_roof": "bw_roofSample khaprel variation + north/up eave moss",
+      "tile_6_stone": "triplanar masonry + moss + mud (0.42x moss / 0.35x mud on flag===15 temple stone)"
+    },
+    "village_props": {
+      "clothesline_wind": "wireWindSafe(garmentMat, { heightAttr:'uv.y', heightExponent:1.5, strength:0.95, stiffness:0.20, flutter:0.45, phaseAttr:'aPhase', bendZFactor:0.24 }) + indirectDiffuse backlit boost (+0.24)",
+      "hanging_foliage": "polygonOffset (-1, -1), alphaTest 0.36, wind strength=0.24, stiffness=0.60, flutter=0.28",
+      "curtain_emissive": "0.24 + duskGlow * 0.92 + sin(time * 3.1) * 0.025, castShadow=false, receiveShadow=false"
+    },
+    "ambient_life": {
+      "smoke_shader": "ambient-chimney-smoke-v2 (toneMapped=false, fog=false, HDR tint mix(vec3(1.58,1.48,1.36), vec3(0.68,0.76,0.92), uSmokeNight), peak alpha 0.36)",
+      "butterfly_flap": "ambient-butterfly-flap (sin(uLifeTime * 13.5 + aPhase * 6.28318) * 0.98), hidden when night >= 0.72",
+      "motes_fireflies": "Points ShaderMaterial with AdditiveBlending (65% sunlit dust motes in 22x22x9m camera box, 35% fireflies at 5 pond/bank/meadow anchors)"
+    }
+  },
+  "texture_atlas_references": {
+    "weatheringMaps": [
+      "mossMask (512x512 linear)",
+      "dampStreaks (512x512 linear)",
+      "agedMasonry (512x512 sRGB)",
+      "weatheredRoof (512x512 sRGB)"
+    ],
+    "foliageAtlas_tiles_used": [
+      "2: white_daisies",
+      "3: yellow_wildflowers",
+      "4: orange_marigolds",
+      "5: purple_village_flowers",
+      "6: magenta_bougainvillea",
+      "11: ivy_cluster",
+      "12: hanging_marigold_garland",
+      "14: small_wildflowers"
+    ],
+    "smoke_texture": "Procedural 64x64 multi-lobe radial gradient CanvasTexture"
+  },
+  "placement_rules": {
+    "clotheslines": [
+      "[50.48, 157.80, 9.58] -> [60.05, 150.15, 9.05] (sag 0.56m, 8 garments)",
+      "[76.55, 106.45, 7.82] -> [67.55, 105.55, 6.45] (sag 0.42m, 6 garments)"
+    ],
+    "chimneys": [
+      "blue-balcony [46.30, 158.38, 12.88] (weight 0.48)",
+      "tile-cottage [45.08, 164.06, 10.78] (weight 0.14)",
+      "spire-cottage [35.05, 143.35, 11.72] (weight 0.14)",
+      "twin-cottage [73.85, 88.85, 7.92] (weight 0.14)",
+      "tapri stove [72.00, 92.20, 5.35] (weight 0.10)"
+    ],
+    "ambient_budget_scaling": {
+      "low": 90,
+      "medium": 169,
+      "high": 271,
+      "cinematic": 423
+    }
+  },
+  "lighting_configuration": {
+    "shadow_rules": "curtainMesh and ambient-life particles do not cast shadows; pots, stone curbs, fences cast shadows on medium/high/cinematic and skip castShadow on low.",
+    "night_behavior": "Window curtains glow warmly (emissiveIntensity up to ~1.16), smoke shifts cool blue-grey, butterflies hide, dust motes dim, and bank fireflies pulse."
+  },
+  "failed_experiments": [
+    {
+      "iteration": "iter1",
+      "symptom": "Pink cottage right stucco wall in 01_turnoff_lane showed a rectangular grid of tiny tiled dots/pixels; courtyard orange pot overlapped dogSpots[0] in 02_blue_house_courtyard.",
+      "root_cause": "painterly-atlases.mjs tile 11 (ivy_cluster) used a rigid 3-stem dot pattern and ivy cards z-fought near wall surface; cast-population.mjs dogSpots[0] at (52.2, 155.3) sat on an exported courtyard pot.",
+      "resolution": "Replaced tile 11 with organic curved tendrils and overlapping leaves; offset ivy cards 10-16cm clear of walls with polygonOffset(-1, -1); shifted dogSpots[0] to (53.3, 155.8); replaced full-window curtain quads with split side-drapes inside reveals."
+    },
+    {
+      "iteration": "iter2",
+      "symptom": "Lower blueIvy corner spray clipped near the lower beige panel in 02_blue_house_courtyard; daytime chimney smoke read as dark grey smudges against bright sky/roofs; backlit clothesline garments appeared slightly dark.",
+      "root_cause": "blueIvy corner coordinate [2.64, 2.18, 2.12] sat near the lower service door bay; standard alpha-blended smoke darkened under tone mapping; garmentMat lacked indirect backlit boost.",
+      "resolution": "Iter 3 moved lower blueIvy to [2.62, 2.42, 2.16]; switched smoke to ambient-chimney-smoke-v2 (toneMapped=false, HDR cream-white vec3(1.58,1.48,1.36)); added emissive 0x221c18 (0.14) and +0.24 indirectDiffuse boost to garmentMat."
+    }
+  ],
+  "performance_measurements": {
+    "hardware_context": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11) at 1280x720",
+    "iter2_default_medium": {
+      "avgFps": 11.78,
+      "avgDrawCalls": 524.5,
+      "avgTriangles": 619618.8,
+      "console_error_count": 0
+    },
+    "iter3_default_medium": {
+      "avgFps": 5.2,
+      "avgDrawCalls": 524.3,
+      "avgTriangles": 624768.8,
+      "console_error_count": 0
+    }
+  }
+}

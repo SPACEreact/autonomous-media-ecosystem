@@ -1,0 +1,5697 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-02T04:57:38.261179+00:00",
+  "audit_mode": "blender_5.3_bpy+gltf2",
+  "blender_executable": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
+  "blender_version": "5.3.0",
+  "blender_error": null,
+  "location_check": {
+    "roam_models_dir": "out/playable-town/roam/models",
+    "hero_cast_in_roam_models": {
+      "aarav.glb": false,
+      "kabir.glb": false,
+      "rhea.glb": false,
+      "vikram.glb": false
+    },
+    "missing_from_roam_models": [
+      "aarav.glb",
+      "kabir.glb",
+      "rhea.glb",
+      "vikram.glb"
+    ],
+    "hero_cast_fallback_dirs": [
+      "assets/cast3d",
+      "out/ue5_pack/cast"
+    ]
+  },
+  "summary": {
+    "total_glb_audited": 24,
+    "category_counts": {
+      "roam_human": 8,
+      "roam_animal": 8,
+      "hero_cast_base": 4,
+      "hero_cast_ue5_finger_rig": 4
+    },
+    "total_triangles": 361610,
+    "total_bytes": 42317428,
+    "roam_humans_count": 8,
+    "roam_animals_count": 8,
+    "hero_cast_base_count": 4,
+    "hero_cast_ue5_count": 4
+  },
+  "assets": [
+    {
+      "key": "roam/models/humans/farmer.glb",
+      "id": "farmer",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/farmer.glb",
+      "file_bytes": 593868,
+      "triangle_count": 5476,
+      "bone_count": 62,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "CharacterArmature|Idle",
+        "CharacterArmature|Walk",
+        "CharacterArmature|Wave"
+      ],
+      "material_count": 8,
+      "materials": [
+        "Brown2",
+        "Brown",
+        "LightBlue",
+        "Skin",
+        "Beige",
+        "Eyebrows",
+        "Red",
+        "Eye"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.7022,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 593868,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 4,
+        "vertex_count": 11006,
+        "triangle_count": 5476,
+        "skin_count": 4,
+        "bone_count_unique": 62,
+        "bone_count_total_across_skins": 248,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_1",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_2",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_3",
+            "joint_count": 62
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "CharacterArmature|Idle",
+          "CharacterArmature|Walk",
+          "CharacterArmature|Wave"
+        ],
+        "animations_detail": [
+          {
+            "name": "CharacterArmature|Idle",
+            "channel_count": 21,
+            "sampler_count": 21
+          },
+          {
+            "name": "CharacterArmature|Walk",
+            "channel_count": 37,
+            "sampler_count": 37
+          },
+          {
+            "name": "CharacterArmature|Wave",
+            "channel_count": 23,
+            "sampler_count": 23
+          }
+        ],
+        "material_count": 8,
+        "materials": [
+          {
+            "name": "Brown2",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Brown",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "LightBlue",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Beige",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyebrows",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Red",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eye",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.7854,
+            0.0,
+            -0.1875
+          ],
+          "max": [
+            0.7854,
+            1.74,
+            0.1875
+          ],
+          "dimensions_xyz": [
+            1.5708,
+            1.74,
+            0.375
+          ],
+          "height_m": 1.74,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 4,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "CharacterArmature",
+            "bone_count": 62,
+            "deform_bone_count": 62
+          }
+        ],
+        "bone_count": 62,
+        "deform_bone_count": 62,
+        "vertex_count": 11006,
+        "triangle_count": 5476,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "CharacterArmature|Idle",
+          "CharacterArmature|Walk",
+          "CharacterArmature|Wave"
+        ],
+        "actions": [
+          {
+            "name": "CharacterArmature|Idle",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "CharacterArmature|Walk",
+            "frame_start": 0.0,
+            "frame_end": 32.0,
+            "slot_count": 1
+          },
+          {
+            "name": "CharacterArmature|Wave",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 8,
+        "materials": [
+          {
+            "name": "Beige",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Brown",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Brown2",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eye",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eyebrows",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "LightBlue",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Red",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.2461,
+            -0.3612,
+            -0.0001
+          ],
+          "max": [
+            0.3103,
+            0.2365,
+            1.7022
+          ],
+          "dimensions_xyz": [
+            0.5564,
+            0.5977,
+            1.7022
+          ],
+          "height_m": 1.7022,
+          "min_z": -0.0001
+        }
+      }
+    },
+    {
+      "key": "roam/models/humans/man.glb",
+      "id": "man",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/man.glb",
+      "file_bytes": 218740,
+      "triangle_count": 1851,
+      "bone_count": 31,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "HumanArmature|Man_Clapping",
+        "HumanArmature|Man_Idle",
+        "HumanArmature|Man_Walk"
+      ],
+      "material_count": 6,
+      "materials": [
+        "Shirt",
+        "Skin",
+        "Pants",
+        "Eyes",
+        "Socks",
+        "Hair"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.7285,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 218740,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 3967,
+        "triangle_count": 1852,
+        "skin_count": 1,
+        "bone_count_unique": 31,
+        "bone_count_total_across_skins": 31,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 31
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Man_Clapping",
+          "HumanArmature|Man_Idle",
+          "HumanArmature|Man_Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "HumanArmature|Man_Clapping",
+            "channel_count": 27,
+            "sampler_count": 27
+          },
+          {
+            "name": "HumanArmature|Man_Idle",
+            "channel_count": 12,
+            "sampler_count": 12
+          },
+          {
+            "name": "HumanArmature|Man_Walk",
+            "channel_count": 24,
+            "sampler_count": 24
+          }
+        ],
+        "material_count": 6,
+        "materials": [
+          {
+            "name": "Shirt",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Pants",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Socks",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.934,
+            -0.0,
+            -0.1694
+          ],
+          "max": [
+            0.934,
+            1.74,
+            0.1694
+          ],
+          "dimensions_xyz": [
+            1.8679,
+            1.74,
+            0.3388
+          ],
+          "height_m": 1.74,
+          "min_y": -0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "HumanArmature",
+            "bone_count": 31,
+            "deform_bone_count": 31
+          }
+        ],
+        "bone_count": 31,
+        "deform_bone_count": 31,
+        "vertex_count": 3967,
+        "triangle_count": 1851,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Man_Clapping",
+          "HumanArmature|Man_Idle",
+          "HumanArmature|Man_Walk"
+        ],
+        "actions": [
+          {
+            "name": "HumanArmature|Man_Clapping",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Man_Idle",
+            "frame_start": 0.0,
+            "frame_end": 100.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Man_Walk",
+            "frame_start": 0.0,
+            "frame_end": 25.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 6,
+        "materials": [
+          {
+            "name": "Eyes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Pants",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shirt",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Socks",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.317,
+            -0.3678,
+            -0.0028
+          ],
+          "max": [
+            0.3321,
+            0.1471,
+            1.7257
+          ],
+          "dimensions_xyz": [
+            0.6491,
+            0.5149,
+            1.7285
+          ],
+          "height_m": 1.7285,
+          "min_z": -0.0028
+        }
+      }
+    },
+    {
+      "key": "roam/models/humans/man_casual.glb",
+      "id": "man_casual",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/man_casual.glb",
+      "file_bytes": 223016,
+      "triangle_count": 1853,
+      "bone_count": 31,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "HumanArmature|Man_Clapping",
+        "HumanArmature|Man_Idle",
+        "HumanArmature|Man_Walk"
+      ],
+      "material_count": 9,
+      "materials": [
+        "Shirt2",
+        "Shirt",
+        "Skin",
+        "Pants",
+        "Shoes",
+        "Socks",
+        "Hair2",
+        "Hair",
+        "Eyes"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.7454,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 223016,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 3981,
+        "triangle_count": 1854,
+        "skin_count": 1,
+        "bone_count_unique": 31,
+        "bone_count_total_across_skins": 31,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 31
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Man_Clapping",
+          "HumanArmature|Man_Idle",
+          "HumanArmature|Man_Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "HumanArmature|Man_Clapping",
+            "channel_count": 27,
+            "sampler_count": 27
+          },
+          {
+            "name": "HumanArmature|Man_Idle",
+            "channel_count": 12,
+            "sampler_count": 12
+          },
+          {
+            "name": "HumanArmature|Man_Walk",
+            "channel_count": 24,
+            "sampler_count": 24
+          }
+        ],
+        "material_count": 9,
+        "materials": [
+          {
+            "name": "Shirt2",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Shirt",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Pants",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Shoes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Socks",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair2",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.9393,
+            -0.0,
+            -0.1704
+          ],
+          "max": [
+            0.9393,
+            1.75,
+            0.1704
+          ],
+          "dimensions_xyz": [
+            1.8786,
+            1.75,
+            0.3408
+          ],
+          "height_m": 1.75,
+          "min_y": -0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "HumanArmature",
+            "bone_count": 31,
+            "deform_bone_count": 31
+          }
+        ],
+        "bone_count": 31,
+        "deform_bone_count": 31,
+        "vertex_count": 3981,
+        "triangle_count": 1853,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Man_Clapping",
+          "HumanArmature|Man_Idle",
+          "HumanArmature|Man_Walk"
+        ],
+        "actions": [
+          {
+            "name": "HumanArmature|Man_Clapping",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Man_Idle",
+            "frame_start": 0.0,
+            "frame_end": 100.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Man_Walk",
+            "frame_start": 0.0,
+            "frame_end": 25.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 9,
+        "materials": [
+          {
+            "name": "Eyes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair2",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Pants",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shirt",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shirt2",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shoes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Socks",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.3188,
+            -0.3699,
+            -0.0028
+          ],
+          "max": [
+            0.334,
+            0.148,
+            1.7426
+          ],
+          "dimensions_xyz": [
+            0.6528,
+            0.5179,
+            1.7454
+          ],
+          "height_m": 1.7454,
+          "min_z": -0.0028
+        }
+      }
+    },
+    {
+      "key": "roam/models/humans/river_man.glb",
+      "id": "river_man",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/river_man.glb",
+      "file_bytes": 691940,
+      "triangle_count": 6574,
+      "bone_count": 62,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "CharacterArmature|Idle",
+        "CharacterArmature|Walk",
+        "CharacterArmature|Wave"
+      ],
+      "material_count": 8,
+      "materials": [
+        "Skin",
+        "Red_Dark",
+        "White",
+        "LightBrown",
+        "Eyebrows",
+        "Eye",
+        "Hair",
+        "Earrings"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.6943,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 691940,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 4,
+        "vertex_count": 13292,
+        "triangle_count": 6574,
+        "skin_count": 4,
+        "bone_count_unique": 62,
+        "bone_count_total_across_skins": 248,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_1",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_2",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_3",
+            "joint_count": 62
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "CharacterArmature|Idle",
+          "CharacterArmature|Walk",
+          "CharacterArmature|Wave"
+        ],
+        "animations_detail": [
+          {
+            "name": "CharacterArmature|Idle",
+            "channel_count": 21,
+            "sampler_count": 21
+          },
+          {
+            "name": "CharacterArmature|Walk",
+            "channel_count": 37,
+            "sampler_count": 37
+          },
+          {
+            "name": "CharacterArmature|Wave",
+            "channel_count": 23,
+            "sampler_count": 23
+          }
+        ],
+        "material_count": 8,
+        "materials": [
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Red_Dark",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "White",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "LightBrown",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyebrows",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eye",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Earrings",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.7741,
+            -0.0,
+            -0.1728
+          ],
+          "max": [
+            0.7741,
+            1.74,
+            0.1728
+          ],
+          "dimensions_xyz": [
+            1.5481,
+            1.74,
+            0.3456
+          ],
+          "height_m": 1.74,
+          "min_y": -0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 4,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "CharacterArmature",
+            "bone_count": 62,
+            "deform_bone_count": 62
+          }
+        ],
+        "bone_count": 62,
+        "deform_bone_count": 62,
+        "vertex_count": 13292,
+        "triangle_count": 6574,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "CharacterArmature|Idle",
+          "CharacterArmature|Walk",
+          "CharacterArmature|Wave"
+        ],
+        "actions": [
+          {
+            "name": "CharacterArmature|Idle",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "CharacterArmature|Walk",
+            "frame_start": 0.0,
+            "frame_end": 32.0,
+            "slot_count": 1
+          },
+          {
+            "name": "CharacterArmature|Wave",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 8,
+        "materials": [
+          {
+            "name": "Earrings",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eye",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eyebrows",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "LightBrown",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Red_Dark",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "White",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.2455,
+            -0.3416,
+            -0.0007
+          ],
+          "max": [
+            0.3026,
+            0.2506,
+            1.6937
+          ],
+          "dimensions_xyz": [
+            0.5481,
+            0.5922,
+            1.6943
+          ],
+          "height_m": 1.6943,
+          "min_z": -0.0007
+        }
+      }
+    },
+    {
+      "key": "roam/models/humans/villager.glb",
+      "id": "villager",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/villager.glb",
+      "file_bytes": 643880,
+      "triangle_count": 5776,
+      "bone_count": 62,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "CharacterArmature|Idle",
+        "CharacterArmature|Walk",
+        "CharacterArmature|Wave"
+      ],
+      "material_count": 9,
+      "materials": [
+        "White",
+        "Red_Dark",
+        "LightBrown",
+        "Skin",
+        "Skin_Darker",
+        "Eyebrows",
+        "Eye",
+        "Hair",
+        "LightBlue"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.6911,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 643880,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 4,
+        "vertex_count": 11660,
+        "triangle_count": 5776,
+        "skin_count": 4,
+        "bone_count_unique": 62,
+        "bone_count_total_across_skins": 248,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_1",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_2",
+            "joint_count": 62
+          },
+          {
+            "name": "skin_3",
+            "joint_count": 62
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "CharacterArmature|Idle",
+          "CharacterArmature|Walk",
+          "CharacterArmature|Wave"
+        ],
+        "animations_detail": [
+          {
+            "name": "CharacterArmature|Idle",
+            "channel_count": 21,
+            "sampler_count": 21
+          },
+          {
+            "name": "CharacterArmature|Walk",
+            "channel_count": 37,
+            "sampler_count": 37
+          },
+          {
+            "name": "CharacterArmature|Wave",
+            "channel_count": 23,
+            "sampler_count": 23
+          }
+        ],
+        "material_count": 9,
+        "materials": [
+          {
+            "name": "White",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Red_Dark",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "LightBrown",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin_Darker",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyebrows",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eye",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "LightBlue",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.78,
+            0.0,
+            -0.2117
+          ],
+          "max": [
+            0.78,
+            1.73,
+            0.2117
+          ],
+          "dimensions_xyz": [
+            1.56,
+            1.73,
+            0.4234
+          ],
+          "height_m": 1.73,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 4,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "CharacterArmature",
+            "bone_count": 62,
+            "deform_bone_count": 62
+          }
+        ],
+        "bone_count": 62,
+        "deform_bone_count": 62,
+        "vertex_count": 11660,
+        "triangle_count": 5776,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "CharacterArmature|Idle",
+          "CharacterArmature|Walk",
+          "CharacterArmature|Wave"
+        ],
+        "actions": [
+          {
+            "name": "CharacterArmature|Idle",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "CharacterArmature|Walk",
+            "frame_start": 0.0,
+            "frame_end": 32.0,
+            "slot_count": 1
+          },
+          {
+            "name": "CharacterArmature|Wave",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 9,
+        "materials": [
+          {
+            "name": "Eye",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eyebrows",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "LightBlue",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "LightBrown",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Red_Dark",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin_Darker",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "White",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.2474,
+            -0.3842,
+            -0.0001
+          ],
+          "max": [
+            0.3081,
+            0.2141,
+            1.691
+          ],
+          "dimensions_xyz": [
+            0.5555,
+            0.5983,
+            1.6911
+          ],
+          "height_m": 1.6911,
+          "min_z": -0.0001
+        }
+      }
+    },
+    {
+      "key": "roam/models/humans/woman_casual.glb",
+      "id": "woman_casual",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/woman_casual.glb",
+      "file_bytes": 281612,
+      "triangle_count": 2776,
+      "bone_count": 31,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "HumanArmature|Female_Clapping",
+        "HumanArmature|Female_Idle",
+        "HumanArmature|Female_Walk"
+      ],
+      "material_count": 8,
+      "materials": [
+        "Shirt",
+        "Skin",
+        "Pants",
+        "Shoes",
+        "Socks",
+        "HairBase",
+        "Hair",
+        "Eyes"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.6697,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 281612,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 5790,
+        "triangle_count": 2776,
+        "skin_count": 1,
+        "bone_count_unique": 31,
+        "bone_count_total_across_skins": 31,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 31
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Female_Clapping",
+          "HumanArmature|Female_Idle",
+          "HumanArmature|Female_Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "HumanArmature|Female_Clapping",
+            "channel_count": 27,
+            "sampler_count": 27
+          },
+          {
+            "name": "HumanArmature|Female_Idle",
+            "channel_count": 10,
+            "sampler_count": 10
+          },
+          {
+            "name": "HumanArmature|Female_Walk",
+            "channel_count": 24,
+            "sampler_count": 24
+          }
+        ],
+        "material_count": 8,
+        "materials": [
+          {
+            "name": "Shirt",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Pants",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Shoes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Socks",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "HairBase",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.9069,
+            0.0,
+            -0.1756
+          ],
+          "max": [
+            0.9069,
+            1.68,
+            0.1755
+          ],
+          "dimensions_xyz": [
+            1.8138,
+            1.68,
+            0.3511
+          ],
+          "height_m": 1.68,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "HumanArmature",
+            "bone_count": 31,
+            "deform_bone_count": 31
+          }
+        ],
+        "bone_count": 31,
+        "deform_bone_count": 31,
+        "vertex_count": 5790,
+        "triangle_count": 2776,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Female_Clapping",
+          "HumanArmature|Female_Idle",
+          "HumanArmature|Female_Walk"
+        ],
+        "actions": [
+          {
+            "name": "HumanArmature|Female_Clapping",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Female_Idle",
+            "frame_start": 0.0,
+            "frame_end": 100.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Female_Walk",
+            "frame_start": 0.0,
+            "frame_end": 25.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 8,
+        "materials": [
+          {
+            "name": "Eyes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "HairBase",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Pants",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shirt",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shoes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Socks",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.3148,
+            -0.361,
+            -0.0028
+          ],
+          "max": [
+            0.3341,
+            0.1417,
+            1.6669
+          ],
+          "dimensions_xyz": [
+            0.6489,
+            0.5027,
+            1.6697
+          ],
+          "height_m": 1.6697,
+          "min_z": -0.0028
+        }
+      }
+    },
+    {
+      "key": "roam/models/humans/woman_dress.glb",
+      "id": "woman_dress",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/woman_dress.glb",
+      "file_bytes": 208984,
+      "triangle_count": 1786,
+      "bone_count": 31,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "HumanArmature|Female_Clapping",
+        "HumanArmature|Female_Idle",
+        "HumanArmature|Female_Walk"
+      ],
+      "material_count": 5,
+      "materials": [
+        "Dress",
+        "Skin",
+        "Shoes",
+        "Hair",
+        "Eyes"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.6568,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 208984,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 3828,
+        "triangle_count": 1786,
+        "skin_count": 1,
+        "bone_count_unique": 31,
+        "bone_count_total_across_skins": 31,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 31
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Female_Clapping",
+          "HumanArmature|Female_Idle",
+          "HumanArmature|Female_Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "HumanArmature|Female_Clapping",
+            "channel_count": 27,
+            "sampler_count": 27
+          },
+          {
+            "name": "HumanArmature|Female_Idle",
+            "channel_count": 10,
+            "sampler_count": 10
+          },
+          {
+            "name": "HumanArmature|Female_Walk",
+            "channel_count": 24,
+            "sampler_count": 24
+          }
+        ],
+        "material_count": 5,
+        "materials": [
+          {
+            "name": "Dress",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Shoes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.8953,
+            0.0,
+            -0.2333
+          ],
+          "max": [
+            0.8953,
+            1.67,
+            0.2333
+          ],
+          "dimensions_xyz": [
+            1.7906,
+            1.67,
+            0.4666
+          ],
+          "height_m": 1.67,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "HumanArmature",
+            "bone_count": 31,
+            "deform_bone_count": 31
+          }
+        ],
+        "bone_count": 31,
+        "deform_bone_count": 31,
+        "vertex_count": 3828,
+        "triangle_count": 1786,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Female_Clapping",
+          "HumanArmature|Female_Idle",
+          "HumanArmature|Female_Walk"
+        ],
+        "actions": [
+          {
+            "name": "HumanArmature|Female_Clapping",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Female_Idle",
+            "frame_start": 0.0,
+            "frame_end": 100.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Female_Walk",
+            "frame_start": 0.0,
+            "frame_end": 25.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 5,
+        "materials": [
+          {
+            "name": "Dress",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eyes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shoes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.314,
+            -0.3894,
+            -0.0028
+          ],
+          "max": [
+            0.3299,
+            0.1656,
+            1.6541
+          ],
+          "dimensions_xyz": [
+            0.6439,
+            0.5551,
+            1.6568
+          ],
+          "height_m": 1.6568,
+          "min_z": -0.0028
+        }
+      }
+    },
+    {
+      "key": "roam/models/humans/woman_tank.glb",
+      "id": "woman_tank",
+      "category": "roam_human",
+      "path": "out/playable-town/roam/models/humans/woman_tank.glb",
+      "file_bytes": 260772,
+      "triangle_count": 1983,
+      "bone_count": 31,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "HumanArmature|Female_Clapping",
+        "HumanArmature|Female_Idle",
+        "HumanArmature|Female_Walk"
+      ],
+      "material_count": 7,
+      "materials": [
+        "Shirt",
+        "Skin",
+        "Pants",
+        "Shoes",
+        "HairBase",
+        "Hair",
+        "Eyes"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.659,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 260772,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 4235,
+        "triangle_count": 1983,
+        "skin_count": 1,
+        "bone_count_unique": 31,
+        "bone_count_total_across_skins": 31,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 31
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Female_Clapping",
+          "HumanArmature|Female_Idle",
+          "HumanArmature|Female_Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "HumanArmature|Female_Clapping",
+            "channel_count": 27,
+            "sampler_count": 27
+          },
+          {
+            "name": "HumanArmature|Female_Idle",
+            "channel_count": 10,
+            "sampler_count": 10
+          },
+          {
+            "name": "HumanArmature|Female_Walk",
+            "channel_count": 24,
+            "sampler_count": 24
+          }
+        ],
+        "material_count": 7,
+        "materials": [
+          {
+            "name": "Shirt",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Skin",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Pants",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Shoes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "HairBase",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hair",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.8953,
+            0.0,
+            -0.1704
+          ],
+          "max": [
+            0.8953,
+            1.67,
+            0.1704
+          ],
+          "dimensions_xyz": [
+            1.7907,
+            1.67,
+            0.3408
+          ],
+          "height_m": 1.67,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "HumanArmature",
+            "bone_count": 31,
+            "deform_bone_count": 31
+          }
+        ],
+        "bone_count": 31,
+        "deform_bone_count": 31,
+        "vertex_count": 4235,
+        "triangle_count": 1983,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "HumanArmature|Female_Clapping",
+          "HumanArmature|Female_Idle",
+          "HumanArmature|Female_Walk"
+        ],
+        "actions": [
+          {
+            "name": "HumanArmature|Female_Clapping",
+            "frame_start": 0.0,
+            "frame_end": 40.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Female_Idle",
+            "frame_start": 0.0,
+            "frame_end": 100.0,
+            "slot_count": 1
+          },
+          {
+            "name": "HumanArmature|Female_Walk",
+            "frame_start": 0.0,
+            "frame_end": 25.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 7,
+        "materials": [
+          {
+            "name": "Eyes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hair",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "HairBase",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Pants",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shirt",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Shoes",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Skin",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.314,
+            -0.3535,
+            -0.0028
+          ],
+          "max": [
+            0.3299,
+            0.142,
+            1.6562
+          ],
+          "dimensions_xyz": [
+            0.6439,
+            0.4955,
+            1.659
+          ],
+          "height_m": 1.659,
+          "min_z": -0.0028
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/bird_fly.glb",
+      "id": "bird_fly",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/bird_fly.glb",
+      "file_bytes": 97228,
+      "triangle_count": 626,
+      "bone_count": 0,
+      "animation_clip_count": 1,
+      "animation_clips": [
+        "parrot_A_"
+      ],
+      "material_count": 1,
+      "materials": [
+        "material_0"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 0.1374,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 97228,
+        "asset_version": "2.0",
+        "asset_generator": "THREE.GLTFExporter",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 497,
+        "triangle_count": 626,
+        "skin_count": 0,
+        "bone_count_unique": 0,
+        "bone_count_total_across_skins": 0,
+        "skins": [],
+        "animation_clip_count": 1,
+        "animation_clips": [
+          "parrot_A_"
+        ],
+        "animations_detail": [
+          {
+            "name": "parrot_A_",
+            "channel_count": 1,
+            "sampler_count": 1
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.174,
+            0.0,
+            -0.22
+          ],
+          "max": [
+            0.174,
+            0.1475,
+            0.22
+          ],
+          "dimensions_xyz": [
+            0.3481,
+            0.1475,
+            0.44
+          ],
+          "height_m": 0.1475,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 0,
+        "armatures": [],
+        "bone_count": 0,
+        "deform_bone_count": 0,
+        "vertex_count": 497,
+        "triangle_count": 626,
+        "animation_clip_count": 1,
+        "animation_clips": [
+          "parrot_A_"
+        ],
+        "actions": [
+          {
+            "name": "parrot_A_",
+            "frame_start": 0.0,
+            "frame_end": 28.8,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.1912,
+            -0.22,
+            0.016
+          ],
+          "max": [
+            0.187,
+            0.22,
+            0.1534
+          ],
+          "dimensions_xyz": [
+            0.3782,
+            0.44,
+            0.1374
+          ],
+          "height_m": 0.1374,
+          "min_z": 0.016
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/bird_perch.glb",
+      "id": "bird_perch",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/bird_perch.glb",
+      "file_bytes": 71368,
+      "triangle_count": 690,
+      "bone_count": 6,
+      "animation_clip_count": 2,
+      "animation_clips": [
+        "Hop",
+        "Idle"
+      ],
+      "material_count": 1,
+      "materials": [
+        "lambert2SG"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Tex_Dove",
+          "mimeType": "image/png",
+          "uri": null,
+          "bytes": 115,
+          "width": 32,
+          "height": 32
+        }
+      ],
+      "bounding_box_height_m": 0.2799,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 71368,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 1305,
+        "triangle_count": 690,
+        "skin_count": 1,
+        "bone_count_unique": 6,
+        "bone_count_total_across_skins": 6,
+        "skins": [
+          {
+            "name": "Dove_Armature",
+            "joint_count": 6
+          }
+        ],
+        "animation_clip_count": 2,
+        "animation_clips": [
+          "Idle",
+          "Hop"
+        ],
+        "animations_detail": [
+          {
+            "name": "Idle",
+            "channel_count": 18,
+            "sampler_count": 18
+          },
+          {
+            "name": "Hop",
+            "channel_count": 18,
+            "sampler_count": 18
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "lambert2SG",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 1.0
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Tex_Dove",
+            "mimeType": "image/png",
+            "uri": null,
+            "bytes": 115,
+            "width": 32,
+            "height": 32
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.0655,
+            0.0,
+            -0.1349
+          ],
+          "max": [
+            0.0655,
+            0.28,
+            0.1349
+          ],
+          "dimensions_xyz": [
+            0.1311,
+            0.28,
+            0.2699
+          ],
+          "height_m": 0.28,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "Dove_Armature",
+            "bone_count": 6,
+            "deform_bone_count": 6
+          }
+        ],
+        "bone_count": 6,
+        "deform_bone_count": 6,
+        "vertex_count": 1305,
+        "triangle_count": 690,
+        "animation_clip_count": 2,
+        "animation_clips": [
+          "Hop",
+          "Idle"
+        ],
+        "actions": [
+          {
+            "name": "Hop",
+            "frame_start": 0.0,
+            "frame_end": 20.0,
+            "slot_count": 1
+          },
+          {
+            "name": "Idle",
+            "frame_start": 0.0,
+            "frame_end": 48.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "lambert2SG",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Tex_Dove",
+            "size": [
+              32,
+              32
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.0655,
+            -0.1353,
+            -0.0
+          ],
+          "max": [
+            0.0655,
+            0.1349,
+            0.2799
+          ],
+          "dimensions_xyz": [
+            0.1311,
+            0.2702,
+            0.2799
+          ],
+          "height_m": 0.2799,
+          "min_z": -0.0
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/cat.glb",
+      "id": "cat",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/cat.glb",
+      "file_bytes": 221800,
+      "triangle_count": 1856,
+      "bone_count": 22,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "Cat.001|IdleCat",
+        "Idle",
+        "Walk"
+      ],
+      "material_count": 1,
+      "materials": [
+        "Cat_albedo"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "cat_albedo",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 8326,
+          "width": 512,
+          "height": 288
+        }
+      ],
+      "bounding_box_height_m": 0.36,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 221800,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 3728,
+        "triangle_count": 1856,
+        "skin_count": 1,
+        "bone_count_unique": 22,
+        "bone_count_total_across_skins": 22,
+        "skins": [
+          {
+            "name": "Cat.001",
+            "joint_count": 22
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "Cat.001|IdleCat",
+          "Idle",
+          "Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "Cat.001|IdleCat",
+            "channel_count": 66,
+            "sampler_count": 66
+          },
+          {
+            "name": "Idle",
+            "channel_count": 66,
+            "sampler_count": 66
+          },
+          {
+            "name": "Walk",
+            "channel_count": 66,
+            "sampler_count": 66
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "Cat_albedo",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.4000000059604645,
+            "roughnessFactor": 0.27216553688049316
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "cat_albedo",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 8326,
+            "width": 512,
+            "height": 288
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            0.0002,
+            -0.3974,
+            -0.1761
+          ],
+          "max": [
+            1.114,
+            0.7524,
+            0.2086
+          ],
+          "dimensions_xyz": [
+            1.1138,
+            1.1498,
+            0.3847
+          ],
+          "height_m": 1.1498,
+          "min_y": -0.3974
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "Cat.001",
+            "bone_count": 22,
+            "deform_bone_count": 22
+          }
+        ],
+        "bone_count": 22,
+        "deform_bone_count": 22,
+        "vertex_count": 3728,
+        "triangle_count": 1856,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "Cat.001|IdleCat",
+          "Idle",
+          "Walk"
+        ],
+        "actions": [
+          {
+            "name": "Cat.001|IdleCat",
+            "frame_start": 1.0,
+            "frame_end": 209.0,
+            "slot_count": 1
+          },
+          {
+            "name": "Idle",
+            "frame_start": 0.0,
+            "frame_end": 208.0,
+            "slot_count": 1
+          },
+          {
+            "name": "Walk",
+            "frame_start": 0.0,
+            "frame_end": 32.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "Cat_albedo",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "cat_albedo",
+            "size": [
+              512,
+              288
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.0622,
+            -0.1903,
+            0.0
+          ],
+          "max": [
+            0.0622,
+            0.1813,
+            0.36
+          ],
+          "dimensions_xyz": [
+            0.1243,
+            0.3716,
+            0.36
+          ],
+          "height_m": 0.36,
+          "min_z": 0.0
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/cow.glb",
+      "id": "cow",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/cow.glb",
+      "file_bytes": 319760,
+      "triangle_count": 2450,
+      "bone_count": 42,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Walk"
+      ],
+      "material_count": 7,
+      "materials": [
+        "Main",
+        "Main_Light",
+        "Muzzle",
+        "Hooves",
+        "Eye_Black",
+        "Eye_White",
+        "Horns"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 1.3202,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 319760,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 4970,
+        "triangle_count": 2450,
+        "skin_count": 1,
+        "bone_count_unique": 42,
+        "bone_count_total_across_skins": 42,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 42
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "AnimalArmature|Eating",
+          "AnimalArmature|Idle",
+          "AnimalArmature|Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "AnimalArmature|Eating",
+            "channel_count": 23,
+            "sampler_count": 23
+          },
+          {
+            "name": "AnimalArmature|Idle",
+            "channel_count": 25,
+            "sampler_count": 25
+          },
+          {
+            "name": "AnimalArmature|Walk",
+            "channel_count": 37,
+            "sampler_count": 37
+          }
+        ],
+        "material_count": 7,
+        "materials": [
+          {
+            "name": "Main",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Main_Light",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Muzzle",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Hooves",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eye_Black",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eye_White",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Horns",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.3327,
+            -0.0,
+            -1.1608
+          ],
+          "max": [
+            0.3327,
+            1.32,
+            1.1608
+          ],
+          "dimensions_xyz": [
+            0.6654,
+            1.32,
+            2.3216
+          ],
+          "height_m": 1.32,
+          "min_y": -0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "AnimalArmature",
+            "bone_count": 42,
+            "deform_bone_count": 42
+          }
+        ],
+        "bone_count": 42,
+        "deform_bone_count": 42,
+        "vertex_count": 4970,
+        "triangle_count": 2450,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "AnimalArmature|Eating",
+          "AnimalArmature|Idle",
+          "AnimalArmature|Walk"
+        ],
+        "actions": [
+          {
+            "name": "AnimalArmature|Eating",
+            "frame_start": 0.0,
+            "frame_end": 144.0,
+            "slot_count": 1
+          },
+          {
+            "name": "AnimalArmature|Idle",
+            "frame_start": 0.0,
+            "frame_end": 80.0,
+            "slot_count": 1
+          },
+          {
+            "name": "AnimalArmature|Walk",
+            "frame_start": 0.0,
+            "frame_end": 28.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 7,
+        "materials": [
+          {
+            "name": "Eye_Black",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eye_White",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Hooves",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Horns",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Main",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Main_Light",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Muzzle",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.3327,
+            -1.161,
+            -0.0
+          ],
+          "max": [
+            0.3327,
+            1.161,
+            1.3202
+          ],
+          "dimensions_xyz": [
+            0.6654,
+            2.322,
+            1.3202
+          ],
+          "height_m": 1.3202,
+          "min_z": -0.0
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/dog.glb",
+      "id": "dog",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/dog.glb",
+      "file_bytes": 244628,
+      "triangle_count": 1950,
+      "bone_count": 46,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Walk"
+      ],
+      "material_count": 6,
+      "materials": [
+        "Main",
+        "Main_Light",
+        "Black",
+        "Eyes_White",
+        "Eyes_Pupil",
+        "Eyes_Black"
+      ],
+      "texture_count": 0,
+      "image_count": 0,
+      "images": [],
+      "bounding_box_height_m": 0.612,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 244628,
+        "asset_version": "2.0",
+        "asset_generator": "FBX2glTF v0.9.7",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 3966,
+        "triangle_count": 1950,
+        "skin_count": 1,
+        "bone_count_unique": 46,
+        "bone_count_total_across_skins": 46,
+        "skins": [
+          {
+            "name": "skin_0",
+            "joint_count": 46
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "AnimalArmature|Eating",
+          "AnimalArmature|Idle",
+          "AnimalArmature|Walk"
+        ],
+        "animations_detail": [
+          {
+            "name": "AnimalArmature|Eating",
+            "channel_count": 21,
+            "sampler_count": 21
+          },
+          {
+            "name": "AnimalArmature|Idle",
+            "channel_count": 20,
+            "sampler_count": 20
+          },
+          {
+            "name": "AnimalArmature|Walk",
+            "channel_count": 35,
+            "sampler_count": 35
+          }
+        ],
+        "material_count": 6,
+        "materials": [
+          {
+            "name": "Main",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Main_Light",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Black",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes_White",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes_Pupil",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          },
+          {
+            "name": "Eyes_Black",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0.400000005960464,
+            "roughnessFactor": 0.415087103843689
+          }
+        ],
+        "texture_count": 0,
+        "image_count": 0,
+        "images": [],
+        "bounding_box_y_up": {
+          "min": [
+            -0.1073,
+            0.0,
+            -0.3954
+          ],
+          "max": [
+            0.1073,
+            0.62,
+            0.3954
+          ],
+          "dimensions_xyz": [
+            0.2145,
+            0.62,
+            0.7908
+          ],
+          "height_m": 0.62,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "AnimalArmature",
+            "bone_count": 46,
+            "deform_bone_count": 46
+          }
+        ],
+        "bone_count": 46,
+        "deform_bone_count": 46,
+        "vertex_count": 3966,
+        "triangle_count": 1950,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "AnimalArmature|Eating",
+          "AnimalArmature|Idle",
+          "AnimalArmature|Walk"
+        ],
+        "actions": [
+          {
+            "name": "AnimalArmature|Eating",
+            "frame_start": 0.0,
+            "frame_end": 64.0,
+            "slot_count": 1
+          },
+          {
+            "name": "AnimalArmature|Idle",
+            "frame_start": 0.0,
+            "frame_end": 80.0,
+            "slot_count": 1
+          },
+          {
+            "name": "AnimalArmature|Walk",
+            "frame_start": 0.0,
+            "frame_end": 25.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 6,
+        "materials": [
+          {
+            "name": "Black",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eyes_Black",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eyes_Pupil",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Eyes_White",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Main",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Main_Light",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 0,
+        "images": [],
+        "bounding_box_z_up": {
+          "min": [
+            -0.1073,
+            -0.4005,
+            0.0
+          ],
+          "max": [
+            0.1073,
+            0.3945,
+            0.612
+          ],
+          "dimensions_xyz": [
+            0.2145,
+            0.795,
+            0.612
+          ],
+          "height_m": 0.612,
+          "min_z": 0.0
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/goat.glb",
+      "id": "goat",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/goat.glb",
+      "file_bytes": 136620,
+      "triangle_count": 958,
+      "bone_count": 13,
+      "animation_clip_count": 3,
+      "animation_clips": [
+        "Graze",
+        "Idle",
+        "Walk"
+      ],
+      "material_count": 1,
+      "materials": [
+        "Goat_mat"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Goat_BaseColor",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 16944,
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "bounding_box_height_m": 0.7799,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 136620,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 1962,
+        "triangle_count": 958,
+        "skin_count": 1,
+        "bone_count_unique": 13,
+        "bone_count_total_across_skins": 13,
+        "skins": [
+          {
+            "name": "Goat_Armature",
+            "joint_count": 13
+          }
+        ],
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "Idle",
+          "Walk",
+          "Graze"
+        ],
+        "animations_detail": [
+          {
+            "name": "Idle",
+            "channel_count": 39,
+            "sampler_count": 39
+          },
+          {
+            "name": "Walk",
+            "channel_count": 39,
+            "sampler_count": 39
+          },
+          {
+            "name": "Graze",
+            "channel_count": 39,
+            "sampler_count": 39
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "Goat_mat",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 1.0
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Goat_BaseColor",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 16944,
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.1333,
+            0.0,
+            -0.4316
+          ],
+          "max": [
+            0.1333,
+            0.78,
+            0.4316
+          ],
+          "dimensions_xyz": [
+            0.2666,
+            0.78,
+            0.8633
+          ],
+          "height_m": 0.78,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "Goat_Armature",
+            "bone_count": 13,
+            "deform_bone_count": 13
+          }
+        ],
+        "bone_count": 13,
+        "deform_bone_count": 13,
+        "vertex_count": 1962,
+        "triangle_count": 958,
+        "animation_clip_count": 3,
+        "animation_clips": [
+          "Graze",
+          "Idle",
+          "Walk"
+        ],
+        "actions": [
+          {
+            "name": "Graze",
+            "frame_start": 0.0,
+            "frame_end": 72.0,
+            "slot_count": 1
+          },
+          {
+            "name": "Idle",
+            "frame_start": 0.0,
+            "frame_end": 60.0,
+            "slot_count": 1
+          },
+          {
+            "name": "Walk",
+            "frame_start": 0.0,
+            "frame_end": 32.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "Goat_mat",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Goat_BaseColor",
+            "size": [
+              512,
+              512
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.1332,
+            -0.4317,
+            0.0
+          ],
+          "max": [
+            0.1333,
+            0.4315,
+            0.7799
+          ],
+          "dimensions_xyz": [
+            0.2666,
+            0.8632,
+            0.7799
+          ],
+          "height_m": 0.7799,
+          "min_z": 0.0
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/peacock.glb",
+      "id": "peacock",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/peacock.glb",
+      "file_bytes": 231248,
+      "triangle_count": 2691,
+      "bone_count": 9,
+      "animation_clip_count": 2,
+      "animation_clips": [
+        "Idle",
+        "StrutFan"
+      ],
+      "material_count": 1,
+      "materials": [
+        "Material_0"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "diffuse",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 54218,
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "bounding_box_height_m": 0.85,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 231248,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 3371,
+        "triangle_count": 2691,
+        "skin_count": 1,
+        "bone_count_unique": 9,
+        "bone_count_total_across_skins": 9,
+        "skins": [
+          {
+            "name": "Peacock_Armature",
+            "joint_count": 9
+          }
+        ],
+        "animation_clip_count": 2,
+        "animation_clips": [
+          "Idle",
+          "StrutFan"
+        ],
+        "animations_detail": [
+          {
+            "name": "Idle",
+            "channel_count": 27,
+            "sampler_count": 27
+          },
+          {
+            "name": "StrutFan",
+            "channel_count": 27,
+            "sampler_count": 27
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 1.0,
+            "roughnessFactor": 1.0
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "diffuse",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 54218,
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.4619,
+            -0.0,
+            -0.1781
+          ],
+          "max": [
+            0.4619,
+            0.85,
+            0.1781
+          ],
+          "dimensions_xyz": [
+            0.9238,
+            0.85,
+            0.3561
+          ],
+          "height_m": 0.85,
+          "min_y": -0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "Peacock_Armature",
+            "bone_count": 9,
+            "deform_bone_count": 9
+          }
+        ],
+        "bone_count": 9,
+        "deform_bone_count": 9,
+        "vertex_count": 3371,
+        "triangle_count": 2691,
+        "animation_clip_count": 2,
+        "animation_clips": [
+          "Idle",
+          "StrutFan"
+        ],
+        "actions": [
+          {
+            "name": "Idle",
+            "frame_start": 0.0,
+            "frame_end": 60.0,
+            "slot_count": 1
+          },
+          {
+            "name": "StrutFan",
+            "frame_start": 0.0,
+            "frame_end": 48.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "Material_0",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "diffuse",
+            "size": [
+              512,
+              512
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.4619,
+            -0.1781,
+            -0.0
+          ],
+          "max": [
+            0.462,
+            0.1781,
+            0.85
+          ],
+          "dimensions_xyz": [
+            0.9239,
+            0.3562,
+            0.85
+          ],
+          "height_m": 0.85,
+          "min_z": -0.0
+        }
+      }
+    },
+    {
+      "key": "roam/models/animals/squirrel.glb",
+      "id": "squirrel",
+      "category": "roam_animal",
+      "path": "out/playable-town/roam/models/animals/squirrel.glb",
+      "file_bytes": 80468,
+      "triangle_count": 716,
+      "bone_count": 8,
+      "animation_clip_count": 2,
+      "animation_clips": [
+        "Hop",
+        "Idle"
+      ],
+      "material_count": 1,
+      "materials": [
+        "lambert2SG"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Tex_Squirrel",
+          "mimeType": "image/png",
+          "uri": null,
+          "bytes": 113,
+          "width": 32,
+          "height": 32
+        }
+      ],
+      "bounding_box_height_m": 0.26,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 80468,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 1436,
+        "triangle_count": 716,
+        "skin_count": 1,
+        "bone_count_unique": 8,
+        "bone_count_total_across_skins": 8,
+        "skins": [
+          {
+            "name": "Squirrel_Armature",
+            "joint_count": 8
+          }
+        ],
+        "animation_clip_count": 2,
+        "animation_clips": [
+          "Idle",
+          "Hop"
+        ],
+        "animations_detail": [
+          {
+            "name": "Idle",
+            "channel_count": 24,
+            "sampler_count": 24
+          },
+          {
+            "name": "Hop",
+            "channel_count": 24,
+            "sampler_count": 24
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "lambert2SG",
+            "alphaMode": "OPAQUE",
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 1.0
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Tex_Squirrel",
+            "mimeType": "image/png",
+            "uri": null,
+            "bytes": 113,
+            "width": 32,
+            "height": 32
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.0847,
+            0.0,
+            -0.2596
+          ],
+          "max": [
+            0.0847,
+            0.26,
+            0.2596
+          ],
+          "dimensions_xyz": [
+            0.1695,
+            0.26,
+            0.5193
+          ],
+          "height_m": 0.26,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "Squirrel_Armature",
+            "bone_count": 8,
+            "deform_bone_count": 8
+          }
+        ],
+        "bone_count": 8,
+        "deform_bone_count": 8,
+        "vertex_count": 1436,
+        "triangle_count": 716,
+        "animation_clip_count": 2,
+        "animation_clips": [
+          "Hop",
+          "Idle"
+        ],
+        "actions": [
+          {
+            "name": "Hop",
+            "frame_start": 0.0,
+            "frame_end": 24.0,
+            "slot_count": 1
+          },
+          {
+            "name": "Idle",
+            "frame_start": 0.0,
+            "frame_end": 48.0,
+            "slot_count": 1
+          }
+        ],
+        "material_count": 1,
+        "materials": [
+          {
+            "name": "lambert2SG",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Tex_Squirrel",
+            "size": [
+              32,
+              32
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.0847,
+            -0.2596,
+            -0.0
+          ],
+          "max": [
+            0.0847,
+            0.2588,
+            0.26
+          ],
+          "dimensions_xyz": [
+            0.1695,
+            0.5184,
+            0.26
+          ],
+          "height_m": 0.26,
+          "min_z": -0.0
+        }
+      }
+    },
+    {
+      "key": "assets/cast3d/aarav.glb",
+      "id": "aarav",
+      "category": "hero_cast_base",
+      "path": "assets/cast3d/aarav.glb",
+      "file_bytes": 4461532,
+      "triangle_count": 40174,
+      "bone_count": 33,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "aarav_mouth_cavity",
+        "aarav_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 1022029,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.7393,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 4461532,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 37926,
+        "triangle_count": 40174,
+        "skin_count": 1,
+        "bone_count_unique": 33,
+        "bone_count_total_across_skins": 33,
+        "skins": [
+          {
+            "name": "aarav_rig",
+            "joint_count": 33
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "aarav_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "aarav_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 1022029,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.4511,
+            0.0008,
+            -0.1714
+          ],
+          "max": [
+            0.4512,
+            1.7401,
+            0.173
+          ],
+          "dimensions_xyz": [
+            0.9023,
+            1.7393,
+            0.3444
+          ],
+          "height_m": 1.7393,
+          "min_y": 0.0008
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "aarav_rig",
+            "bone_count": 33,
+            "deform_bone_count": 33
+          }
+        ],
+        "bone_count": 33,
+        "deform_bone_count": 33,
+        "vertex_count": 37926,
+        "triangle_count": 40174,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "aarav_mouth_cavity",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "aarav_mouth_teeth",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.4511,
+            -0.173,
+            0.0008
+          ],
+          "max": [
+            0.4512,
+            0.1714,
+            1.7401
+          ],
+          "dimensions_xyz": [
+            0.9023,
+            0.3444,
+            1.7393
+          ],
+          "height_m": 1.7393,
+          "min_z": 0.0008
+        }
+      }
+    },
+    {
+      "key": "ue5_pack/cast/aarav.glb",
+      "id": "aarav",
+      "category": "hero_cast_ue5_finger_rig",
+      "path": "out/ue5_pack/cast/aarav.glb",
+      "file_bytes": 5351664,
+      "triangle_count": 40174,
+      "bone_count": 59,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "aarav_mouth_cavity",
+        "aarav_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 1022029,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.7393,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 5351664,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 38341,
+        "triangle_count": 40174,
+        "skin_count": 1,
+        "bone_count_unique": 59,
+        "bone_count_total_across_skins": 59,
+        "skins": [
+          {
+            "name": "aarav_rig",
+            "joint_count": 59
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "aarav_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "aarav_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 1022029,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.4511,
+            0.0008,
+            -0.1714
+          ],
+          "max": [
+            0.4512,
+            1.7401,
+            0.173
+          ],
+          "dimensions_xyz": [
+            0.9023,
+            1.7393,
+            0.3444
+          ],
+          "height_m": 1.7393,
+          "min_y": 0.0008
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "aarav_rig",
+            "bone_count": 59,
+            "deform_bone_count": 59
+          }
+        ],
+        "bone_count": 59,
+        "deform_bone_count": 59,
+        "vertex_count": 38341,
+        "triangle_count": 40174,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "aarav_mouth_cavity",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "aarav_mouth_teeth",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.4511,
+            -0.173,
+            0.0008
+          ],
+          "max": [
+            0.4512,
+            0.1714,
+            1.7401
+          ],
+          "dimensions_xyz": [
+            0.9023,
+            0.3444,
+            1.7393
+          ],
+          "height_m": 1.7393,
+          "min_z": 0.0008
+        }
+      }
+    },
+    {
+      "key": "assets/cast3d/kabir.glb",
+      "id": "kabir",
+      "category": "hero_cast_base",
+      "path": "assets/cast3d/kabir.glb",
+      "file_bytes": 4404924,
+      "triangle_count": 40190,
+      "bone_count": 33,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "kabir_mouth_cavity",
+        "kabir_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 1074193,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.7199,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 4404924,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 35671,
+        "triangle_count": 40190,
+        "skin_count": 1,
+        "bone_count_unique": 33,
+        "bone_count_total_across_skins": 33,
+        "skins": [
+          {
+            "name": "kabir_rig",
+            "joint_count": 33
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "kabir_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "kabir_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 1074193,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.4634,
+            0.0,
+            -0.1837
+          ],
+          "max": [
+            0.4634,
+            1.7199,
+            0.2213
+          ],
+          "dimensions_xyz": [
+            0.9267,
+            1.7199,
+            0.405
+          ],
+          "height_m": 1.7199,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "kabir_rig",
+            "bone_count": 33,
+            "deform_bone_count": 33
+          }
+        ],
+        "bone_count": 33,
+        "deform_bone_count": 33,
+        "vertex_count": 35671,
+        "triangle_count": 40190,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "kabir_mouth_cavity",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "kabir_mouth_teeth",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.4634,
+            -0.2213,
+            0.0
+          ],
+          "max": [
+            0.4634,
+            0.1837,
+            1.7199
+          ],
+          "dimensions_xyz": [
+            0.9267,
+            0.405,
+            1.7199
+          ],
+          "height_m": 1.7199,
+          "min_z": 0.0
+        }
+      }
+    },
+    {
+      "key": "ue5_pack/cast/kabir.glb",
+      "id": "kabir",
+      "category": "hero_cast_ue5_finger_rig",
+      "path": "out/ue5_pack/cast/kabir.glb",
+      "file_bytes": 5115876,
+      "triangle_count": 40190,
+      "bone_count": 59,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "kabir_mouth_cavity",
+        "kabir_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 1074193,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.7199,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 5115876,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 36046,
+        "triangle_count": 40190,
+        "skin_count": 1,
+        "bone_count_unique": 59,
+        "bone_count_total_across_skins": 59,
+        "skins": [
+          {
+            "name": "kabir_rig",
+            "joint_count": 59
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "kabir_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "kabir_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 1074193,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.4634,
+            0.0,
+            -0.1837
+          ],
+          "max": [
+            0.4634,
+            1.7199,
+            0.2213
+          ],
+          "dimensions_xyz": [
+            0.9267,
+            1.7199,
+            0.405
+          ],
+          "height_m": 1.7199,
+          "min_y": 0.0
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "kabir_rig",
+            "bone_count": 59,
+            "deform_bone_count": 59
+          }
+        ],
+        "bone_count": 59,
+        "deform_bone_count": 59,
+        "vertex_count": 36046,
+        "triangle_count": 40190,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "kabir_mouth_cavity",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "kabir_mouth_teeth",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.4634,
+            -0.2213,
+            0.0
+          ],
+          "max": [
+            0.4634,
+            0.1837,
+            1.7199
+          ],
+          "dimensions_xyz": [
+            0.9267,
+            0.405,
+            1.7199
+          ],
+          "height_m": 1.7199,
+          "min_z": 0.0
+        }
+      }
+    },
+    {
+      "key": "assets/cast3d/rhea.glb",
+      "id": "rhea",
+      "category": "hero_cast_base",
+      "path": "assets/cast3d/rhea.glb",
+      "file_bytes": 4467640,
+      "triangle_count": 40191,
+      "bone_count": 33,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "rhea_mouth_cavity",
+        "rhea_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 1127639,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.6098,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 4467640,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 34007,
+        "triangle_count": 40191,
+        "skin_count": 1,
+        "bone_count_unique": 33,
+        "bone_count_total_across_skins": 33,
+        "skins": [
+          {
+            "name": "rhea_rig",
+            "joint_count": 33
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "rhea_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "rhea_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 1127639,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.3829,
+            0.0001,
+            -0.1554
+          ],
+          "max": [
+            0.3822,
+            1.6099,
+            0.1645
+          ],
+          "dimensions_xyz": [
+            0.7651,
+            1.6098,
+            0.32
+          ],
+          "height_m": 1.6098,
+          "min_y": 0.0001
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "rhea_rig",
+            "bone_count": 33,
+            "deform_bone_count": 33
+          }
+        ],
+        "bone_count": 33,
+        "deform_bone_count": 33,
+        "vertex_count": 34007,
+        "triangle_count": 40191,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          },
+          {
+            "name": "rhea_mouth_cavity",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "rhea_mouth_teeth",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.3829,
+            -0.1645,
+            0.0001
+          ],
+          "max": [
+            0.3822,
+            0.1554,
+            1.6099
+          ],
+          "dimensions_xyz": [
+            0.7651,
+            0.32,
+            1.6098
+          ],
+          "height_m": 1.6098,
+          "min_z": 0.0001
+        }
+      }
+    },
+    {
+      "key": "ue5_pack/cast/rhea.glb",
+      "id": "rhea",
+      "category": "hero_cast_ue5_finger_rig",
+      "path": "out/ue5_pack/cast/rhea.glb",
+      "file_bytes": 5131604,
+      "triangle_count": 40191,
+      "bone_count": 59,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "rhea_mouth_cavity",
+        "rhea_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 1127639,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.6098,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 5131604,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 34120,
+        "triangle_count": 40191,
+        "skin_count": 1,
+        "bone_count_unique": 59,
+        "bone_count_total_across_skins": 59,
+        "skins": [
+          {
+            "name": "rhea_rig",
+            "joint_count": 59
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "rhea_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "rhea_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 1127639,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.3829,
+            0.0001,
+            -0.1554
+          ],
+          "max": [
+            0.3822,
+            1.6099,
+            0.1645
+          ],
+          "dimensions_xyz": [
+            0.7651,
+            1.6098,
+            0.32
+          ],
+          "height_m": 1.6098,
+          "min_y": 0.0001
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "rhea_rig",
+            "bone_count": 59,
+            "deform_bone_count": 59
+          }
+        ],
+        "bone_count": 59,
+        "deform_bone_count": 59,
+        "vertex_count": 34120,
+        "triangle_count": 40191,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          },
+          {
+            "name": "rhea_mouth_cavity",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "rhea_mouth_teeth",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.3829,
+            -0.1645,
+            0.0001
+          ],
+          "max": [
+            0.3822,
+            0.1554,
+            1.6099
+          ],
+          "dimensions_xyz": [
+            0.7651,
+            0.32,
+            1.6098
+          ],
+          "height_m": 1.6098,
+          "min_z": 0.0001
+        }
+      }
+    },
+    {
+      "key": "assets/cast3d/vikram.glb",
+      "id": "vikram",
+      "category": "hero_cast_base",
+      "path": "assets/cast3d/vikram.glb",
+      "file_bytes": 4030168,
+      "triangle_count": 40244,
+      "bone_count": 33,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "vikram_mouth_cavity",
+        "vikram_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 909515,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.7599,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 4030168,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 33852,
+        "triangle_count": 40244,
+        "skin_count": 1,
+        "bone_count_unique": 33,
+        "bone_count_total_across_skins": 33,
+        "skins": [
+          {
+            "name": "vikram_rig",
+            "joint_count": 33
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "vikram_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "vikram_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 909515,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.4103,
+            0.0001,
+            -0.1529
+          ],
+          "max": [
+            0.4103,
+            1.7601,
+            0.1902
+          ],
+          "dimensions_xyz": [
+            0.8206,
+            1.7599,
+            0.343
+          ],
+          "height_m": 1.7599,
+          "min_y": 0.0001
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "vikram_rig",
+            "bone_count": 33,
+            "deform_bone_count": 33
+          }
+        ],
+        "bone_count": 33,
+        "deform_bone_count": 33,
+        "vertex_count": 33852,
+        "triangle_count": 40244,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          },
+          {
+            "name": "vikram_mouth_cavity",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "vikram_mouth_teeth",
+            "node_types": [
+              "BSDF_PRINCIPLED",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.4103,
+            -0.1902,
+            0.0001
+          ],
+          "max": [
+            0.4103,
+            0.1529,
+            1.7601
+          ],
+          "dimensions_xyz": [
+            0.8206,
+            0.343,
+            1.7599
+          ],
+          "height_m": 1.7599,
+          "min_z": 0.0001
+        }
+      }
+    },
+    {
+      "key": "ue5_pack/cast/vikram.glb",
+      "id": "vikram",
+      "category": "hero_cast_ue5_finger_rig",
+      "path": "out/ue5_pack/cast/vikram.glb",
+      "file_bytes": 4828088,
+      "triangle_count": 40244,
+      "bone_count": 59,
+      "animation_clip_count": 0,
+      "animation_clips": [],
+      "material_count": 3,
+      "materials": [
+        "Material_0",
+        "vikram_mouth_cavity",
+        "vikram_mouth_teeth"
+      ],
+      "texture_count": 1,
+      "image_count": 1,
+      "images": [
+        {
+          "name": "Image_0",
+          "mimeType": "image/jpeg",
+          "uri": null,
+          "bytes": 909515,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "bounding_box_height_m": 1.7599,
+      "up_axis": "+Y (glTF 2.0 spec)",
+      "gltf_metrics": {
+        "file_bytes": 4828088,
+        "asset_version": "2.0",
+        "asset_generator": "Khronos glTF Blender I/O v5.3.43",
+        "extensions_used": [
+          "KHR_materials_specular"
+        ],
+        "extensions_required": [],
+        "up_axis": "+Y (glTF 2.0 spec)",
+        "mesh_count": 1,
+        "vertex_count": 34091,
+        "triangle_count": 40244,
+        "skin_count": 1,
+        "bone_count_unique": 59,
+        "bone_count_total_across_skins": 59,
+        "skins": [
+          {
+            "name": "vikram_rig",
+            "joint_count": 59
+          }
+        ],
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "animations_detail": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.7200000286102295
+          },
+          {
+            "name": "vikram_mouth_cavity",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.949999988079071
+          },
+          {
+            "name": "vikram_mouth_teeth",
+            "alphaMode": "OPAQUE",
+            "doubleSided": true,
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasMetallicRoughnessTexture": false,
+            "metallicFactor": 0,
+            "roughnessFactor": 0.550000011920929
+          }
+        ],
+        "texture_count": 1,
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "mimeType": "image/jpeg",
+            "uri": null,
+            "bytes": 909515,
+            "width": 2048,
+            "height": 2048
+          }
+        ],
+        "bounding_box_y_up": {
+          "min": [
+            -0.4103,
+            0.0001,
+            -0.1529
+          ],
+          "max": [
+            0.4103,
+            1.7601,
+            0.1902
+          ],
+          "dimensions_xyz": [
+            0.8206,
+            1.7599,
+            0.343
+          ],
+          "height_m": 1.7599,
+          "min_y": 0.0001
+        }
+      },
+      "blender_bpy_metrics": {
+        "exists": true,
+        "blender_up_axis": "+Z (Blender world after glTF import)",
+        "mesh_object_count": 1,
+        "armature_count": 1,
+        "armatures": [
+          {
+            "name": "vikram_rig",
+            "bone_count": 59,
+            "deform_bone_count": 59
+          }
+        ],
+        "bone_count": 59,
+        "deform_bone_count": 59,
+        "vertex_count": 34091,
+        "triangle_count": 40244,
+        "animation_clip_count": 0,
+        "animation_clips": [],
+        "actions": [],
+        "material_count": 3,
+        "materials": [
+          {
+            "name": "Material_0",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL",
+              "TEX_IMAGE"
+            ]
+          },
+          {
+            "name": "vikram_mouth_cavity",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          },
+          {
+            "name": "vikram_mouth_teeth",
+            "node_types": [
+              "ATTRIBUTE",
+              "BSDF_PRINCIPLED",
+              "MIX",
+              "OUTPUT_MATERIAL"
+            ]
+          }
+        ],
+        "image_count": 1,
+        "images": [
+          {
+            "name": "Image_0",
+            "size": [
+              2048,
+              2048
+            ],
+            "channels": 4,
+            "packed": true
+          }
+        ],
+        "bounding_box_z_up": {
+          "min": [
+            -0.4103,
+            -0.1902,
+            0.0001
+          ],
+          "max": [
+            0.4103,
+            0.1529,
+            1.7601
+          ],
+          "dimensions_xyz": [
+            0.8206,
+            0.343,
+            1.7599
+          ],
+          "height_m": 1.7599,
+          "min_z": 0.0001
+        }
+      }
+    }
+  ]
+}
