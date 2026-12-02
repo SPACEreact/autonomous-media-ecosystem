@@ -15,7 +15,7 @@ const status=document.querySelector('#status');
 const retry=document.querySelector('button');
 retry.onclick=()=>location.reload();
 try {
-  const parts=await Promise.all(Array.from({length:39},async (_,i)=>{
+  const parts=await Promise.all(Array.from({length:37},async (_,i)=>{
     const response=await fetch('game-'+String(i).padStart(2,'0'));
     if(!response.ok)throw new Error('Town asset '+i+' returned '+response.status);
     return response.arrayBuffer();

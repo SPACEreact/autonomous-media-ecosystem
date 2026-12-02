@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "upAxis": "Y",
+  "forwardAxis": "+Z",
+  "humans": [
+    {
+      "id": "man",
+      "file": "humans/man.glb",
+      "idleClip": "HumanArmature|Man_Idle",
+      "walkClip": "HumanArmature|Man_Walk",
+      "extraClips": [
+        "HumanArmature|Man_Clapping"
+      ],
+      "clips": [
+        "HumanArmature|Man_Clapping",
+        "HumanArmature|Man_Idle",
+        "HumanArmature|Man_Walk"
+      ],
+      "heightM": 1.74,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": -0.0,
+      "skins": 1,
+      "tris": 1852,
+      "bytes": 218740
+    },
+    {
+      "id": "man_casual",
+      "file": "humans/man_casual.glb",
+      "idleClip": "HumanArmature|Man_Idle",
+      "walkClip": "HumanArmature|Man_Walk",
+      "extraClips": [
+        "HumanArmature|Man_Clapping"
+      ],
+      "clips": [
+        "HumanArmature|Man_Clapping",
+        "HumanArmature|Man_Idle",
+        "HumanArmature|Man_Walk"
+      ],
+      "heightM": 1.75,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": -0.0,
+      "skins": 1,
+      "tris": 1854,
+      "bytes": 223016
+    },
+    {
+      "id": "woman_dress",
+      "file": "humans/woman_dress.glb",
+      "idleClip": "HumanArmature|Female_Idle",
+      "walkClip": "HumanArmature|Female_Walk",
+      "extraClips": [
+        "HumanArmature|Female_Clapping"
+      ],
+      "clips": [
+        "HumanArmature|Female_Clapping",
+        "HumanArmature|Female_Idle",
+        "HumanArmature|Female_Walk"
+      ],
+      "heightM": 1.67,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 1786,
+      "bytes": 208984
+    },
+    {
+      "id": "woman_casual",
+      "file": "humans/woman_casual.glb",
+      "idleClip": "HumanArmature|Female_Idle",
+      "walkClip": "HumanArmature|Female_Walk",
+      "extraClips": [
+        "HumanArmature|Female_Clapping"
+      ],
+      "clips": [
+        "HumanArmature|Female_Clapping",
+        "HumanArmature|Female_Idle",
+        "HumanArmature|Female_Walk"
+      ],
+      "heightM": 1.68,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 2776,
+      "bytes": 281612
+    },
+    {
+      "id": "woman_tank",
+      "file": "humans/woman_tank.glb",
+      "idleClip": "HumanArmature|Female_Idle",
+      "walkClip": "HumanArmature|Female_Walk",
+      "extraClips": [
+        "HumanArmature|Female_Clapping"
+      ],
+      "clips": [
+        "HumanArmature|Female_Clapping",
+        "HumanArmature|Female_Idle",
+        "HumanArmature|Female_Walk"
+      ],
+      "heightM": 1.67,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 1983,
+      "bytes": 260772
+    },
+    {
+      "id": "farmer",
+      "file": "humans/farmer.glb",
+      "idleClip": "CharacterArmature|Idle",
+      "walkClip": "CharacterArmature|Walk",
+      "extraClips": [
+        "CharacterArmature|Wave"
+      ],
+      "clips": [
+        "CharacterArmature|Idle",
+        "CharacterArmature|Walk",
+        "CharacterArmature|Wave"
+      ],
+      "heightM": 1.74,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 4,
+      "tris": 5476,
+      "bytes": 593868
+    },
+    {
+      "id": "villager",
+      "file": "humans/villager.glb",
+      "idleClip": "CharacterArmature|Idle",
+      "walkClip": "CharacterArmature|Walk",
+      "extraClips": [
+        "CharacterArmature|Wave"
+      ],
+      "clips": [
+        "CharacterArmature|Idle",
+        "CharacterArmature|Walk",
+        "CharacterArmature|Wave"
+      ],
+      "heightM": 1.73,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 4,
+      "tris": 5776,
+      "bytes": 643880
+    },
+    {
+      "id": "river_man",
+      "file": "humans/river_man.glb",
+      "idleClip": "CharacterArmature|Idle",
+      "walkClip": "CharacterArmature|Walk",
+      "extraClips": [
+        "CharacterArmature|Wave"
+      ],
+      "clips": [
+        "CharacterArmature|Idle",
+        "CharacterArmature|Walk",
+        "CharacterArmature|Wave"
+      ],
+      "heightM": 1.74,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": -0.0,
+      "skins": 4,
+      "tris": 6574,
+      "bytes": 691940
+    }
+  ],
+  "animals": {
+    "cow": {
+      "id": "cow",
+      "file": "animals/cow.glb",
+      "idleClip": "AnimalArmature|Idle",
+      "walkClip": "AnimalArmature|Walk",
+      "extraClips": [
+        "AnimalArmature|Eating"
+      ],
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Walk"
+      ],
+      "heightM": 1.32,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": -0.0,
+      "skins": 1,
+      "tris": 2450,
+      "bytes": 319760
+    },
+    "dog": {
+      "id": "dog",
+      "file": "animals/dog.glb",
+      "idleClip": "AnimalArmature|Idle",
+      "walkClip": "AnimalArmature|Walk",
+      "extraClips": [
+        "AnimalArmature|Eating"
+      ],
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Walk"
+      ],
+      "heightM": 0.62,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 1950,
+      "bytes": 244628
+    },
+    "cat": {
+      "id": "cat",
+      "file": "animals/cat.glb",
+      "idleClip": "Cat.001|IdleCat",
+      "walkClip": "Walk",
+      "extraClips": [
+        "Idle"
+      ],
+      "clips": [
+        "Cat.001|IdleCat",
+        "Idle",
+        "Walk"
+      ],
+      "heightM": 0.36,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 1856,
+      "bytes": 221800
+    },
+    "goat": {
+      "id": "goat",
+      "file": "animals/goat.glb",
+      "idleClip": "Idle",
+      "walkClip": "Walk",
+      "extraClips": [
+        "Graze"
+      ],
+      "clips": [
+        "Idle",
+        "Walk",
+        "Graze"
+      ],
+      "heightM": 0.78,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 958,
+      "bytes": 136620
+    },
+    "squirrel": {
+      "id": "squirrel",
+      "file": "animals/squirrel.glb",
+      "idleClip": "Idle",
+      "walkClip": "Hop",
+      "extraClips": [],
+      "clips": [
+        "Idle",
+        "Hop"
+      ],
+      "heightM": 0.26,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 716,
+      "bytes": 80468
+    },
+    "peacock": {
+      "id": "peacock",
+      "file": "animals/peacock.glb",
+      "idleClip": "Idle",
+      "walkClip": "StrutFan",
+      "extraClips": [],
+      "clips": [
+        "Idle",
+        "StrutFan"
+      ],
+      "heightM": 0.85,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": -0.0,
+      "skins": 1,
+      "tris": 2691,
+      "bytes": 231248
+    },
+    "bird_fly": {
+      "id": "bird_fly",
+      "file": "animals/bird_fly.glb",
+      "idleClip": "parrot_A_",
+      "walkClip": "parrot_A_",
+      "extraClips": [],
+      "clips": [
+        "parrot_A_"
+      ],
+      "heightM": 0.1475,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 0,
+      "tris": 626,
+      "bytes": 97228
+    },
+    "bird_perch": {
+      "id": "bird_perch",
+      "file": "animals/bird_perch.glb",
+      "idleClip": "Idle",
+      "walkClip": "Hop",
+      "extraClips": [],
+      "clips": [
+        "Idle",
+        "Hop"
+      ],
+      "heightM": 0.28,
+      "yawOffset": 0.0,
+      "upAxis": "Y",
+      "minY": 0.0,
+      "skins": 1,
+      "tris": 690,
+      "bytes": 71368
+    }
+  }
+}
