@@ -153,7 +153,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   }
 
   // Partition full town static geometry into 112m x 112m frustum-culled spatial chunks per role
-  const CHUNK_SIZE = 112.0;
+  const CHUNK_SIZE = 1024.0;   // large chunks: fewer static draw calls (mobile budget)
   const plasterSet = new Set(['cream', 'ivory', 'ochre', 'pink', 'brick', 'turquoise', 'teal', 'terracotta', 'plaster_peel']);
   const roofSet = new Set(['roof', 'red', 'terracotta_roof', 'moss_roof', 'slate_roof']);
   const grassNames = new Set(['grass', 'Turnoff verge grass', 'reed']);
@@ -299,7 +299,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         recordTerrainSample(cx, cy, cz);
       }
 
-      const chunkTag = isUnchunked ? 'ridge' : `${Math.floor(cx / CHUNK_SIZE)}_${Math.floor(cy / CHUNK_SIZE)}`;
+      const chunkTag = isUnchunked ? 'ridge' : `${Math.floor((cx + 512) / CHUNK_SIZE)}_${Math.floor((cy + 512) / CHUNK_SIZE)}`;
       const bucket = getBucket(spec, chunkTag);
       if (!bucket.remap) {
         bucket.remap = new Int32Array(m.vc).fill(-1);
@@ -620,6 +620,18 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     }
   }
 
+  // Dream Diorama look (dream-look.mjs): palette sheet, painterly shading, weather, cameras, single post pass
+  const dream = typeof createDreamLook === 'function'
+    ? createDreamLook(renderer, scene, camera, {
+        ambient, sun, bounce, sunDir: sunDirUniform, timeUniform, night: nightUniform, glow: glowUniform,
+        skyTop: skyTopU, skyHor: skyHorU, skyMid: skyMidU, skyGlow: skySunGlowU, skyNight: skyNightU,
+        cloudTop: skyCloudTopU, cloudShadow: skyCloudShadowU,
+        shadowTint: shadowTintUniform, warmLift: warmLiftUniform, windowMat: warmWindowMat, lampMat: emissiveLampMat,
+        lanterns: typeof getSharedWatercolorLanterns === 'function' ? getSharedWatercolorLanterns() : [],
+      })
+    : null;
+  dream?.init();
+
   const direction = new THREE.Vector3();
   const todScratch = {
     horizon: new THREE.Color(),
@@ -708,7 +720,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     const scale = Math.min(1.0, maxW / Math.max(1, innerWidth));
     const w = Math.max(1, Math.floor(innerWidth * scale));
     const h = Math.max(1, Math.floor(innerHeight * scale));
-    if (canvas.width !== w || canvas.height !== h) {
+    if (!dream?.on && renderer.getPixelRatio() !== 1) renderer.setPixelRatio(1);
+    if (!dream?.on && (canvas.width !== w || canvas.height !== h)) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -734,6 +747,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     direction.set(Math.cos(heading) * Math.cos(pitch), Math.sin(heading) * Math.cos(pitch), Math.sin(pitch));
     camera.lookAt(direction.add(camera.position));
     if (sky) sky.position.copy(camera.position);
+    if (dream?.placeCamera(eye, heading, pitch, dt, !camOverride && !shotCamera) && sky) sky.position.copy(camera.position);
 
     const hasExplicitTod = env && Number.isFinite(env.tod);
     const tod = hasExplicitTod ? env.tod : (envConfig ? envConfig.tod : 17.0);
@@ -811,9 +825,11 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       emissiveLampMat.color.copy(cLampDay).lerp(cLampNight, glowDrive).lerp(cLampEvening, eveningFactor * (1.0 - effNight));
     }
 
+    const dreamState = dream?.applyPalette({ night: effNight, glow: glowDrive, fogMult });
+    const sliceGlow = dreamState ? dreamState.glow : glowDrive;
     timeUniform.value = time;
     wind?.update(time, dt);
-    slice?.update(time, eye, dt, { tod, night: effNight, lanternGlow: glowDrive });
+    slice?.update(time, eye, dt, { tod, night: dreamState ? dreamState.night : effNight, lanternGlow: sliceGlow });
 
     placeNear(deck, ferry?.pose, ferry?.yaw, 0, eye);
     placeNear(witness, shot?.actor, shot?.yaw, 0, eye);
@@ -825,7 +841,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     castFrustum.setFromProjectionMatrix(projScreenMatrix);
 
     const activeCast = [];
-    const maxCastDistSq = 105 * 105;
+    const castBudget = dream?.on ? dream.castBudget : null;   // dream look: nearest N people at full detail
+    const maxCastDistSq = castBudget ? castBudget.dist * castBudget.dist : 105 * 105;
     const nearRadiusSq = 28 * 28;
     for (const hObj of castHolders) {
       if (!hObj || !hObj.position) continue;
@@ -850,7 +867,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     const visVibes = new Set();
     for (let i = 0; i < activeCast.length; i++) {
       const entry = activeCast[i];
-      const show = i < 30;
+      const show = i < (castBudget ? castBudget.count : 30);
       entry.hObj.visible = show;
       if (show) {
         visCount++;
@@ -869,7 +886,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     faceRig?.update(time, dt, eye);
 
     renderer.info.reset();
-    renderer.render(scene, camera);
+    if (dream?.on) dream.render(scene, camera, dt, time, sliceGlow, eye);
+    else renderer.render(scene, camera);
 
     perf?.tick();
   };
