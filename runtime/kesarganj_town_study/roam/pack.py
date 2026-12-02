@@ -83,7 +83,9 @@ cast_pop = s / 'cast-population.mjs'
 if cast_pop.is_file():
     chunks.append(cast_pop.read_text(encoding='utf-8'))
 
-chunks.append((s / 'three-view.mjs').read_text(encoding='utf-8'))
+chunks.append((s / 'three-view.mjs').read_text(encoding='utf-8').replace('\r\n', '\n'))
+for fname in ('paper-textures.mjs', 'paper-shader.mjs', 'paper-turnoff-slice.mjs', 'paper-view.mjs'):
+    chunks.append((s / fname).read_text(encoding='utf-8').replace('\r\n', '\n'))
 
 for fname in ('route.mjs', 'river-pilot.mjs', 'foot.mjs', 'grove-story.mjs', 'wildlife.mjs', 'audio-mix.mjs', 'view.mjs', 'app.mjs'):
     chunks.append(re.sub(r'^import .*?;\n|^export ', '', (s / fname).read_text(encoding='utf-8'), flags=re.M))

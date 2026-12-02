@@ -78,6 +78,17 @@ function decodeJpegTiles(tiles,tileSize){
   });
 }
 
+function isPaperSliceMode(){
+  if(typeof URLSearchParams==='function'&&typeof location!=='undefined'){
+    try{
+      const m=(new URLSearchParams(location.search||'').get('mode')||'').trim().toLowerCase();
+      if(m==='paper')return true;
+      if(m==='full')return false;
+    }catch{}
+  }
+  return typeof window!=='undefined'&&window.__DEFAULT_KESARGANJ_MODE==='paper';
+}
+
 function start3D(){
   if(location.hash==='#map')throw new Error('map');
   if(typeof WebGL2RenderingContext==='undefined'||typeof document==='undefined'||typeof Image==='undefined'){
@@ -89,6 +100,11 @@ function start3D(){
     cachedMatBytes=window.__DEV_MATERIALS_BYTES;
   }
   viewMode='3D';
+  if(isPaperSliceMode()&&typeof paperScene==='function'){
+    draw=paperScene(activeView,index,meshBuf,data,cachedMatBytes);
+    mode.textContent='Paper + Watercolor · keyboard or touch';
+    return;
+  }
   if(cachedMatBytes||!packed||packed.format!=='jpeg-tiles'){
     draw=threeScene(activeView,index,meshBuf,data,cachedMatBytes);
     mode.textContent='Three.js · keyboard or touch';
@@ -357,7 +373,7 @@ const parseEnvTod=(fallback)=>{
   return fallback;
 };
 const isDeterministic=envParams?.get('deterministic')==='1';
-let cycleTod=parseEnvTod(14.5);
+let cycleTod=parseEnvTod(isPaperSliceMode()?17.0:14.5);
 let cycleSpeed=isDeterministic?0:parseEnvNum('cycleSpeed',0.06);
 let cycleFog=Math.max(0.2,Math.min(2.2,parseEnvNum('fog',1.0)));
 let cycleCamOverride=null;

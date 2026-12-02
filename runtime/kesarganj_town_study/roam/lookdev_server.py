@@ -244,8 +244,22 @@ if (requestedView) {
   }
 }
 
+window.__DEFAULT_KESARGANJ_MODE = 'paper';
 await import('/live/bundle.mjs?t=' + Date.now());
 window.__lookdevReady = true;
+
+const activeMode = (params.get('mode') || '').trim().toLowerCase() === 'full' ? 'full' : 'paper';
+const modeToggleBtn = document.createElement('button');
+modeToggleBtn.type = 'button';
+modeToggleBtn.className = 'view-pill active';
+modeToggleBtn.textContent = activeMode === 'paper' ? 'Paper Craft' : 'Full Town';
+modeToggleBtn.title = 'Switch between Paper + Watercolor Slice and Full Town';
+modeToggleBtn.addEventListener('click', () => {
+  const url = new URL(location.href);
+  url.searchParams.set('mode', activeMode === 'paper' ? 'full' : 'paper');
+  location.href = url.toString();
+});
+viewBar.appendChild(modeToggleBtn);
 
 for (const v of VIEWS) {
   const b = document.createElement('button');
@@ -281,7 +295,8 @@ const QUALITIES = [
 let fogIdx = 1;
 let cycleActive = false;
 const timeBtns = [];
-const initTod = Number(params.get('tod'));
+const initTodRaw = params.get('tod');
+const initTod = initTodRaw !== null && initTodRaw !== '' ? Number(initTodRaw) : (activeMode === 'paper' ? 17.0 : 14.5);
 const defaultTimeId = Math.abs(initTod - 17.0) < 0.35 ? 'golden' : 'afternoon';
 for (const t of TIMES) {
   const b = document.createElement('button');
@@ -345,6 +360,17 @@ syncQualityPills();
 window.__kesarganjEnv?.config?.onChange?.((_, reason) => {
   if (reason === 'quality') syncQualityPills();
 });
+
+const perfPill = document.createElement('span');
+perfPill.className = 'view-pill';
+perfPill.style.cursor = 'default';
+perfPill.textContent = '-- FPS · -- ms · -- draws';
+cycleBar.appendChild(perfPill);
+setInterval(() => {
+  const p = window.__kesarganjPerf;
+  if (!p) return;
+  perfPill.textContent = `${Math.round(p.rollingFps || 0)} FPS · ${(p.avgFrameMs || 0).toFixed(1)} ms · ${p.drawCalls || 0} draws`;
+}, 250);
 </script>
 </body>
 </html>
@@ -404,6 +430,8 @@ def build_live_bundle(roam_dir: Path) -> str:
         parts.append(optional_cast.read_text(encoding="utf-8").replace("\r\n", "\n"))
 
     parts.append((roam_dir / "three-view.mjs").read_text(encoding="utf-8").replace("\r\n", "\n"))
+    for fname in ("paper-textures.mjs", "paper-shader.mjs", "paper-turnoff-slice.mjs", "paper-view.mjs"):
+        parts.append((roam_dir / fname).read_text(encoding="utf-8").replace("\r\n", "\n"))
 
     for fname in MJS_CORE_ORDER:
         src = (roam_dir / fname).read_text(encoding="utf-8").replace("\r\n", "\n")
