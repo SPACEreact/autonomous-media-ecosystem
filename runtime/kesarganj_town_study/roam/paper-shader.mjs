@@ -16,6 +16,43 @@ function getPaperFallbackTex() {
   return _paperFallbackTex;
 }
 
+let _wpSharedLanterns = null;
+function getSharedWatercolorLanterns() {
+  if (_wpSharedLanterns) return _wpSharedLanterns;
+  const defaults = [
+    [48.53, 165.49, 7.82],  // Turnoff doorway 1
+    [50.82, 157.47, 7.81],  // Turnoff doorway 2
+    [55.90, 158.96, 6.46],  // Turnoff lane lantern
+    [58.50, 118.00, 6.80],  // Village Chowk hub
+    [69.50, 56.50, 5.80],   // Riverbank Ghat hub
+    [127.20, 68.50, 9.20],  // East Temple hub
+  ];
+  if (typeof THREE !== 'undefined' && typeof THREE.Vector3 === 'function') {
+    _wpSharedLanterns = defaults.map((c) => new THREE.Vector3(c[0], c[1], c[2]));
+  } else {
+    _wpSharedLanterns = defaults.map((c) => ({ x: c[0], y: c[1], z: c[2] }));
+  }
+  return _wpSharedLanterns;
+}
+
+function setWatercolorLanterns(coords) {
+  const list = getSharedWatercolorLanterns();
+  if (!Array.isArray(coords) || !coords.length) return list;
+  for (let i = 0; i < 6; i++) {
+    const src = coords[Math.min(i, coords.length - 1)];
+    if (!src) continue;
+    const x = Array.isArray(src) ? src[0] : src.x;
+    const y = Array.isArray(src) ? src[1] : src.y;
+    const z = Array.isArray(src) ? src[2] : src.z;
+    if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
+      list[i].x = x;
+      list[i].y = y;
+      list[i].z = z;
+    }
+  }
+  return list;
+}
+
 function createWatercolorMaterial(opts = {}) {
   const role = String(opts.role || 'prop').toLowerCase();
   const useWorldWash =
@@ -31,6 +68,7 @@ function createWatercolorMaterial(opts = {}) {
   const isCanopyRole = role === 'canopy';
   const isCharacterRole = role === 'character';
   const isBarkRole = role === 'bark';
+  const isWaterRole = role === 'water';
 
   const matParams = {
     color: opts.tint !== undefined ? opts.tint : 0xffffff,
@@ -46,10 +84,10 @@ function createWatercolorMaterial(opts = {}) {
     matParams.polygonOffsetFactor = opts.polygonOffsetFactor ?? -1;
     matParams.polygonOffsetUnits = opts.polygonOffsetUnits ?? -1;
   }
-  if (!useWorldWash && opts.washMap) {
-    matParams.map = opts.washMap;
-  } else if (opts.map) {
+  if (opts.map) {
     matParams.map = opts.map;
+  } else if (!useWorldWash && !isWaterRole && (opts.clothMap || opts.washMap)) {
+    matParams.map = opts.clothMap || opts.washMap;
   }
 
   const mat = new THREE.MeshLambertMaterial(matParams);
@@ -66,6 +104,7 @@ function createWatercolorMaterial(opts = {}) {
   const nightUniform = opts.nightUniform || { value: 0.0 };
   const shadowTintUniform = opts.shadowTintUniform || { value: new THREE.Color(0x6974b0) };
   const warmLiftUniform = opts.warmLiftUniform || { value: 1.0 };
+  const lanternsUniform = opts.lanternsUniform || { value: getSharedWatercolorLanterns() };
   const uvRectAttr = opts.uvRectAttr ? (typeof opts.uvRectAttr === 'string' ? opts.uvRectAttr : 'aUvRect') : null;
   const hasEdgeMap = Boolean(opts.edgeMap && (role === 'road' || role === 'ground'));
   const hasSecondWash = Boolean(opts.secondWashMap);
@@ -76,7 +115,7 @@ function createWatercolorMaterial(opts = {}) {
       : role === 'bark' ? 0.55
       : role === 'stone' ? 0.42
       : 0.34;
-  const isFlatRole = role === 'road' || role === 'ground' || role === 'roof';
+  const isFlatRole = role === 'road' || role === 'ground' || role === 'roof' || isWaterRole;
   const hasWind = Boolean(opts.wind && typeof injectGlobalWind === 'function');
 
   const cacheTag = [
@@ -104,6 +143,7 @@ function createWatercolorMaterial(opts = {}) {
     shader.uniforms.uWpNight = nightUniform;
     shader.uniforms.uWpShadowTint = shadowTintUniform;
     shader.uniforms.uWpWarmLift = warmLiftUniform;
+    shader.uniforms.uWpLanterns = lanternsUniform;
 
     if (hasWind) {
       injectGlobalWind(shader, {
@@ -159,6 +199,7 @@ function createWatercolorMaterial(opts = {}) {
       uniform float uWpTime;
       uniform float uWpNight;
       uniform float uWpWarmLift;
+      uniform vec3 uWpLanterns[6];
 
       vec3 wpSampleWash(sampler2D tex, vec3 pos, vec3 nrm, float sc) {
         ${isFlatRole
@@ -274,17 +315,42 @@ function createWatercolorMaterial(opts = {}) {
           diffuseColor.rgb *= wpPigmentShift * (0.92 + 0.16 * wpRing);
         }`
       );
+    } else if (isWaterRole) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        {
+          // Luminous hand-painted turquoise-jade watercolor river wash + animated cream brush ripples & bank edges
+          vec2 wpWUvA = wpWorldPos.xy * 0.072 + vec2(uWpTime * 0.018, -uWpTime * 0.025);
+          vec2 wpWUvB = wpWorldPos.xy * 0.155 - vec2(uWpTime * 0.013, uWpTime * 0.031);
+          vec3 wpW1 = texture2D(uWpPaperMap, wpWUvA).rgb;
+          vec3 wpW2 = texture2D(uWpPaperMap, wpWUvB).rgb;
+          vec3 wpWashW = texture2D(uWpWashMap, wpWorldPos.xy * 0.042 + vec2(0.0, -uWpTime * 0.012)).rgb;
+          float wpFlow = sin(wpWorldPos.x * 0.38 + wpWorldPos.y * 0.22 - uWpTime * 1.40 + wpW1.r * 5.0) * 0.5 + 0.5;
+          float wpBrush = smoothstep(0.24, 0.80, wpW1.g * 0.52 + wpW2.r * 0.48);
+          float wpRipple = smoothstep(0.68, 0.94, sin(wpWorldPos.x * 1.45 - wpWorldPos.y * 0.95 + uWpTime * 1.85 + wpW2.g * 4.4) * 0.5 + 0.5) * smoothstep(0.38, 0.72, wpW1.b);
+          float wpBankVert = smoothstep(0.36, 0.68, dot(diffuseColor.rgb, vec3(0.3333)));
+          vec3 wpDeepJade = vec3(0.08, 0.44, 0.50);
+          vec3 wpMidTurq = vec3(0.14, 0.60, 0.62);
+          vec3 wpShallowAqua = vec3(0.26, 0.76, 0.72);
+          vec3 wpWaterCol = mix(wpDeepJade, wpMidTurq, clamp(wpBrush * 0.72 + wpFlow * 0.28, 0.0, 1.0));
+          wpWaterCol = mix(wpWaterCol, wpShallowAqua, clamp(wpBankVert * 0.58 + wpWashW.g * 0.24, 0.0, 0.80));
+          wpWaterCol = mix(wpWaterCol, vec3(0.84, 0.97, 0.94), wpRipple * 0.38);
+          wpWaterCol = mix(wpWaterCol, wpWaterCol * vec3(0.32, 0.46, 0.64), uWpNight * 0.68);
+          diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.58, 1.08, 1.12), wpWaterCol, 0.90);
+        }`
+      );
     } else if (isCharacterRole) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         `#include <map_fragment>
         {
-          // Warm sunlit watercolor figurine base & gentle saturation preservation (never grey)
+          // Crisp hand-painted cloth & skin vibrancy (zero muddy grey desaturation)
           vec3 wpChM = texture2D(uWpPaperMap, wpWorldPos.xy * 0.85 + wpWorldPos.z * 0.65).rgb;
-          vec3 wpChCol = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.24, 0.19, 0.16)), 0.18);
+          vec3 wpChCol = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.11, 0.08, 0.08)), 0.10);
           float wpChL = dot(wpChCol, vec3(0.299, 0.587, 0.114));
-          wpChCol = mix(vec3(wpChL), wpChCol, 1.12);
-          diffuseColor.rgb = wpChCol * (0.95 + 0.12 * wpChM.r);
+          wpChCol = mix(vec3(wpChL), wpChCol, 1.18);
+          diffuseColor.rgb = wpChCol * (0.96 + 0.08 * wpChM.r);
         }`
       );
     }
@@ -354,44 +420,63 @@ function createWatercolorMaterial(opts = {}) {
           reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * mix(vec3(0.40, 0.34, 0.42), vec3(0.16, 0.19, 0.30), uWpNight));
         ` : ''}
 
+        ${isWaterRole ? `
+          // Live Morning/Golden/Night sky reflection, gentle painted wave normal & sunlit cream shimmer
+          vec3 wpWGrad = texture2D(uWpPaperMap, wpWorldPos.xy * 0.19 + vec2(uWpTime * 0.022, -uWpTime * 0.032)).rgb - 0.5;
+          vec3 wpWaterN = wpN + vec3(
+            sin(wpWorldPos.x * 1.90 + uWpTime * 1.80 + wpWGrad.r * 5.0) * 0.14,
+            cos(wpWorldPos.y * 1.60 - uWpTime * 1.50 + wpWGrad.g * 5.0) * 0.14,
+            0.0
+          );
+          wpWaterN = wpWaterN / max(length(wpWaterN), 0.0001);
+          float wpWaterNdotV = clamp(dot(wpWaterN, wpV), 0.0, 1.0);
+          float wpFresnel = 0.14 + 0.86 * pow(max(1.0 - wpWaterNdotV, 0.0001), 2.5);
+          vec3 wpSkyRefl = mix(uWpSkyHorizon * mix(0.95, 0.58, uWpNight), uWpSkyTop * mix(1.05, 0.72, uWpNight), clamp(0.28 + 0.55 * wpWaterNdotV, 0.0, 1.0));
+          wpSkyRefl = mix(wpSkyRefl, diffuseColor.rgb * vec3(0.96, 1.18, 1.15), 0.34);
+          reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * mix(vec3(0.68, 0.86, 0.88), vec3(0.24, 0.36, 0.56), uWpNight));
+          reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, wpSkyRefl, clamp(wpFresnel * 0.36, 0.10, 0.36));
+          vec3 wpReflDir = reflect(-wpV, wpWaterN);
+          float wpGlint = pow(max(dot(wpReflDir, wpS), 0.0001), 22.0);
+          vec3 wpGlintCol = mix(vec3(1.05, 0.90, 0.64), vec3(0.72, 0.84, 1.06), uWpNight);
+          reflectedLight.directDiffuse += wpGlintCol * wpGlint * mix(0.68, 0.28, uWpNight);
+        ` : ''}
+
         ${isCharacterRole ? `
-          // Warm sunlit watercolor figurine wash: sunny cream highlights, warm lavender-rose / Prussian shadow, gentle sepia contour
+          // Warm sunlit watercolor figurine wash: vibrant skin/handloom, golden shoulder/cheek rim, soft lavender-rose shadow wash
           float wpCharWrap = clamp(wpNdotL * 0.5 + 0.5, 0.0, 1.0);
-          vec3 wpCharShadow = diffuseColor.rgb * mix(vec3(0.46, 0.41, 0.48), vec3(0.18, 0.24, 0.42), uWpNight);
+          vec3 wpCharShadow = diffuseColor.rgb * mix(vec3(0.56, 0.44, 0.64), vec3(0.18, 0.26, 0.48), uWpNight);
           reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, wpCharShadow);
-          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, diffuseColor.rgb * vec3(1.08, 1.00, 0.88) * wpCharWrap, 0.44 * wpDayScale);
-          float wpCharTop = smoothstep(0.20, 0.78, wpN.z) * smoothstep(0.20, 0.76, wpCharWrap) * wpDayScale;
-          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.22, 0.18, 0.12) * wpCharTop;
-          float wpCharEdge = pow(max(1.0 - wpNdotV, 0.0001), 2.3);
-          reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.84, 0.74, 0.78), wpCharEdge * 0.28);
-          reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.84, 0.74, 0.78), wpCharEdge * 0.28);
+          reflectedLight.indirectDiffuse = mix(
+            reflectedLight.indirectDiffuse,
+            reflectedLight.indirectDiffuse * mix(vec3(1.06, 0.88, 1.16), vec3(0.84, 0.92, 1.24), uWpNight),
+            (1.0 - wpCharWrap) * 0.46
+          );
+          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, diffuseColor.rgb * vec3(1.12, 1.03, 0.90) * wpCharWrap, 0.48 * wpDayScale);
+          float wpCharTop = smoothstep(0.16, 0.78, wpN.z) * smoothstep(0.18, 0.76, wpCharWrap) * wpDayScale;
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.24, 0.19, 0.12) * wpCharTop;
+          float wpCharEdge = pow(max(1.0 - wpNdotV, 0.0001), 2.2);
+          float wpSunSide = smoothstep(-0.12, 0.65, wpNdotL * 0.5 + 0.5) * smoothstep(-0.20, 0.55, wpN.z);
+          vec3 wpRimTint = mix(vec3(0.92, 0.74, 0.96) * 0.18, vec3(1.10, 0.86, 0.52) * 0.42, wpSunSide);
+          reflectedLight.indirectDiffuse += wpRimTint * wpCharEdge * wpDayScale;
+          reflectedLight.indirectDiffuse += vec3(0.42, 0.56, 0.88) * wpCharEdge * (0.26 * uWpNight);
         ` : ''}
 
         if (uWpNight > 0.04) {
-          // Fast zero-PointLight analytical 3-lantern warm amber spill matching paper-turnoff-slice lantern halos
+          // Fast zero-PointLight analytical 6-lantern warm amber spill across Turnoff, Chowk, Ghat & East Temple
           float wpLanternSpill = 0.0;
-          vec3 wpL0 = vec3(48.53, 165.49, 7.82) - wpWorldPos;
-          float wpD0 = dot(wpL0, wpL0);
-          if (wpD0 < 144.0) {
-            vec3 wpDir0 = wpL0 / max(sqrt(wpD0), 0.0001);
-            wpLanternSpill += clamp(dot(wpN, wpDir0) * 0.55 + 0.45, 0.16, 1.0) * (1.0 / (1.0 + wpD0 * 0.13)) * (1.0 - smoothstep(64.0, 144.0, wpD0));
-          }
-          vec3 wpL1 = vec3(50.82, 157.47, 7.81) - wpWorldPos;
-          float wpD1 = dot(wpL1, wpL1);
-          if (wpD1 < 144.0) {
-            vec3 wpDir1 = wpL1 / max(sqrt(wpD1), 0.0001);
-            wpLanternSpill += clamp(dot(wpN, wpDir1) * 0.55 + 0.45, 0.16, 1.0) * (1.0 / (1.0 + wpD1 * 0.13)) * (1.0 - smoothstep(64.0, 144.0, wpD1));
-          }
-          vec3 wpL2 = vec3(55.90, 158.96, 6.46) - wpWorldPos;
-          float wpD2 = dot(wpL2, wpL2);
-          if (wpD2 < 144.0) {
-            vec3 wpDir2 = wpL2 / max(sqrt(wpD2), 0.0001);
-            wpLanternSpill += clamp(dot(wpN, wpDir2) * 0.55 + 0.45, 0.16, 1.0) * (1.0 / (1.0 + wpD2 * 0.13)) * (1.0 - smoothstep(64.0, 144.0, wpD2));
+          for (int li = 0; li < 6; li++) {
+            vec3 wpLd = uWpLanterns[li] - wpWorldPos;
+            float wpD2 = dot(wpLd, wpLd);
+            if (wpD2 < 196.0) {
+              vec3 wpLDir = wpLd / max(sqrt(wpD2), 0.0001);
+              float wpWrap = clamp(dot(wpN, wpLDir) * 0.55 + 0.45, 0.16, 1.0);
+              wpLanternSpill += wpWrap * (1.0 / (1.0 + wpD2 * 0.12)) * (1.0 - smoothstep(81.0, 196.0, wpD2));
+            }
           }
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.42, 0.80, 0.28) * (wpLanternSpill * uWpNight * 1.52);
         }
 
-        float wpPaperMod = 1.0 + wpTooth * (0.68 + 0.32 * wpShMask);
+        float wpPaperMod = 1.0 + wpTooth * (${isCharacterRole ? '0.45' : '0.68'} + 0.32 * wpShMask);
         reflectedLight.directDiffuse *= wpPaperMod;
         reflectedLight.indirectDiffuse *= wpPaperMod;
 

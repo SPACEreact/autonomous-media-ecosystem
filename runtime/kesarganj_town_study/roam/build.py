@@ -100,6 +100,10 @@ def write_pages_bundle(html_path: Path, pages_dir: Path) -> None:
         encoding="utf-8",
     )
     (pages_dir / ".nojekyll").write_text("", encoding="utf-8")
+    for asset_dir_name in ("models", "audio"):
+        src_assets = html_path.parent / asset_dir_name
+        if src_assets.is_dir():
+            shutil.copytree(src_assets, pages_dir / asset_dir_name, dirs_exist_ok=True)
     compat_dir = pages_dir / "playable-town"
     compat_dir.mkdir(parents=True, exist_ok=True)
     (compat_dir / "index.html").write_text(REDIRECT_HTML, encoding="utf-8")
@@ -115,9 +119,10 @@ def main() -> None:
     parser.add_argument(
         "--look",
         default="gouache-verge",
-        choices=("baseline", "gouache", "gouache-finish", "gouache-turnoff", "gouache-verge"),
+        choices=("gouache-verge",),
     )
-    parser.add_argument("--three", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--three", action="store_true", default=True)
+    parser.add_argument("--generated-materials", action="store_true", default=True)
     parser.add_argument("--threads", type=int, default=int(os.environ.get("BLENDER_THREADS", "8")))
     parser.add_argument("--skip-blender", action="store_true")
     parser.add_argument("--pages-dir", type=Path, default=None)

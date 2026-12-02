@@ -106,11 +106,11 @@ function kp_makeMaterial(opts) {
 }
 
 function kp_buildSliceSampler(index, buffer, turnoff) {
-  const SLICE_MIN_X = 12;
-  const SLICE_MAX_X = 88;
-  const SLICE_MIN_Y = 98;
-  const SLICE_MAX_Y = 198;
-  const CELL = 2.5;
+  const SLICE_MIN_X = -32;
+  const SLICE_MAX_X = 182;
+  const SLICE_MIN_Y = -8;
+  const SLICE_MAX_Y = 216;
+  const CELL = 4.0;
   const COLS = Math.ceil((SLICE_MAX_X - SLICE_MIN_X) / CELL);
   const ROWS = Math.ceil((SLICE_MAX_Y - SLICE_MIN_Y) / CELL);
   const buckets = new Array(COLS * ROWS);
@@ -198,11 +198,15 @@ function kp_buildSliceSampler(index, buffer, turnoff) {
       }
     }
     if (bestZ > -1e8) return bestZ;
-    return sampleTurnoff(x, y).elev || fallbackZ;
+    if (maskData && x >= 16 && x <= 166 && y >= 0 && y <= 210) {
+      const ev = sampleTurnoff(x, y).elev;
+      if (Number.isFinite(ev) && ev > 0.05) return ev;
+    }
+    return fallbackZ;
   }
 
   const houses = Array.isArray(index && index.houses) ? index.houses : [];
-  const sliceHouses = houses.filter((h) => h.pose && h.pose[0] >= 22 && h.pose[0] <= 76 && h.pose[1] >= 120 && h.pose[1] <= 190);
+  const sliceHouses = houses.filter((h) => h && Array.isArray(h.pose));
   const houseBoxes = sliceHouses.map((h) => {
     const a = Number(h.angle) || 0;
     return {
@@ -333,9 +337,9 @@ function kp_extractComponents(buffer, obj, minVerts = 3) {
   return out;
 }
 
-// Compact inner watercolor-paper canopy core (64 tris, recessed inside layered leaf rosettes)
+// Compact inner watercolor-paper canopy core (36 tris, recessed inside layered leaf rosettes across whole town)
 function kp_buildSculptedPaperCanopyGeo() {
-  const geo = new THREE.SphereGeometry(0.46, 8, 5);
+  const geo = new THREE.SphereGeometry(0.46, 6, 4);
   const pos = geo.attributes.position;
   const sway = new Float32Array(pos.count);
 
@@ -593,7 +597,7 @@ function kp_mergeNonIndexed(parts) {
   return out;
 }
 
-function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, sunDirUniform, skyUniforms, timeUniform) {
+function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, sunDirUniform, skyUniforms, timeUniform, world = null) {
   const group = new THREE.Group();
   group.name = 'kesarganj-paper-turnoff-slice';
   if (scene && typeof scene.add === 'function') {
@@ -653,15 +657,25 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   suppressLegacyCanopies();
 
   // ---------------------------------------------------------------------------
-  // 1. Sculpted Layered Cut-Paper Watercolor Tree Canopies (1 InstancedMesh)
-  //    & Mossy Bark Root Collars (1 InstancedMesh) for Turnoff + backdrop (y >= 112)
+  // 1. Whole-Town Layered Watercolor Tree Canopies (2 InstancedMeshes: cores + rosettes)
+  //    & Bark-Matched Mossy Root Collars (1 InstancedMesh) across ENTIRE Kesarganj map
   // ---------------------------------------------------------------------------
   const canopyCells = new Map();
-  const distantCanopyCells = new Map();
-  const distantTrunkCells = new Map();
+  const trunkF5Coverage = new Set();
+  const missingTrunkCells = new Map();
   const trunkFlares = [];
   const seenTrunks = new Set();
   const objects = (index && Array.isArray(index.objects)) ? index.objects : [];
+
+  function isLandmarkZone(x, y) {
+    return (
+      (x >= 14 && x <= 86 && y >= 100 && y <= 198) || // Turnoff + north lane + watchtower + houses
+      (x >= 50 && x <= 90 && y >= 72 && y <= 125) ||  // Village Chowk / Kabir's tapri
+      (x >= 52 && x <= 86 && y >= 44 && y <= 74) ||   // Riverbank Ghat & jetty
+      (x >= 18 && x <= 48 && y >= 88 && y <= 134) ||  // Forest Grove & Pond
+      (x >= 110 && x <= 146 && y >= 54 && y <= 84)    // East Bank Temple terrace
+    );
+  }
 
   if (buffer && buffer.byteLength > 0) {
     for (const m of objects) {
@@ -669,55 +683,54 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         for (const c of kp_extractComponents(buffer, m, 3)) {
           const cx = c.sx / c.n, cy = c.sy / c.n, cz = c.sz / c.n;
           const rad = Math.max(0.85, Math.max(c.maxx - c.minx, c.maxy - c.miny, c.maxz - c.minz) * 0.5);
-          if (cx >= 14 && cx <= 86 && cy >= 100 && cy <= 198) {
-            const inHero = cx >= 28 && cx <= 74 && cy >= 134 && cy <= 186;
-            const cell = inHero ? 3.80 : 5.75;
-            const key = `${Math.round(cx / cell)}:${Math.round(cy / cell)}:${Math.round(cz / cell)}`;
-            let slot = canopyCells.get(key);
-            if (!slot) {
-              slot = { x: cx, y: cy, z: cz, rad, n: 1, inHero };
-              canopyCells.set(key, slot);
-            } else {
-              const n = slot.n + 1;
-              slot.x = (slot.x * slot.n + cx) / n;
-              slot.y = (slot.y * slot.n + cy) / n;
-              slot.z = (slot.z * slot.n + cz) / n;
-              slot.rad = Math.max(slot.rad, rad);
-              slot.inHero = slot.inHero || inHero;
-              slot.n = n;
-            }
+          const inHero = cx >= 28 && cx <= 74 && cy >= 134 && cy <= 186;
+          const inHub = !inHero && isLandmarkZone(cx, cy);
+          const cell = inHero ? 3.80 : (inHub ? 6.00 : 9.60);
+          const tier = inHero ? 2 : (inHub ? 1 : 0);
+          const key = `${tier}:${Math.round(cx / cell)}:${Math.round(cy / cell)}:${Math.round(cz / cell)}`;
+          trunkF5Coverage.add(`${Math.round(cx / 9.5)}:${Math.round(cy / 9.5)}`);
+          let slot = canopyCells.get(key);
+          if (!slot) {
+            slot = { x: cx, y: cy, z: cz, rad, n: 1, inHero, inHub };
+            canopyCells.set(key, slot);
           } else {
-            const dCell = 8.5;
-            const dKey = `${Math.round(cx / dCell)}:${Math.round(cy / dCell)}`;
-            let dSlot = distantCanopyCells.get(dKey);
-            if (!dSlot) {
-              distantCanopyCells.set(dKey, { x: cx, y: cy, z: cz, maxz: c.maxz, rad, n: 1 });
-            } else {
-              const n = dSlot.n + 1;
-              dSlot.x = (dSlot.x * dSlot.n + cx) / n;
-              dSlot.y = (dSlot.y * dSlot.n + cy) / n;
-              dSlot.z = (dSlot.z * dSlot.n + cz) / n;
-              if (c.maxz > dSlot.maxz) dSlot.maxz = c.maxz;
-              dSlot.rad = Math.max(dSlot.rad, rad);
-              dSlot.n = n;
-            }
+            const n = slot.n + 1;
+            slot.x = (slot.x * slot.n + cx) / n;
+            slot.y = (slot.y * slot.n + cy) / n;
+            slot.z = (slot.z * slot.n + cz) / n;
+            slot.rad = Math.max(slot.rad, rad);
+            slot.inHero = slot.inHero || inHero;
+            slot.inHub = slot.inHub || inHub;
+            slot.n = n;
           }
         }
       } else if (m.flag === 4) {
         for (const c of kp_extractComponents(buffer, m, 8)) {
           const h = c.maxz - c.minz;
           const w = Math.max(c.maxx - c.minx, c.maxy - c.miny);
-          if (h < 2.2 || w < 0.42 || w > 8.0) continue;
+          if (h < 2.0 || w < 0.36 || w > 8.5) continue;
           const cx = c.sx / c.n, cy = c.sy / c.n;
-          if (cx < 14 || cx > 86 || cy < 100 || cy > 198) {
-            const dCell = 8.5;
-            const dKey = `${Math.round(cx / dCell)}:${Math.round(cy / dCell)}`;
-            const prev = distantTrunkCells.get(dKey);
-            if (!prev || c.maxz > prev.maxz) {
-              distantTrunkCells.set(dKey, { x: cx, y: cy, z: c.maxz + 0.8, maxz: c.maxz, rad: kp_clamp(w * 0.65, 2.2, 4.2) });
-            }
-            continue;
+          const inHero = cx >= 28 && cx <= 74 && cy >= 134 && cy <= 186;
+          const inHub = !inHero && isLandmarkZone(cx, cy);
+
+          // Record trunk crown peak fallback for any trunk outside dense Turnoff hero missing flag===5 foliage
+          const mCell = inHub ? 6.0 : 9.6;
+          const mKey = `${Math.round(cx / mCell)}:${Math.round(cy / mCell)}`;
+          const prev = missingTrunkCells.get(mKey);
+          if (!prev || c.maxz > prev.maxz) {
+            missingTrunkCells.set(mKey, {
+              x: cx,
+              y: cy,
+              z: c.maxz + 0.55,
+              maxz: c.maxz,
+              rad: kp_clamp(w * 0.62, 1.85, 3.85),
+              inHero,
+              inHub,
+            });
           }
+
+          // Root-flare collars across major visible town hubs (Turnoff, Chowk, Grove/Pond, Ghat, Temple)
+          if (cx < 14 || cx > 144 || cy < 44 || cy > 198) continue;
           let bx = 0, by = 0, bn = 0;
           const zCut = c.minz + 0.65;
           for (let k = 0; k < c.verts.length; k += 3) {
@@ -730,10 +743,10 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
           if (!bn) continue;
           bx /= bn;
           by /= bn;
-          if (bx < 16 || bx > 84 || by < 102 || by > 196) continue;
           const gz = sampler.sampleGroundZ(bx, by, c.minz);
-          if (Math.abs(c.minz - gz) > 0.95) continue;
-          const tKey = `${Math.round(bx)}:${Math.round(by)}`;
+          if (Math.abs(c.minz - gz) > 1.05) continue;
+          const tStep = (bx >= 22 && bx <= 82 && by >= 120 && by <= 196) ? 1.5 : 3.2;
+          const tKey = `${Math.round(bx / tStep)}:${Math.round(by / tStep)}`;
           if (seenTrunks.has(tKey)) continue;
           seenTrunks.add(tKey);
 
@@ -741,9 +754,28 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
           for (let k = 0; k < c.verts.length; k += 3) {
             if (c.verts[k + 2] <= zCut) rSum += Math.hypot(c.verts[k] - bx, c.verts[k + 1] - by);
           }
-          trunkFlares.push({ x: bx, y: by, z: gz, r: kp_clamp(rSum / bn, 0.30, 1.32), yaw: rng() * Math.PI * 2 });
+          if (trunkFlares.length < 180) {
+            trunkFlares.push({ x: bx, y: by, z: gz, r: kp_clamp(rSum / bn, 0.30, 1.32), yaw: rng() * Math.PI * 2 });
+          }
         }
       }
+    }
+  }
+
+  // Merge any bare trunk tops that didn't match an F5 crown within +-1 cell into canopyCells so 0 skeletons remain!
+  for (const tc of missingTrunkCells.values()) {
+    const gx = Math.round(tc.x / 9.5);
+    const gy = Math.round(tc.y / 9.5);
+    let hasF5 = false;
+    for (let dx = -1; dx <= 1 && !hasF5; dx++) {
+      for (let dy = -1; dy <= 1 && !hasF5; dy++) {
+        if (trunkF5Coverage.has(`${gx + dx}:${gy + dy}`)) hasF5 = true;
+      }
+    }
+    if (!hasF5) {
+      canopyCells.set(`fb:${gx}:${gy}:${Math.round(tc.z / 5)}`, {
+        x: tc.x, y: tc.y, z: tc.z, rad: tc.rad, n: 1, inHero: tc.inHero, inHub: tc.inHub,
+      });
     }
   }
 
@@ -768,10 +800,12 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     const crownT = kp_clamp((c.z - cb.minZ) / Math.max(1.8, cb.maxZ - cb.minZ), 0, 1);
     const tone = kp_clamp(crownT * 0.78 + (rng() - 0.5) * 0.14, 0, 1);
 
-    // Compact recessed inner wash core (~0.78x) so smooth inner pods stay nested inside outer leaf rosettes
+    // Compact recessed inner wash core (~0.80x) tucked inside outer layered watercolor rosettes
     const coreScale = c.inHero
       ? kp_clamp(c.rad * 0.92, 1.05, 1.98)
-      : kp_clamp(c.rad * 1.24, 1.48, 2.48);
+      : c.inHub
+        ? kp_clamp(c.rad * 1.10, 1.30, 2.35)
+        : kp_clamp(c.rad * 1.30, 1.65, 2.85);
     const coreTint = tone > 0.62
       ? (rng() > 0.45 ? 0x9ec454 : 0x8eb84a)
       : tone > 0.32
@@ -790,12 +824,12 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       tint: coreTint,
     });
 
-    // Layered intersecting tilted watercolor foliage rosettes (~540 instances, ~1.05x scale for low overdraw)
-    const maxRosettes = 540;
-    const rosetteCount = c.inHero ? (crownT > 0.45 ? 4 : 3) : (crownT > 0.48 ? 2 : 1);
+    // Tiered layered watercolor foliage rosettes across the WHOLE TOWN (zero bare trunks, never capped short!)
+    const maxRosettes = 4000;
+    const rosetteCount = c.inHero ? (crownT > 0.45 ? 4 : 3) : (c.inHub ? 3 : 2);
     for (let r = 0; r < rosetteCount && canopyRosettes.length < maxRosettes; r++) {
       const ang = (r / rosetteCount) * Math.PI * 2 + rng() * 1.45;
-      const radial = coreScale * (c.inHero ? (0.42 + rng() * 0.46) : (0.48 + rng() * 0.50));
+      const radial = coreScale * (c.inHero ? (0.42 + rng() * 0.46) : (0.46 + rng() * 0.48));
       const zBias = (crownT - 0.42) * 0.90 + (rng() - 0.42) * coreScale * 0.58;
       const rTone = kp_clamp(crownT * 0.72 + (zBias > 0.15 ? 0.18 : -0.10) + (rng() - 0.5) * 0.18, 0, 1);
 
@@ -812,7 +846,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         rTint = rng() > 0.5 ? 0xd2e8de : 0xc6e0d8;
       }
 
-      const rScale = coreScale * (c.inHero ? (1.16 + rng() * 0.42) : (1.48 + rng() * 0.50));
+      const rScale = coreScale * (c.inHero ? (1.16 + rng() * 0.42) : (c.inHub ? (1.36 + rng() * 0.44) : (1.55 + rng() * 0.48)));
       canopyRosettes.push({
         x: c.x + Math.cos(ang) * radial,
         y: c.y + Math.sin(ang) * radial,
@@ -921,85 +955,6 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   if (rosetteMesh.instanceColor) rosetteMesh.instanceColor.needsUpdate = true;
   rosetteMesh.count = canopyRosettes.length;
   group.add(rosetteMesh);
-
-  // Distant & South-Town Watercolor Canopies (1 InstancedMesh covering all remaining map trees cleanly)
-  const distantCanopies = [];
-  for (const dKey of distantTrunkCells.keys()) {
-    const [kx, ky] = dKey.split(':').map(Number);
-    let hasF5 = false;
-    for (let dx = -1; dx <= 1 && !hasF5; dx++) {
-      for (let dy = -1; dy <= 1 && !hasF5; dy++) {
-        if (distantCanopyCells.has(`${kx + dx}:${ky + dy}`)) hasF5 = true;
-      }
-    }
-    if (!hasF5) {
-      distantCanopyCells.set(dKey, distantTrunkCells.get(dKey));
-    }
-  }
-  for (const dc of distantCanopyCells.values()) {
-    const baseR = kp_clamp(dc.rad * 1.15, 2.25, 4.45);
-    distantCanopies.push({
-      x: dc.x,
-      y: dc.y,
-      z: dc.z + 0.35,
-      sx: baseR * (0.95 + rng() * 0.25),
-      sy: baseR * (0.95 + rng() * 0.25),
-      sz: baseR * (0.64 + rng() * 0.16),
-      yaw: rng() * Math.PI * 2,
-      tint: rng() > 0.55 ? 0x9ec458 : (rng() > 0.35 ? 0x70a24c : 0x4f845a),
-    });
-  }
-  const distantGeo = new THREE.SphereGeometry(0.92, 6, 5);
-  {
-    const dp = distantGeo.attributes.position;
-    const dsw = new Float32Array(dp.count);
-    for (let i = 0; i < dp.count; i++) {
-      const px = dp.getX(i), py = dp.getY(i), pz = dp.getZ(i);
-      const bump = 1.0 + 0.09 * Math.sin(px * 4.2 + py * 3.7) * Math.cos(pz * 3.1);
-      dp.setXYZ(i, px * bump, py * bump, pz * bump);
-      dsw[i] = kp_clamp((pz / 0.92) * 0.5 + 0.5, 0.1, 1.0);
-    }
-    distantGeo.computeVertexNormals();
-    distantGeo.setAttribute('aSway', new THREE.BufferAttribute(dsw, 1));
-  }
-  const distantMat = kp_makeMaterial({
-    role: 'canopy',
-    washMap: paperTex ? paperTex.watercolorMeadow : null,
-    paperMap: paperMap,
-    tint: 0xffffff,
-    vertexColors: false,
-    wind,
-    windOpts: { instanced: true, heightAttr: 'aSway', phaseAttr: 'aPhase', strength: 0.14, stiffness: 0.50, flutter: 0.18 },
-    sunDirUniform,
-    skyTopUniform: skyTopU,
-    skyHorizonUniform: skyHorU,
-    nightUniform: nightU,
-    shadowTintUniform: shadowTintU,
-    warmLiftUniform: warmLiftU,
-    timeUniform,
-  });
-  const distantMesh = new THREE.InstancedMesh(distantGeo, distantMat, Math.max(1, distantCanopies.length));
-  distantMesh.name = 'paper-distant-canopies';
-  distantMesh.castShadow = false;
-  distantMesh.receiveShadow = true;
-  distantMesh.frustumCulled = false;
-  const distantPhases = new Float32Array(Math.max(1, distantCanopies.length));
-  for (let i = 0; i < distantCanopies.length; i++) {
-    const it = distantCanopies[i];
-    dummy.position.set(it.x, it.y, it.z);
-    dummy.rotation.set(0, 0, it.yaw);
-    dummy.scale.set(it.sx, it.sy, it.sz);
-    dummy.updateMatrix();
-    distantMesh.setMatrixAt(i, dummy.matrix);
-    color.setHex(it.tint, THREE.SRGBColorSpace);
-    distantMesh.setColorAt(i, color);
-    distantPhases[i] = (i * 0.6180339887) % 1;
-  }
-  distantGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(distantPhases, 1));
-  distantMesh.instanceMatrix.needsUpdate = true;
-  if (distantMesh.instanceColor) distantMesh.instanceColor.needsUpdate = true;
-  distantMesh.count = distantCanopies.length;
-  group.add(distantMesh);
 
   // Root-flare collars (1 InstancedMesh)
   const rootGeo = kp_buildRootCollarGeo();
@@ -1253,15 +1208,16 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     });
   }
 
-  // Rich mossy grass, fern & wildflower tufts nestled tightly around every visible Turnoff tree trunk base
+  // Rich mossy grass, fern & wildflower tufts nestled tightly around town tree trunk bases
   for (const tf of trunkFlares) {
-    if (tf.y < 130 || tf.y > 192) continue;
-    for (let k = 0; k < 6 && grassFernItems.length < 480; k++) {
-      const ang = (k / 6) * Math.PI * 2 + rng() * 0.55;
+    const inHeroTree = tf.y >= 130 && tf.y <= 192;
+    const tuftCount = inHeroTree ? 6 : 2;
+    for (let k = 0; k < tuftCount && grassFernItems.length < 720; k++) {
+      const ang = (k / tuftCount) * Math.PI * 2 + rng() * 0.65;
       const dist = tf.r * (0.95 + rng() * 0.90);
       const px = tf.x + Math.cos(ang) * dist;
       const py = tf.y + Math.sin(ang) * dist;
-      if (!sampler.isSafeGround(px, py, 0.22)) continue;
+      if (inHeroTree ? !sampler.isSafeGround(px, py, 0.22) : sampler.insideHouse(px, py)) continue;
       const gz = sampler.sampleGroundZ(px, py, tf.z);
       const tIdx = k % 3 === 0 ? 5 : k % 3 === 1 ? 0 : 7;
       grassFernItems.push({
@@ -1274,12 +1230,13 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         tint: tIdx === 7 ? 0xffe2ae : tIdx === 5 ? 0xd8ecac : 0xe4f2b8,
       });
     }
-    for (let f = 0; f < 2; f++) {
+    const flCount = inHeroTree ? 2 : 1;
+    for (let f = 0; f < flCount; f++) {
       const ang = rng() * Math.PI * 2;
       const dist = tf.r * (1.25 + rng() * 0.95);
       const px = tf.x + Math.cos(ang) * dist;
       const py = tf.y + Math.sin(ang) * dist;
-      if (!sampler.isSafeGround(px, py, 0.26)) continue;
+      if (inHeroTree ? !sampler.isSafeGround(px, py, 0.26) : sampler.insideHouse(px, py)) continue;
       const gz = sampler.sampleGroundZ(px, py, tf.z);
       const fTile = f === 0 ? 1 : (rng() < 0.5 ? 2 : 6);
       flowerVineItems.push({
@@ -1323,6 +1280,116 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         yaw: rng() * Math.PI * 2,
         tint: 0xffeef6,
       });
+    }
+  }
+
+  // Whole-Town Roadside, Chowk, Pond, Grove, Ghat & Temple Flowers and Grass via world.routes
+  {
+    const routeList = (world && Array.isArray(world.routes) && world.routes.length > 0)
+      ? world.routes
+      : [
+          { points: [[49, 152, 5.77], [43, 129, 4.90], [59, 116, 3.60], [61, 103, 3.20], [72, 95, 2.78], [75, 104, 3.68], [88, 117, 4.20]] },
+          { points: [[72, 95, 2.78], [64, 74, 2.15], [67, 59, 1.56], [75, 52, 0.51]] },
+          { points: [[43, 129, 4.90], [30, 115, 4.42], [26, 98, 4.27]] },
+          { points: [[116, 66, 0.51], [127.55, 70, 7.76], [151, 109, 4.20]] },
+          { points: [[67, 59, 1.56], [35, 49, 3.40], [38, 27, 2.90], [46, 12, 2.71]] },
+        ];
+    const seenRouteGrass = new Set();
+    const townGrassCap = 980;
+    const townFlowerCap = 640;
+
+    for (let ri = 0; ri < routeList.length && grassFernItems.length < townGrassCap; ri++) {
+      const rt = routeList[ri];
+      if (!rt || rt.a === 'dock' && rt.b === 'landing') continue; // skip over-water ferry crossing!
+      const pts = Array.isArray(rt.points) ? rt.points : [];
+      if (pts.length < 2) continue;
+
+      let accDist = 0;
+      for (let pi = 0; pi < pts.length - 1 && grassFernItems.length < townGrassCap; pi++) {
+        const a = pts[pi], b = pts[pi + 1];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const segLen = Math.hypot(dx, dy);
+        if (segLen < 0.05) continue;
+        accDist += segLen;
+        if (accDist < 2.35 && pi > 0) continue;
+        accDist = 0;
+
+        const rx = a[0], ry = a[1], rz = Number.isFinite(a[2]) ? a[2] : 3.5;
+        if (ry >= 134 && ry <= 190 && rx >= 34 && rx <= 72) continue; // Turnoff already densely dressed!
+        if (rz < 0.65) continue; // skip submerged ferry ramp/river edge
+
+        const nx = -dy / segLen, ny = dx / segLen;
+        for (const side of [-1, 1]) {
+          if (grassFernItems.length >= townGrassCap) break;
+          const off = 1.25 + rng() * 1.95;
+          const px = rx + nx * side * off + (rng() - 0.5) * 0.5;
+          const py = ry + ny * side * off + (rng() - 0.5) * 0.5;
+          if (sampler.insideHouse(px, py)) continue;
+          const rk = `${Math.round(px / 1.4)}:${Math.round(py / 1.4)}`;
+          if (seenRouteGrass.has(rk)) continue;
+          seenRouteGrass.add(rk);
+
+          const gz = sampler.sampleGroundZ(px, py, rz);
+          if (gz < 0.68 || Math.abs(gz - rz) > 1.75) continue;
+
+          const roll = rng();
+          const tIdx = roll < 0.68 ? 0 : roll < 0.88 ? 5 : 7;
+          const sc = tIdx === 7 ? (0.44 + rng() * 0.18) : (0.44 + rng() * 0.24);
+          grassFernItems.push({
+            x: px, y: py, z: gz - 0.015,
+            tileIdx: tIdx,
+            sx: sc, sy: sc,
+            sz: tIdx === 7 ? sc * 0.34 : sc * (0.85 + rng() * 0.35),
+            yaw: rng() * Math.PI * 2,
+            tint: tIdx === 7 ? 0xffe4b4 : (rng() > 0.45 ? 0xeaf4ba : 0xd4e8a4),
+          });
+
+          if (flowerVineItems.length < townFlowerCap && rng() < 0.48) {
+            const fRoll = rng();
+            const fTile = fRoll < 0.32 ? 2 : fRoll < 0.62 ? 1 : fRoll < 0.84 ? 6 : 3;
+            flowerVineItems.push({
+              x: px + (rng() - 0.5) * 0.35,
+              y: py + (rng() - 0.5) * 0.35,
+              z: gz - 0.01,
+              tileIdx: fTile,
+              sx: 0.44 + rng() * 0.22,
+              sy: 0.44 + rng() * 0.22,
+              sz: (fTile === 3 ? 0.64 : 0.44) + rng() * 0.22,
+              yaw: rng() * Math.PI * 2,
+              tint: fTile === 1 ? 0xfffcf6 : fTile === 2 ? 0xfff2d8 : fTile === 3 ? 0xf6eeff : 0xffeef6,
+            });
+          }
+        }
+      }
+    }
+
+    // Extra festive marigold & jasmine clusters around Chowk Tapri, Forest Pond, Riverbank Ghat & Temple Terrace
+    const hubGardens = [
+      { cx: 72.0, cy: 95.0, r: 4.5, n: 18, z: 2.78 },  // Kabir's Tapri / Chowk
+      { cx: 67.0, cy: 59.0, r: 4.5, n: 16, z: 1.56 },  // Riverbank Ghat
+      { cx: 26.5, cy: 98.5, r: 5.0, n: 16, z: 4.27 },  // Forest Pond
+      { cx: 127.5, cy: 70.0, r: 4.5, n: 18, z: 7.76 }, // Temple terrace
+    ];
+    for (const hg of hubGardens) {
+      for (let i = 0; i < hg.n && flowerVineItems.length < townFlowerCap + 80; i++) {
+        const ang = rng() * Math.PI * 2;
+        const dist = 1.1 + rng() * hg.r;
+        const px = hg.cx + Math.cos(ang) * dist;
+        const py = hg.cy + Math.sin(ang) * dist;
+        if (sampler.insideHouse(px, py)) continue;
+        const gz = sampler.sampleGroundZ(px, py, hg.z);
+        if (gz < 0.68 || Math.abs(gz - hg.z) > 2.0) continue;
+        const fTile = i % 3 === 0 ? 2 : (i % 3 === 1 ? 1 : 6);
+        flowerVineItems.push({
+          x: px, y: py, z: gz - 0.01,
+          tileIdx: fTile,
+          sx: 0.48 + rng() * 0.20,
+          sy: 0.48 + rng() * 0.20,
+          sz: 0.46 + rng() * 0.20,
+          yaw: rng() * Math.PI * 2,
+          tint: fTile === 2 ? 0xfff2d8 : (fTile === 1 ? 0xfffcf6 : 0xffeef6),
+        });
+      }
     }
   }
 
@@ -1665,11 +1732,31 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   const lPost = [postX - 0.30, postY + 0.06, postZ + 1.66];
   pushLanternCage(lPost[0], lPost[1], lPost[2], -0.32, 0.06);
 
-  const lanternSpots = [
-    { x: lPink[0], y: lPink[1], z: lPink[2], lx: lPink[0] + pca * 0.22, ly: lPink[1] + psa * 0.22, lz: lPink[2] - 0.08, dist: 12 },
-    { x: lBlue[0], y: lBlue[1], z: lBlue[2], lx: lBlue[0] + bca * 0.22, ly: lBlue[1] + bsa * 0.22, lz: lBlue[2] - 0.08, dist: 12 },
-    { x: lPost[0], y: lPost[1], z: lPost[2], lx: lPost[0] - 0.14, ly: lPost[1] + 0.04, lz: lPost[2] - 0.04, dist: 12 },
+  // Additional sculpted town lantern posts at Village Chowk, Riverbank Ghat & East Temple Terrace (shared 6-hub Night spill)
+  const extraTownPosts = [
+    { x: 70.2, y: 96.4, armX: 0.28, armY: -0.08, defZ: 2.75 },  // Village Chowk / Kabir's tapri
+    { x: 69.6, y: 56.2, armX: 0.26, armY: -0.14, defZ: 1.35 },  // Riverbank Ghat
+    { x: 127.3, y: 68.7, armX: -0.26, armY: 0.10, defZ: 7.76 }, // East Bank Temple terrace
   ];
+  const lanternSpots = [
+    { x: lPink[0], y: lPink[1], z: lPink[2], lx: lPink[0] + pca * 0.22, ly: lPink[1] + psa * 0.22, lz: lPink[2] - 0.08, dist: 14 },
+    { x: lBlue[0], y: lBlue[1], z: lBlue[2], lx: lBlue[0] + bca * 0.22, ly: lBlue[1] + bsa * 0.22, lz: lBlue[2] - 0.08, dist: 14 },
+    { x: lPost[0], y: lPost[1], z: lPost[2], lx: lPost[0] - 0.14, ly: lPost[1] + 0.04, lz: lPost[2] - 0.04, dist: 14 },
+  ];
+  for (const tp of extraTownPosts) {
+    const gz = sampler.sampleGroundZ(tp.x, tp.y, tp.defZ);
+    dummy.position.set(tp.x, tp.y, gz + 0.96);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(0.095, 0.095, 1.98);
+    dummy.updateMatrix();
+    fenceParts.push({ geometry: unitBox, matrix: dummy.matrix.clone(), color: new THREE.Color(0x9a6d48) });
+    const lx = tp.x + tp.armX, ly = tp.y + tp.armY, lz = gz + 1.66;
+    pushLanternCage(lx, ly, lz, tp.armX, tp.armY);
+    lanternSpots.push({ x: lx, y: ly, z: lz, lx, ly, lz, dist: 14 });
+  }
+  if (typeof setWatercolorLanterns === 'function') {
+    setWatercolorLanterns(lanternSpots.map((ls) => [ls.x, ls.y, ls.z]));
+  }
 
   const fenceMatkaGeo = kp_mergeNonIndexed(fenceParts);
   const fenceMatkaMat = sliceMat({
@@ -1988,7 +2075,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   if (lanternHaloMesh.instanceColor) lanternHaloMesh.instanceColor.needsUpdate = true;
   group.add(lanternHaloMesh);
 
-  const fireflyCount = 46;
+  const fireflyCount = 96;
   const fireflyMat = new THREE.MeshBasicMaterial({
     map: glowHaloMap,
     color: 0xffffff,
@@ -2003,76 +2090,40 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   fireflyMesh.frustumCulled = false;
   fireflyMesh.renderOrder = 15;
   const fireflyStates = [];
-  for (let i = 0; i < fireflyCount; i++) {
-    const inCottage = i < 18;
-    const fx = inCottage ? (48.0 + rng() * 5.2) : (55.5 + rng() * 9.5);
-    const fy = inCottage ? (153.5 + rng() * 16.5) : (152.0 + rng() * 24.0);
-    const gz = sampler.sampleGroundZ(fx, fy, 5.4);
-    fireflyStates.push({
-      bx: fx,
-      by: fy,
-      bz: gz + 0.45 + rng() * 2.1,
-      phase: rng() * Math.PI * 2,
-      speed: 0.65 + rng() * 0.95,
-      scale: 0.16 + rng() * 0.14,
-    });
-    color.setHex(i % 3 === 0 ? 0xfff2a2 : (i % 3 === 1 ? 0xffe07a : 0xd8f68c), THREE.SRGBColorSpace);
-    fireflyMesh.setColorAt(i, color);
+  const fireflyZones = [
+    { x0: 47.5, w: 6.0, y0: 153.5, h: 16.5, defZ: 5.4, n: 18 }, // Turnoff cottages
+    { x0: 55.5, w: 9.5, y0: 152.0, h: 24.0, defZ: 5.2, n: 18 }, // Turnoff pasture & banyan
+    { x0: 66.0, w: 14.0, y0: 88.0, h: 18.0, defZ: 2.8, n: 20 }, // Village Chowk / Kabir's tapri
+    { x0: 21.0, w: 14.0, y0: 93.0, h: 26.0, defZ: 4.3, n: 18 }, // Forest Grove & Pond
+    { x0: 61.0, w: 15.0, y0: 50.0, h: 16.0, defZ: 1.5, n: 12 }, // Riverbank Ghat
+    { x0: 120.0, w: 14.0, y0: 62.0, h: 16.0, defZ: 7.7, n: 10 }, // East Temple terrace
+  ];
+  for (let zi = 0; zi < fireflyZones.length; zi++) {
+    const fz = fireflyZones[zi];
+    for (let j = 0; j < fz.n && fireflyStates.length < fireflyCount; j++) {
+      const i = fireflyStates.length;
+      const fx = fz.x0 + rng() * fz.w;
+      const fy = fz.y0 + rng() * fz.h;
+      const gz = sampler.sampleGroundZ(fx, fy, fz.defZ);
+      fireflyStates.push({
+        bx: fx,
+        by: fy,
+        bz: gz + 0.45 + rng() * 2.1,
+        phase: rng() * Math.PI * 2,
+        speed: 0.65 + rng() * 0.95,
+        scale: 0.16 + rng() * 0.14,
+      });
+      color.setHex(i % 3 === 0 ? 0xfff2a2 : (i % 3 === 1 ? 0xffe07a : 0xd8f68c), THREE.SRGBColorSpace);
+      fireflyMesh.setColorAt(i, color);
+    }
   }
   if (fireflyMesh.instanceColor) fireflyMesh.instanceColor.needsUpdate = true;
+  fireflyMesh.count = fireflyStates.length;
   group.add(fireflyMesh);
 
   // ---------------------------------------------------------------------------
-  // 4. Cast Character Styling + Watercolor Contact Shadow Washes (1 InstancedMesh)
+  // 4. Cast Character Styling (dynamic moving contact shadows handled by character-look.mjs)
   // ---------------------------------------------------------------------------
-  const shadowSpots = [
-    [51.3, 165.4, 0.42], [52.6, 164.6, 0.42], [52.4, 157.1, 0.42],
-    [53.3, 155.8, 0.36], [59.8, 168.4, 0.72], [61.5, 166.1, 0.72],
-    [41.6, 170.2, 0.38], [49.8, 153.2, 0.34],
-  ];
-  const shadowTexSize = 64;
-  const shadowPixels = new Uint8Array(shadowTexSize * shadowTexSize * 4);
-  for (let py = 0; py < shadowTexSize; py++) {
-    for (let px = 0; px < shadowTexSize; px++) {
-      const dx = (px / (shadowTexSize - 1) - 0.5) * 2.0;
-      const dy = (py / (shadowTexSize - 1) - 0.5) * 2.0;
-      const d = Math.hypot(dx, dy);
-      const wobble = 1.0 + 0.07 * Math.sin(Math.atan2(dy, dx) * 3.0 + 0.4);
-      const rNorm = kp_clamp(1.0 - d / wobble, 0, 1);
-      const alpha = Math.pow(rNorm, 1.85);
-      const idx = (py * shadowTexSize + px) * 4;
-      shadowPixels[idx] = 255;
-      shadowPixels[idx + 1] = 255;
-      shadowPixels[idx + 2] = 255;
-      shadowPixels[idx + 3] = Math.round(alpha * 255);
-    }
-  }
-  const shadowTex = new THREE.DataTexture(shadowPixels, shadowTexSize, shadowTexSize, THREE.RGBAFormat);
-  shadowTex.minFilter = shadowTex.magFilter = THREE.LinearFilter;
-  shadowTex.needsUpdate = true;
-
-  const shadowGeo = new THREE.CircleGeometry(0.84, 14);
-  const shadowMat = new THREE.MeshBasicMaterial({
-    map: shadowTex,
-    color: 0x4b587e,
-    transparent: true,
-    opacity: 0.21,
-    depthWrite: false,
-  });
-  const shadowMesh = new THREE.InstancedMesh(shadowGeo, shadowMat, shadowSpots.length);
-  shadowMesh.name = 'paper-cast-shadows';
-  shadowMesh.renderOrder = 2;
-  for (let i = 0; i < shadowSpots.length; i++) {
-    const [sx, sy, sc] = shadowSpots[i];
-    const gz = sampler.sampleGroundZ(sx, sy, 5.4);
-    dummy.position.set(sx, sy, gz + 0.025);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(sc, sc * 0.85, 1);
-    dummy.updateMatrix();
-    shadowMesh.setMatrixAt(i, dummy.matrix);
-  }
-  shadowMesh.instanceMatrix.needsUpdate = true;
-  group.add(shadowMesh);
 
   function styleCharacterRoot(root) {
     if (!root || typeof root.traverse !== 'function') return root;
@@ -2186,9 +2237,8 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       fireflyMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Tone smoke & cast contact shadows smoothly at night
+    // Tone smoke smoothly at night
     smokeMat.color.setRGB(1.0 - 0.36 * night, 0.97 - 0.32 * night, 0.92 - 0.20 * night);
-    shadowMat.opacity = 0.21 * (1.0 - 0.52 * night);
 
     // Animate billboarded watercolor smoke puffs rising cleanly from chimneys
     for (let i = 0; i < smokeCount; i++) {
@@ -2239,22 +2289,21 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   }
 
   const stats = {
-    drawCalls: 16,
+    drawCalls: 14,
     canopyCores: canopyLobes.length,
     canopyRosettes: canopyRosettes.length,
-    distantCanopies: distantCanopies.length,
     rootCollars: trunkFlares.length,
     grassFernInstances: grassFernItems.length,
     flowerVineInstances: flowerVineItems.length,
     stoneCurbs: curbSpots.length,
     boulders: boulderSpots.length,
     roofRidges: roofRidgeParts.length,
-    lanternLights: lanternLights.length,
+    lanternLights: 0,
     lanternHalos: lanternHaloCount,
-    fireflies: fireflyCount,
+    fireflies: fireflyStates.length,
     smokePuffs: smokeCount,
     driftingLeaves: leafCount,
-    castShadows: shadowSpots.length,
+    castShadows: 0,
     suppressedCanopies,
   };
 

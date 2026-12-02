@@ -384,8 +384,11 @@ function createCastPopulation(scene, index, world, helpers = {}) {
 
   function spawnHumans(humanPool) {
     if (!humanPool.length) return;
+    const streetPool = humanPool.filter((a) => a.id !== 'river_man');
+    const mainPool = streetPool.length ? streetPool : humanPool;
     let hIdx = 0;
-    const nextArch = () => humanPool[(hIdx++) % humanPool.length];
+    const nextArch = () => mainPool[(hIdx++) % mainPool.length];
+    const byId = (id) => humanPool.find((a) => a.id === id) || nextArch();
     const nextTint = (k) => HUMAN_PALETTE[k % HUMAN_PALETTE.length];
 
     // 1. 11 Walking Villagers patrolling real world.routes segments
@@ -454,13 +457,13 @@ function createCastPopulation(scene, index, world, helpers = {}) {
     const templeTop = templeRoute ? templeRoute[templeRoute.length - 1] : [127.55, 70.0, 7.76];
 
     const stationSpecs = [
-      // Turnoff cottage lane conversation pair (clear of entry [52, 174])
-      { x: 51.3, y: 165.4, face: [52.6, 164.6], emote: 'talk', meshes: terrainMeshes, maxZ: 10 },
-      { x: 52.6, y: 164.6, face: [51.3, 165.4], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
-      // Blue balcony outside stoop (visible through open doorway in 02_interior without blocking camera)
-      { x: 52.4, y: 157.1, face: [54.2, 156.5], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
-      // Inside Terracotta Haveli (tile-cottage open rug area)
-      { x: tileSpot[0], y: tileSpot[1], z: tileSpot[2], face: [47.92, 166.12], emote: 'idle', isInterior: true },
+      // Turnoff cottage lane conversation pair (sleeved village archetypes, clear of entry [52, 174])
+      { x: 51.3, y: 165.4, face: [52.6, 164.6], emote: 'talk', meshes: terrainMeshes, maxZ: 10, archId: 'man_casual' },
+      { x: 52.6, y: 164.6, face: [51.3, 165.4], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'woman_dress' },
+      // Blue balcony outside stoop (elder Raghav Kaka)
+      { x: 52.4, y: 157.1, face: [54.2, 156.5], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'farmer' },
+      // Inside Terracotta Haveli (sleeved cottage host inside tile-cottage open rug area)
+      { x: tileSpot[0], y: tileSpot[1], z: tileSpot[2], face: [47.92, 166.12], emote: 'idle', isInterior: true, archId: 'villager' },
       // Kabir's tapri tea stall (chaiwala behind counter + 2 customers in front, maxZ=4.5 avoids canopy)
       { x: 72.0, y: 92.25, face: [72.0, 95.8], emote: 'talk', meshes: terrainMeshes, maxZ: 4.5 },
       { x: 71.1, y: 95.6, face: [72.6, 95.4], emote: 'clap', meshes: terrainMeshes, maxZ: 6.5 },
@@ -472,7 +475,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       { x: 76.8, y: 102.5, face: [74.5, 99.5], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
       // River ghat steps (exact route height, clear of [67, 59] camera)
       { x: ghatSpotA.x, y: ghatSpotA.y, z: ghatSpotA.z, face: [74.5, 53.5], emote: 'idle' },
-      { x: ghatSpotB.x, y: ghatSpotB.y, z: ghatSpotB.z, face: [ghatSpotA.x, ghatSpotA.y], emote: 'talk' },
+      { x: ghatSpotB.x, y: ghatSpotB.y, z: ghatSpotB.z, face: [ghatSpotA.x, ghatSpotA.y], emote: 'talk', archId: 'river_man' },
       // East bank jungle pond
       { x: 149.2, y: 107.6, face: [155.0, 108.8], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
       // Temple terrace top & south open stone portico (maxZ=10.2 avoids portico roof)
@@ -485,7 +488,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
 
     stationSpecs.forEach((sp, idx) => {
       if (!sp.isInterior && !isClearOfCamera(sp.x, sp.y, 2.5)) return;
-      const arch = nextArch();
+      const arch = sp.archId ? byId(sp.archId) : nextArch();
       const s = 0.91 + ((idx * 53) % 16) * 0.01;
       const gz = Number.isFinite(sp.z)
         ? sp.z

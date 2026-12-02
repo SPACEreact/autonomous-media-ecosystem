@@ -124,7 +124,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       const washMap =
         role === 'road' ? paperTex?.watercolorEarth
         : role === 'ground' || role === 'ridge' ? paperTex?.watercolorMeadow
-        : role === 'river' ? paperTex?.watercolorPlaster
         : role === 'plaster' ? paperTex?.watercolorPlaster
         : role === 'roof' ? paperTex?.watercolorRoof
         : role === 'bark' ? paperTex?.watercolorBark
@@ -133,9 +132,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       const secondWashMap =
         role === 'road' ? paperTex?.watercolorMeadow
         : role === 'ground' ? paperTex?.watercolorEarth
-        : role === 'river' ? paperTex?.watercolorMeadow
         : null;
-      const matRole = role === 'ridge' || role === 'river' ? 'ground' : role;
+      const matRole = role === 'ridge' ? 'ground' : (role === 'river' ? 'water' : role);
       mat = createWatercolorMaterial({
         role: matRole,
         washMap,
@@ -160,8 +158,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     return mat;
   }
 
-  // Partition full town static geometry into 96m x 96m frustum-culled spatial chunks per role
-  const CHUNK_SIZE = 96.0;
+  // Partition full town static geometry into 112m x 112m frustum-culled spatial chunks per role
+  const CHUNK_SIZE = 112.0;
   const plasterSet = new Set(['cream', 'ivory', 'ochre', 'pink', 'brick', 'turquoise', 'teal', 'terracotta', 'plaster_peel']);
   const roofSet = new Set(['roof', 'red', 'terracotta_roof', 'moss_roof', 'slate_roof']);
   const grassNames = new Set(['grass', 'Turnoff verge grass', 'reed']);
@@ -175,7 +173,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     if (m.flag === 5 || grassNames.has(m.name) || flowerNames.has(m.name) || wallFoliageNames.has(m.name)) return null;
 
     if (m.flag === 1) {
-      return { role: 'river', castShadow: false, receiveShadow: true, filterMode: 'chunk' };
+      return { role: 'river', castShadow: false, receiveShadow: true, filterMode: 'none' };
     }
 
     const isRidge = m.name.startsWith('Distant ridge') || m.name.startsWith('South ridge');
@@ -394,11 +392,30 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
           shadowTint: shadowTintUniform,
           warmLift: warmLiftUniform,
         },
-        timeUniform
+        timeUniform,
+        world
       )
     : null;
 
-  // Human villager facial blink + mouth-movement rig (#120)
+  // 110% Indian village character look & dynamic contact shadow system (#143)
+  const charLook = typeof createCharacterLookSystem === 'function'
+    ? createCharacterLookSystem(scene, {
+        wind,
+        envConfig,
+        paperTex,
+        paperMap,
+        useWatercolor: true,
+        sunDirUniform,
+        skyTopUniform: skyTopU,
+        skyHorizonUniform: skyHorU,
+        timeUniform,
+        nightUniform,
+        shadowTintUniform,
+        warmLiftUniform,
+      })
+    : null;
+
+  // Human villager facial blink + mouth-movement rig (#120, #143)
   const faceRig = typeof createCharacterFaceRigSystem === 'function'
     ? createCharacterFaceRigSystem({
         paperMap,
@@ -414,6 +431,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
 
   function kp_isHumanCastRoot(root) {
     if (!root || typeof root.traverse !== 'function') return false;
+    if (root.userData && root.userData.isAnimal) return false;
+    if (root.userData && root.userData.charVibe) return true;
     let foundFaceMat = false;
     let foundHeadBone = false;
     root.traverse((o) => {
@@ -425,7 +444,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         for (let i = 0; i < ms.length; i++) {
           const nm = (ms[i] && ms[i].name) || '';
-          if (/(?:^|_|\b)(eye|eyebrows?)(?:$|\b|_|\.)/i.test(nm)) {
+          if (/(eye|cornea|iris|eyebrow|skin|face)/i.test(nm)) {
             foundFaceMat = true;
           }
         }
@@ -454,17 +473,45 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     return root;
   }
 
+  function kp_setRootCastShadow(root, enabled) {
+    if (!root || !root.traverse) return;
+    if (!root.userData) root.userData = {};
+    const flag = Boolean(enabled);
+    if (root.userData.__kpCastShadow === flag) return;
+    root.userData.__kpCastShadow = flag;
+    root.traverse((o) => {
+      if (o && o.isMesh && o.name !== 'character-shadow-pool') {
+        o.castShadow = flag;
+      }
+    });
+  }
+
   const castHolders = new Set();
   const castFaceEntries = [];
+  let castVisibleSummary = { count: 0, visibleCount: 0, total: 0, vibes: [] };
+  if (typeof window !== 'undefined') {
+    window.__kesarganjCastVisible = () => castVisibleSummary;
+  }
+
   const castSystem = typeof createCastPopulation === 'function'
     ? createCastPopulation(scene, index, world, {
         waterTime: timeUniform,
         sunDirUniform,
-        applyCastWatercolor: (root) => kp_styleCastWithNames(root),
+        applyCastWatercolor: (root) => (charLook ? root : kp_styleCastWithNames(root)),
         enhanceCastRoot: (root, opts) => {
           if (root) castHolders.add(root);
+          const roleSeed = opts?.roleSeed ?? castHolders.size;
+          if (charLook) {
+            charLook.enhanceCastRoot(root, { ...opts, roleSeed });
+          } else {
+            kp_styleCastWithNames(root);
+          }
           if (faceRig && kp_isHumanCastRoot(root)) {
-            const attached = faceRig.attach(root, { roleSeed: opts?.roleSeed, mode: 'talk' });
+            const attached = faceRig.attach(root, {
+              roleSeed,
+              mode: 'talk',
+              vibe: root.userData?.charVibe || null,
+            });
             if (attached) {
               let hb = null;
               root.traverse?.((o) => {
@@ -475,7 +522,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
               if (hb) castFaceEntries.push({ holder: root, headBone: hb });
             }
           }
-          return kp_styleCastWithNames(root);
+          return root;
         },
       })
     : null;
@@ -487,28 +534,37 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     const tmpHeadFwd = new THREE.Vector3();
     window.__kesarganjFaceRig.getState = () => {
       const st = origGetFaceState();
-      if (st && Array.isArray(st.actors)) {
-        for (let i = 0; i < st.actors.length && i < castFaceEntries.length; i++) {
+      if (st) {
+        const origActors = Array.isArray(st.actors) ? st.actors : [];
+        const fullActors = [];
+        for (let i = 0; i < castFaceEntries.length; i++) {
           const ce = castFaceEntries[i];
+          const base = origActors[i] ? { ...origActors[i] } : { name: ce?.holder?.userData?.vibeName || 'villager', blink: 0, mouthOpen: 0 };
           if (ce && ce.headBone && ce.holder) {
             ce.holder.updateMatrixWorld(true);
             ce.headBone.getWorldPosition(tmpHeadPos);
             ce.headBone.getWorldQuaternion(tmpHeadQuat);
             tmpHeadFwd.set(0, 0, 1).applyQuaternion(tmpHeadQuat);
-            st.actors[i].headWorldPos = [
+            base.headWorldPos = [
               Number(tmpHeadPos.x.toFixed(4)),
               Number(tmpHeadPos.y.toFixed(4)),
               Number(tmpHeadPos.z.toFixed(4)),
             ];
-            st.actors[i].faceNormal = [
+            base.faceNormal = [
               Number(tmpHeadFwd.x.toFixed(4)),
               Number(tmpHeadFwd.y.toFixed(4)),
               Number(tmpHeadFwd.z.toFixed(4)),
             ];
-            st.actors[i].yaw = Number(ce.holder.rotation.z.toFixed(4));
-            st.actors[i].visible = Boolean(ce.holder.visible);
+            base.yaw = Number(ce.holder.rotation.z.toFixed(4));
+            base.visible = Boolean(ce.holder.visible);
+            if (!base.vibeId && ce.holder.userData?.vibeId) {
+              base.vibeId = ce.holder.userData.vibeId;
+              base.vibeName = ce.holder.userData.vibeName || ce.holder.userData.vibeId;
+            }
           }
+          fullActors.push(base);
         }
+        st.actors = fullActors;
       }
       return st;
     };
@@ -654,6 +710,9 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     vignette: 0.22,
   };
 
+  const castFrustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
+  const tmpCastSphere = new THREE.Sphere(new THREE.Vector3(), 2.2);
   let previous = null;
   let eyeHeight = null;
 
@@ -825,25 +884,61 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     placeNear(witness, shot?.actor, shot?.yaw, 0, eye);
 
     castSystem?.update(time, dt, eye, effNight);
+    camera.updateMatrixWorld();
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    castFrustum.setFromProjectionMatrix(projScreenMatrix);
+
     const activeCast = [];
-    const maxCastDistSq = 52 * 52;
+    const maxCastDistSq = 105 * 105;
+    const nearRadiusSq = 28 * 28;
+    const shadowDistSq = 36 * 36;
     for (const hObj of castHolders) {
       if (!hObj || !hObj.position) continue;
-      const dx = hObj.position.x - eye[0];
-      const dy = hObj.position.y - eye[1];
+      const hx = hObj.position.x;
+      const hy = hObj.position.y;
+      const hz = hObj.position.z;
+      const dx = hx - eye[0];
+      const dy = hy - eye[1];
       const d2 = dx * dx + dy * dy;
       if (d2 <= maxCastDistSq) {
-        activeCast.push({ hObj, d2 });
+        tmpCastSphere.center.set(hx, hy, hz + 0.9);
+        const inFrustum = d2 <= nearRadiusSq || castFrustum.intersectsSphere(tmpCastSphere);
+        const sortKey = inFrustum ? d2 : d2 + 16000;
+        activeCast.push({ hObj, d2, sortKey });
       } else {
         hObj.visible = false;
+        kp_setRootCastShadow(hObj, false);
       }
     }
-    if (activeCast.length > 8) {
-      activeCast.sort((a, b) => a.d2 - b.d2);
-    }
+    activeCast.sort((a, b) => a.sortKey - b.sortKey);
+
+    let visCount = 0;
+    let shadowCount = 0;
+    const visVibes = new Set();
     for (let i = 0; i < activeCast.length; i++) {
-      activeCast[i].hObj.visible = i < 8;
+      const entry = activeCast[i];
+      const show = i < 30;
+      entry.hObj.visible = show;
+      if (show) {
+        visCount++;
+        const vid = entry.hObj.userData?.vibeId || entry.hObj.userData?.vibeName;
+        if (vid) visVibes.add(vid);
+        const allowShadow = shadowCount < 8 && entry.d2 <= shadowDistSq;
+        kp_setRootCastShadow(entry.hObj, allowShadow);
+        if (allowShadow) shadowCount++;
+      } else {
+        kp_setRootCastShadow(entry.hObj, false);
+      }
     }
+    castVisibleSummary = {
+      count: visCount,
+      visibleCount: visCount,
+      total: castHolders.size,
+      vibes: Array.from(visVibes),
+    };
+
+    charLook?.update(time, dt, eye, effNight);
     faceRig?.update(time, dt, eye);
 
     if (post) {

@@ -254,7 +254,13 @@ def resolve_face_closeup_pose(page) -> dict:
     return info
 
 
-def verify_free_walk_south(page, tag_dir: Path, tod: float = 17.0, settle_frames: int = 8) -> dict:
+def verify_free_walk_south(
+    page,
+    tag_dir: Path,
+    tod: float = 17.0,
+    settle_frames: int = 8,
+    filename: str = "04_walk_south.png",
+) -> dict:
     page.evaluate(
         """(targetTod) => new Promise(resolve => {
             if (window.__kesarganjCycle) {
@@ -315,7 +321,7 @@ def verify_free_walk_south(page, tag_dir: Path, tod: float = 17.0, settle_frames
 
     end_status = page.evaluate("() => window.kesarganjStatus ? window.kesarganjStatus() : null")
     end_pose = list(end_status.get("pose", start_pose)) if end_status else list(start_pose)
-    walk_shot = tag_dir / "04_walk_south.png"
+    walk_shot = tag_dir / filename
     page.screenshot(path=str(walk_shot), timeout=120000)
 
     dist_moved = round(math.hypot(end_pose[0] - start_pose[0], end_pose[1] - start_pose[1]), 2)
@@ -594,6 +600,418 @@ def run_hero_suite(page, tag_dir: Path, frames: int, settle_frames: int) -> tupl
     return pose_results, sheet_items, hero_meta
 
 
+FINAL_TOWN_POSES: dict[str, dict] = {
+    "courtyard_group": {
+        "id": "02_courtyard_cast_group",
+        "label": "02 Courtyard Cast Group",
+        "pose": [54.8, 167.2, 6.84],
+        "yaw": -2.66,
+        "tilt": -0.10,
+        "fov": 60.0,
+    },
+    "town_chowk": {
+        "id": "06_town_chowk",
+        "label": "06 Village Chowk",
+        "pose": [61.0, 103.0, 4.41],
+        "yaw": -0.58,
+        "tilt": -0.03,
+        "fov": 61.9,
+    },
+    "river_ghat": {
+        "id": "07_river_ghat",
+        "label": "07 Riverbank Ghat",
+        "pose": [66.5, 59.8, 3.32],
+        "yaw": -0.32,
+        "tilt": -0.09,
+        "fov": 61.9,
+    },
+}
+
+
+def read_cast_visibility_metrics(page) -> dict:
+    return page.evaluate(
+        """() => {
+            const rawVis = window.__kesarganjCastVisible;
+            const vis = typeof rawVis === 'function'
+                ? rawVis()
+                : (typeof rawVis === 'number' ? { visibleCount: rawVis } : (rawVis && typeof rawVis === 'object' ? rawVis : null));
+            const rigState = window.__kesarganjFaceRig && typeof window.__kesarganjFaceRig.getState === 'function'
+                ? window.__kesarganjFaceRig.getState()
+                : null;
+            const castState = window.__kesarganjCast && typeof window.__kesarganjCast.getState === 'function'
+                ? window.__kesarganjCast.getState()
+                : null;
+            const actors = Array.isArray(rigState?.actors) ? rigState.actors : [];
+            const vibeIds = new Set();
+            for (const a of actors) {
+                const vid = a?.vibeId || a?.vibeName || a?.vibe;
+                if (vid) vibeIds.add(String(vid));
+            }
+            if (Array.isArray(vis?.vibes)) {
+                for (const v of vis.vibes) if (v) vibeIds.add(String(v));
+            }
+            const visibleCastCount = Number(
+                vis?.visibleCount ?? vis?.visible ?? vis?.count ?? rigState?.visibleCount ?? actors.length ?? 0
+            );
+            return {
+                visibleCastCount,
+                attachedFaceCount: Number(rigState?.attachedCount ?? actors.length ?? 0),
+                uniqueVibeCount: vibeIds.size,
+                uniqueVibes: Array.from(vibeIds),
+                castVisibleRaw: vis,
+                castTotalHumans: castState?.humanCount ?? null,
+                castTotalAnimals: castState?.animalCount ?? null,
+            };
+        }"""
+    )
+
+
+def resolve_final_vibe_portraits(page) -> list[dict]:
+    return page.evaluate(
+        """() => {
+            const rigState = window.__kesarganjFaceRig && typeof window.__kesarganjFaceRig.getState === 'function'
+                ? window.__kesarganjFaceRig.getState()
+                : null;
+            const actors = Array.isArray(rigState?.actors) ? rigState.actors : [];
+            const primary = [];
+            const fallbackPool = [];
+            for (let i = 0; i < actors.length; i++) {
+                const a = actors[i];
+                const hp = a?.headWorldPos || a?.headPos || a?.worldPos || a?.pos;
+                if (!Array.isArray(hp) || hp.length < 3) continue;
+                const hx = Number(hp[0]), hy = Number(hp[1]), hz = Number(hp[2]);
+                if (!Number.isFinite(hx) || !Number.isFinite(hy) || !Number.isFinite(hz)) continue;
+                const vibeId = String(a.vibeId || a.vibeName || a.name || ('actor-' + i));
+                const vibeName = String(a.vibeName || a.vibeId || a.name || ('Villager ' + i));
+                const isGeneric = /^villager_/i.test(vibeId) || vibeName === 'Kesarganj Villager';
+                const entry = {
+                    idx: i,
+                    actor: a,
+                    hp: [hx, hy, hz],
+                    vibeId,
+                    vibeName,
+                    isGeneric,
+                    dLane: Math.hypot(hx - 51.9, hy - 163.0),
+                };
+                if (hx >= 44 && hx <= 56 && hy >= 150 && hy <= 174) {
+                    primary.push(entry);
+                } else if (hx >= 42 && hx <= 58 && hy >= 145 && hy <= 178) {
+                    fallbackPool.push(entry);
+                }
+            }
+            const sortFn = (a, b) => {
+                if (a.isGeneric !== b.isGeneric) return a.isGeneric ? 1 : -1;
+                return a.dLane - b.dLane;
+            };
+            primary.sort(sortFn);
+            fallbackPool.sort(sortFn);
+            const valid = [...primary, ...fallbackPool];
+
+            const picked = [];
+            const seenVibe = new Set();
+            const isNearExisting = (cand) => picked.some(
+                (p) => Math.hypot(p.hp[0] - cand.hp[0], p.hp[1] - cand.hp[1]) < 0.9
+            );
+            for (const cand of valid) {
+                if (!seenVibe.has(cand.vibeId) && !isNearExisting(cand)) {
+                    seenVibe.add(cand.vibeId);
+                    picked.push(cand);
+                    if (picked.length === 3) break;
+                }
+            }
+            for (const cand of valid) {
+                if (picked.length >= 3) break;
+                if (!picked.includes(cand) && !isNearExisting(cand)) picked.push(cand);
+            }
+
+            const makeCamera = (entry, tag, baseDist, fov) => {
+                const it = entry.actor;
+                const hp = entry.hp;
+                let fwd = it.faceNormal || it.forward || it.lookDir || it.dir || null;
+                if (!Array.isArray(fwd) || fwd.length < 2) {
+                    const yaw = Number.isFinite(Number(it.yaw)) ? Number(it.yaw) : -0.5517;
+                    fwd = [Math.cos(yaw), Math.sin(yaw), 0];
+                }
+                const flen = Math.hypot(fwd[0], fwd[1]) || 1;
+                const fx = fwd[0] / flen;
+                const fy = fwd[1] / flen;
+                const cosA = Math.cos(0.16), sinA = Math.sin(0.16);
+                const ox = fx * cosA - fy * sinA;
+                const oy = fx * sinA + fy * cosA;
+                const inLanePair = hp[0] > 50.5 && hp[0] < 53.5 && hp[1] > 163.5 && hp[1] < 166.5;
+                const dist = inLanePair ? Math.min(baseDist, 0.84) : baseDist;
+                const camPose = [hp[0] + ox * dist, hp[1] + oy * dist, hp[2] + 0.01];
+                const lookYaw = Math.atan2(hp[1] - camPose[1], hp[0] - camPose[0]);
+                const lookTilt = Math.atan2(hp[2] - camPose[2], dist);
+                return {
+                    source: 'face_rig_state',
+                    vibeId: entry.vibeId,
+                    vibeName: entry.vibeName,
+                    targetHead: hp,
+                    poseSpec: {
+                        id: tag,
+                        label: entry.vibeName,
+                        pose: camPose.map(v => Number(v.toFixed(4))),
+                        yaw: Number(lookYaw.toFixed(4)),
+                        tilt: Number(lookTilt.toFixed(4)),
+                        fov,
+                    },
+                };
+            };
+
+            const fallbacks = [
+                {
+                    source: 'turnoff_fallback',
+                    vibeId: 'raghav_kaka',
+                    vibeName: 'Raghav Kaka',
+                    targetHead: [52.43, 157.09, 6.44],
+                    poseSpec: { id: '03_char_vibe_a', label: '03 Vibe A', pose: [53.15, 156.92, 6.46], yaw: 2.91, tilt: -0.025, fov: 36.0 },
+                },
+                {
+                    source: 'turnoff_fallback',
+                    vibeId: 'kabir_host',
+                    vibeName: 'Kabir Host',
+                    targetHead: [46.38, 165.55, 7.30],
+                    poseSpec: { id: '04_char_vibe_b', label: '04 Vibe B', pose: [47.12, 165.94, 7.32], yaw: -2.647, tilt: -0.025, fov: 38.0 },
+                },
+                {
+                    source: 'turnoff_fallback',
+                    vibeId: 'savitri_courtyard',
+                    vibeName: 'Savitri Courtyard',
+                    targetHead: [52.60, 164.60, 6.55],
+                    poseSpec: { id: '05_char_vibe_c', label: '05 Vibe C', pose: [51.96, 164.96, 6.57], yaw: -0.51, tilt: -0.025, fov: 38.0 },
+                },
+                {
+                    source: 'turnoff_fallback',
+                    vibeId: 'lane_villager',
+                    vibeName: 'Lane Villager',
+                    targetHead: [51.30, 165.40, 6.55],
+                    poseSpec: { id: '05_char_vibe_c', label: '05 Vibe C', pose: [52.02, 164.96, 6.57], yaw: 2.59, tilt: -0.025, fov: 38.0 },
+                },
+            ];
+
+            const result = [];
+            const specs = [
+                { tag: '03_char_vibe_a', dist: 0.78, fov: 36.0 },
+                { tag: '04_char_vibe_b', dist: 0.84, fov: 38.0 },
+                { tag: '05_char_vibe_c', dist: 0.92, fov: 38.0 },
+            ];
+            for (let slot = 0; slot < 3; slot++) {
+                if (picked[slot]) {
+                    result.push(makeCamera(picked[slot], specs[slot].tag, specs[slot].dist, specs[slot].fov));
+                    continue;
+                }
+                const fb = fallbacks.find((f) => !result.some(
+                    (r) => r.vibeId === f.vibeId || Math.hypot(r.targetHead[0] - f.targetHead[0], r.targetHead[1] - f.targetHead[1]) < 0.9
+                )) || fallbacks[slot];
+                result.push({
+                    ...fb,
+                    poseSpec: { ...fb.poseSpec, id: specs[slot].tag },
+                });
+            }
+            return result;
+        }"""
+    )
+
+
+def run_final_suite(page, tag_dir: Path, frames: int, settle_frames: int) -> tuple[list[dict], list[tuple[str, Path]], dict]:
+    pose_results: list[dict] = []
+    sheet_items: list[tuple[str, Path]] = []
+
+    def capture_pose(shot_id: str, label: str, pose_spec: dict, tod_val: float, sample_perf: bool, add_to_sheet: bool = True) -> tuple[Path, dict]:
+        apply_pose_and_settle(page, pose_spec, tod=tod_val, settle_frames=settle_frames)
+        telemetry = sample_uncapped_telemetry(page, frame_count=frames if sample_perf else min(16, frames))
+        shot_path = tag_dir / f"{shot_id}.png"
+        page.screenshot(path=str(shot_path), timeout=120000)
+        if add_to_sheet:
+            sheet_items.append((label, shot_path))
+        pose_results.append(
+            {
+                "id": shot_id,
+                "label": label,
+                "camera": {
+                    "pose": pose_spec["pose"],
+                    "yaw": pose_spec["yaw"],
+                    "tilt": pose_spec["tilt"],
+                    "fov": pose_spec["fov"],
+                    "tod": tod_val,
+                },
+                "file": shot_path.name,
+                "telemetry": telemetry,
+            }
+        )
+        print(
+            f"  [{shot_id}] tod={tod_val} uncappedFps={telemetry['avgFps']} "
+            f"(perf={telemetry['rollingFps']}) frameMs={telemetry['avgFrameMs']} "
+            f"draws={telemetry['drawCalls']} tris={telemetry['triangles']}",
+            flush=True,
+        )
+        return shot_path, telemetry
+
+    hero_golden_path, _ = capture_pose(
+        "01_hero_golden_cast", "01 Hero Golden + Cast", SLICE_POSES[0], 17.0, True, add_to_sheet=True
+    )
+    turnoff_cast_metrics = read_cast_visibility_metrics(page)
+    print(
+        f"  [turnoff_cast] visible={turnoff_cast_metrics['visibleCastCount']} "
+        f"attachedFaces={turnoff_cast_metrics['attachedFaceCount']} "
+        f"uniqueVibes={turnoff_cast_metrics['uniqueVibeCount']} ({turnoff_cast_metrics['uniqueVibes']})",
+        flush=True,
+    )
+
+    courtyard_path, _ = capture_pose(
+        "02_courtyard_cast_group",
+        "02 Courtyard Cast Group",
+        FINAL_TOWN_POSES["courtyard_group"],
+        17.0,
+        False,
+        add_to_sheet=True,
+    )
+
+    portraits = resolve_final_vibe_portraits(page)
+    p_a, p_b, p_c = portraits[0], portraits[1], portraits[2]
+
+    rig_present = page.evaluate(
+        "() => Boolean(window.__kesarganjFaceRig && typeof window.__kesarganjFaceRig.forceExpression === 'function')"
+    )
+    try:
+        apply_pose_and_settle(page, p_a["poseSpec"], tod=17.0, settle_frames=settle_frames)
+        if rig_present:
+            page.evaluate(
+                """() => new Promise(resolve => {
+                    window.__kesarganjFaceRig.forceExpression(0, 0);
+                    let left = 10;
+                    const tick = () => (--left <= 0 ? resolve() : requestAnimationFrame(tick));
+                    requestAnimationFrame(tick);
+                })"""
+            )
+        vibe_a_open_path = tag_dir / "03_char_vibe_a_open.png"
+        page.screenshot(path=str(vibe_a_open_path), timeout=120000)
+
+        if rig_present:
+            page.evaluate(
+                """() => new Promise(resolve => {
+                    window.__kesarganjFaceRig.forceExpression(1, 1);
+                    let left = 10;
+                    const tick = () => (--left <= 0 ? resolve() : requestAnimationFrame(tick));
+                    requestAnimationFrame(tick);
+                })"""
+            )
+        vibe_a_blink_path = tag_dir / "03_char_vibe_a_blink_talk.png"
+        page.screenshot(path=str(vibe_a_blink_path), timeout=120000)
+        sheet_items.append((f"03 {p_a['vibeName']} (Blink+Talk)", vibe_a_blink_path))
+
+        if rig_present:
+            page.evaluate(
+                """() => {
+                    window.__kesarganjFaceRig.forceExpression(0, 0.22);
+                }"""
+            )
+        apply_pose_and_settle(page, p_b["poseSpec"], tod=17.0, settle_frames=settle_frames)
+        vibe_b_path = tag_dir / "04_char_vibe_b_portrait.png"
+        page.screenshot(path=str(vibe_b_path), timeout=120000)
+        sheet_items.append((f"04 {p_b['vibeName']}", vibe_b_path))
+
+        apply_pose_and_settle(page, p_c["poseSpec"], tod=17.0, settle_frames=settle_frames)
+        vibe_c_path = tag_dir / "05_char_vibe_c_portrait.png"
+        page.screenshot(path=str(vibe_c_path), timeout=120000)
+        sheet_items.append((f"05 {p_c['vibeName']}", vibe_c_path))
+    finally:
+        if rig_present:
+            page.evaluate(
+                """() => {
+                    if (typeof window.__kesarganjFaceRig.clearOverride === 'function') {
+                        window.__kesarganjFaceRig.clearOverride();
+                    }
+                }"""
+            )
+
+    face_crop_diff = crop_mean_diff(vibe_a_open_path, vibe_a_blink_path)
+    face_full_diff = image_mean_diff(vibe_a_open_path, vibe_a_blink_path)
+    diff_a_b = image_mean_diff(vibe_a_open_path, vibe_b_path)
+    diff_b_c = image_mean_diff(vibe_b_path, vibe_c_path)
+    face_verified = bool(rig_present and face_crop_diff > 0.5)
+    print(
+        f"  [03_05_portraits] rig={rig_present} cropDiff={face_crop_diff} "
+        f"vibes=[{p_a['vibeName']}, {p_b['vibeName']}, {p_c['vibeName']}] "
+        f"diffAB={diff_a_b} diffBC={diff_b_c}",
+        flush=True,
+    )
+
+    chowk_path, _ = capture_pose(
+        "06_town_chowk", "06 Village Chowk", FINAL_TOWN_POSES["town_chowk"], 17.0, True, add_to_sheet=True
+    )
+    chowk_cast = read_cast_visibility_metrics(page)
+
+    ghat_path, _ = capture_pose(
+        "07_river_ghat", "07 Riverbank Ghat", FINAL_TOWN_POSES["river_ghat"], 17.0, True, add_to_sheet=True
+    )
+    ghat_cast = read_cast_visibility_metrics(page)
+
+    hero_night_path, _ = capture_pose(
+        "08_hero_night", "08 Hero Night (22:30)", SLICE_POSES[0], 22.5, False, add_to_sheet=True
+    )
+
+    walk_result = verify_free_walk_south(
+        page,
+        tag_dir,
+        tod=17.0,
+        settle_frames=max(6, settle_frames // 2),
+        filename="09_walk_south.png",
+    )
+    print(
+        f"  [09_walk_south] verified={walk_result['verified']} dist={walk_result['distance_moved_m']}m "
+        f"endPose={walk_result['end_pose']} stddev={walk_result['min_channel_stddev']}",
+        flush=True,
+    )
+
+    golden_vs_night = image_mean_diff(hero_golden_path, hero_night_path)
+    chowk_vs_ghat = image_mean_diff(chowk_path, ghat_path)
+    town_views_moved = bool(
+        chowk_vs_ghat > 2.0
+        and image_channel_min_stddev(courtyard_path) > 5.0
+        and image_channel_min_stddev(chowk_path) > 5.0
+        and image_channel_min_stddev(ghat_path) > 5.0
+    )
+
+    visible_distance_verified = bool(turnoff_cast_metrics["visibleCastCount"] >= 12)
+    unique_vibes_verified = bool(turnoff_cast_metrics["uniqueVibeCount"] >= 4)
+
+    final_meta = {
+        "cast_visibility": {
+            "turnoff": turnoff_cast_metrics,
+            "chowk_visible_count": chowk_cast["visibleCastCount"],
+            "ghat_visible_count": ghat_cast["visibleCastCount"],
+            "visible_distance_verified": visible_distance_verified,
+            "unique_vibes_verified": unique_vibes_verified,
+        },
+        "tod_diffs": {
+            "golden_vs_night": golden_vs_night,
+            "distinct": bool(golden_vs_night > 2.0),
+        },
+        "face_rig": {
+            "rig_present": rig_present,
+            "crop_mean_diff": face_crop_diff,
+            "full_mean_diff": face_full_diff,
+            "verified": face_verified,
+            "portraits": [
+                {"file": vibe_a_open_path.name, "vibeId": p_a["vibeId"], "vibeName": p_a["vibeName"], "targetHead": p_a["targetHead"], "source": p_a["source"]},
+                {"file": vibe_a_blink_path.name, "vibeId": p_a["vibeId"], "vibeName": p_a["vibeName"], "targetHead": p_a["targetHead"], "source": p_a["source"]},
+                {"file": vibe_b_path.name, "vibeId": p_b["vibeId"], "vibeName": p_b["vibeName"], "targetHead": p_b["targetHead"], "source": p_b["source"]},
+                {"file": vibe_c_path.name, "vibeId": p_c["vibeId"], "vibeName": p_c["vibeName"], "targetHead": p_c["targetHead"], "source": p_c["source"]},
+            ],
+            "portrait_diff_ab": diff_a_b,
+            "portrait_diff_bc": diff_b_c,
+        },
+        "town_views": {
+            "chowk_vs_ghat_diff": chowk_vs_ghat,
+            "verified": town_views_moved,
+        },
+        "free_walk": walk_result,
+    }
+    return pose_results, sheet_items, final_meta
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", default="paper_v1", help="Output tag subdirectory under out/paper_slice_qa/")
@@ -604,6 +1022,7 @@ def main() -> None:
     parser.add_argument("--frames", type=int, default=60, help="Settled frames for uncapped FPS benchmark")
     parser.add_argument("--settle", type=int, default=15, help="Warmup frames per camera pose before sampling")
     parser.add_argument("--hero-suite", action="store_true", help="Run Kesarganj Turnoff hero_v1 verification suite")
+    parser.add_argument("--final-suite", action="store_true", help="Run Kesarganj Whole-Town + 110pct Character final verification suite")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero on console/page/network/camera errors")
     args = parser.parse_args()
 
@@ -635,6 +1054,7 @@ def main() -> None:
         pose_results: list[dict] = []
         sheet_items: list[tuple[str, Path]] = []
         hero_meta: dict | None = None
+        final_meta: dict | None = None
 
         with sync_playwright() as p:
             browser = p.chromium.launch(
@@ -661,7 +1081,11 @@ def main() -> None:
                 page.goto(target_url, wait_until="domcontentloaded")
                 wait_for_paper_ready(page)
 
-                if args.hero_suite:
+                if args.final_suite:
+                    pose_results, sheet_items, final_meta = run_final_suite(
+                        page, tag_dir, frames=args.frames, settle_frames=args.settle
+                    )
+                elif args.hero_suite:
                     pose_results, sheet_items, hero_meta = run_hero_suite(
                         page, tag_dir, frames=args.frames, settle_frames=args.settle
                     )
@@ -699,8 +1123,9 @@ def main() -> None:
             finally:
                 browser.close()
 
+        is_special_suite = bool(args.hero_suite or args.final_suite)
         camera_motion_diffs: list[dict] = []
-        if not args.hero_suite:
+        if not is_special_suite:
             for idx in range(1, len(pose_results)):
                 prev_p = tag_dir / pose_results[idx - 1]["file"]
                 curr_p = tag_dir / pose_results[idx]["file"]
@@ -714,13 +1139,15 @@ def main() -> None:
                     }
                 )
 
-        if args.hero_suite:
+        if args.final_suite:
+            slice_sheet = make_grid_sheet(sheet_items, tag_dir / "final_showcase_sheet.png", cols=4, tile_w=640, tile_h=360)
+        elif args.hero_suite:
             slice_sheet = make_grid_sheet(sheet_items, tag_dir / "hero_tod_sheet.png", cols=3, tile_w=640, tile_h=360)
         else:
             slice_sheet = make_grid_sheet(sheet_items, tag_dir / "slice_sheet.png", cols=2)
 
         comparison_sheets: list[str] = []
-        if not args.hero_suite:
+        if not is_special_suite:
             for ref_tag in ("paper_v1", "paper_v2", "paper_v3", "paper_v4", "paper_v5"):
                 ref_dir = (args.out / ref_tag).resolve()
                 if args.tag == ref_tag or not ref_dir.is_dir():
@@ -772,7 +1199,7 @@ def main() -> None:
             "avgTriangles": round(sum(tri_vals) / len(tri_vals), 1) if tri_vals else None,
             "geometries": max(geo_vals) if geo_vals else None,
             "textures": max(tex_vals) if tex_vals else None,
-            "camera_all_moved": all(d["moved"] for d in camera_motion_diffs) if not args.hero_suite else True,
+            "camera_all_moved": all(d["moved"] for d in camera_motion_diffs) if not is_special_suite else True,
             "console_error_count": len(console_errors),
             "page_error_count": len(page_errors),
             "failed_request_count": len(failed_requests),
@@ -785,11 +1212,23 @@ def main() -> None:
             summary["free_walk_verified"] = hero_meta["free_walk"]["verified"]
             summary["free_walk_distance_m"] = hero_meta["free_walk"]["distance_moved_m"]
             summary["free_walk_end_y"] = hero_meta["free_walk"]["end_pose"][1]
+        if final_meta is not None:
+            summary["visibleCastCount"] = final_meta["cast_visibility"]["turnoff"]["visibleCastCount"]
+            summary["visible_distance_verified"] = final_meta["cast_visibility"]["visible_distance_verified"]
+            summary["uniqueVibeCount"] = final_meta["cast_visibility"]["turnoff"]["uniqueVibeCount"]
+            summary["unique_vibes_verified"] = final_meta["cast_visibility"]["unique_vibes_verified"]
+            summary["tod_distinct"] = final_meta["tod_diffs"]["distinct"]
+            summary["face_rig_verified"] = final_meta["face_rig"]["verified"]
+            summary["face_crop_diff"] = final_meta["face_rig"]["crop_mean_diff"]
+            summary["town_views_verified"] = final_meta["town_views"]["verified"]
+            summary["free_walk_verified"] = final_meta["free_walk"]["verified"]
+            summary["free_walk_distance_m"] = final_meta["free_walk"]["distance_moved_m"]
+            summary["free_walk_end_y"] = final_meta["free_walk"]["end_pose"][1]
 
         report = {
             "tag": args.tag,
             "mode": "paper",
-            "suite": "hero_suite" if args.hero_suite else "slice",
+            "suite": "final_suite" if args.final_suite else ("hero_suite" if args.hero_suite else "slice"),
             "tod": args.tod,
             "settled_frames_per_pose": args.frames,
             "slice_sheet": str(slice_sheet) if slice_sheet else None,
@@ -798,6 +1237,7 @@ def main() -> None:
             "summary": summary,
             "camera_motion_diffs": camera_motion_diffs,
             "hero_suite": hero_meta,
+            "final_suite": final_meta,
             "poses": pose_results,
             "errors": {
                 "console_errors": console_errors,
@@ -824,8 +1264,17 @@ def main() -> None:
                 and summary.get("face_rig_verified")
                 and summary.get("free_walk_verified")
             )
+        if args.final_suite:
+            strict_failed = strict_failed or not (
+                summary.get("visible_distance_verified")
+                and summary.get("unique_vibes_verified")
+                and summary.get("tod_distinct")
+                and summary.get("face_rig_verified")
+                and summary.get("town_views_verified")
+                and summary.get("free_walk_verified")
+            )
         if args.strict and strict_failed:
-            print("STRICT FAILURE: errors, static camera, or hero_suite gate failed.", flush=True)
+            print("STRICT FAILURE: errors, static camera, or suite gate failed.", flush=True)
             sys.exit(1)
     finally:
         stop_lookdev_server(server_proc)

@@ -1300,6 +1300,431 @@ function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
   atlasCtx.drawImage(cellCanvas, ox, oy);
 }
 
+function ptApplyHandloomCottonWeave(ctx, size, seed, opts = {}) {
+  const weaveAmp = opts.weaveAmp != null ? opts.weaveAmp : 0.075;
+  const slubAmp = opts.slubAmp != null ? opts.slubAmp : 0.045;
+  const washAmp = opts.washAmp != null ? opts.washAmp : 0.055;
+  const rng = ptMakeRng(seed);
+
+  const warpGain = new Float32Array(size);
+  const weftGain = new Float32Array(size);
+  let wWalk = 0;
+  let hWalk = 0;
+  for (let i = 0; i < size; i++) {
+    wWalk = wWalk * 0.72 + (rng() - 0.5) * 0.55;
+    hWalk = hWalk * 0.72 + (rng() - 0.5) * 0.55;
+    warpGain[i] = wWalk + (rng() > 0.94 ? (rng() - 0.35) * 0.7 : 0);
+    weftGain[i] = hWalk + (rng() > 0.94 ? (rng() - 0.35) * 0.7 : 0);
+  }
+
+  const washField = new Float32Array(size * size);
+  ptFillPeriodicNoise(washField, size, 4, 4, 2, seed + 17);
+
+  const img = ctx.getImageData(0, 0, size, size);
+  const d = img.data;
+  const twoPi = Math.PI * 2;
+  for (let y = 0; y < size; y++) {
+    const rowOff = y * size;
+    const weftWave = Math.sin((y / 2) * twoPi * 0.5);
+    const weftThread = weftGain[y];
+    for (let x = 0; x < size; x++) {
+      const idx = (rowOff + x) * 4;
+      const warpWave = Math.sin((x / 2) * twoPi * 0.5);
+      const checker = (((x >> 1) + (y >> 1)) & 1) ? 1.0 : -1.0;
+      const weave = (checker * 0.55 + warpWave * 0.22 + weftWave * 0.23) * weaveAmp;
+      const slub = (warpGain[x] + weftThread) * slubAmp;
+      const wash = (washField[rowOff + x] - 0.5) * washAmp * 2.0;
+      const mul = Math.max(0.72, Math.min(1.24, 1.0 + weave + slub + wash));
+      d[idx] = Math.max(0, Math.min(255, Math.round(d[idx] * mul)));
+      d[idx + 1] = Math.max(0, Math.min(255, Math.round(d[idx + 1] * mul)));
+      d[idx + 2] = Math.max(0, Math.min(255, Math.round(d[idx + 2] * mul)));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function ptBuildClothKhadi(size = 256) {
+  const canvas = ptMakeCanvas2D(size, size);
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  const rng = ptMakeRng(6101);
+
+  ctx.fillStyle = '#ece0c5';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 18; i++) {
+    const bx = rng() * size;
+    const by = rng() * size;
+    const rx = 26 + rng() * 38;
+    const ry = rx * (0.55 + rng() * 0.35);
+    const warm = rng() > 0.45;
+    ptPaintAmorphousWashBlotch(
+      ctx,
+      size,
+      bx,
+      by,
+      rx,
+      ry,
+      rng() * Math.PI,
+      warm ? 'rgba(248, 238, 214, 0.28)' : 'rgba(209, 177, 130, 0.24)',
+      warm ? 'rgba(236, 220, 186, 0.14)' : 'rgba(192, 156, 108, 0.14)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+
+  // Organic hand-spun cotton slub fibers along warp & weft
+  for (let i = 0; i < 84; i++) {
+    const horiz = rng() > 0.45;
+    const x = rng() * size;
+    const y = rng() * size;
+    const len = 10 + rng() * 24;
+    const shade = rng() > 0.5 ? 'rgba(252, 245, 228, 0.42)' : 'rgba(176, 142, 96, 0.28)';
+    ptWrapStroke(ctx, size, () => {
+      ctx.beginPath();
+      if (horiz) {
+        ctx.moveTo(x - len * 0.5, y);
+        ctx.quadraticCurveTo(x, y + (rng() - 0.5) * 1.6, x + len * 0.5, y);
+      } else {
+        ctx.moveTo(x, y - len * 0.5);
+        ctx.quadraticCurveTo(x + (rng() - 0.5) * 1.6, y, x, y + len * 0.5);
+      }
+      ctx.strokeStyle = shade;
+      ctx.lineWidth = 0.8 + rng() * 1.1;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }, x, y, len * 0.6 + 2);
+  }
+
+  ptApplyHandloomCottonWeave(ctx, size, 6101, { weaveAmp: 0.085, slubAmp: 0.055, washAmp: 0.07 });
+  return canvas;
+}
+
+function ptDrawAjrakhFlowerStamp(ctx, cx, cy, scale, rng) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((rng() - 0.5) * 0.08);
+  ctx.scale(scale, scale);
+
+  // Outer scalloped peacock-teal Ajrakh halo
+  ctx.fillStyle = 'rgba(34, 118, 126, 0.86)';
+  for (let p = 0; p < 8; p++) {
+    const a = (p / 8) * Math.PI * 2;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.ellipse(0, -11.5, 4.2, 7.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Cream-ivory hand-stamped floral petals
+  ctx.fillStyle = 'rgba(246, 232, 202, 0.90)';
+  for (let p = 0; p < 8; p++) {
+    const a = (p / 8) * Math.PI * 2;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.ellipse(0, -9.2, 2.3, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Deep indigo inner ring + mustard core
+  ctx.beginPath();
+  ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#18374c';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.1, 0, Math.PI * 2);
+  ctx.fillStyle = '#dfa43b';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.3, 0, Math.PI * 2);
+  ctx.fillStyle = '#f8ebd0';
+  ctx.fill();
+  ctx.restore();
+}
+
+function ptBuildClothBlockPrint(size = 256) {
+  const canvas = ptMakeCanvas2D(size, size);
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  const rng = ptMakeRng(6203);
+
+  ctx.fillStyle = '#1b3e54';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 16; i++) {
+    const bx = rng() * size;
+    const by = rng() * size;
+    const rx = 28 + rng() * 40;
+    const ry = rx * (0.6 + rng() * 0.3);
+    const teal = rng() > 0.45;
+    ptPaintAmorphousWashBlotch(
+      ctx,
+      size,
+      bx,
+      by,
+      rx,
+      ry,
+      rng() * Math.PI,
+      teal ? 'rgba(42, 114, 122, 0.28)' : 'rgba(18, 42, 66, 0.30)',
+      teal ? 'rgba(32, 86, 98, 0.16)' : 'rgba(22, 52, 74, 0.16)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+
+  // 4x4 staggered Ajrakh block-print floral lattice (64px seamless repeat)
+  const step = size / 4; // 64
+  for (let gy = 0; gy < 4; gy++) {
+    for (let gx = 0; gx < 4; gx++) {
+      const cx = gx * step + step * 0.5 + (rng() - 0.5) * 1.4;
+      const cy = gy * step + step * 0.5 + (rng() - 0.5) * 1.4;
+      ptWrapStroke(ctx, size, () => {
+        ptDrawAjrakhFlowerStamp(ctx, cx, cy, 0.96, rng);
+      }, cx, cy, 22);
+
+      // Corner mustard & cream Ajrakh diamond buds at lattice intersections
+      const vx = gx * step;
+      const vy = gy * step;
+      ptWrapStroke(ctx, size, () => {
+        ctx.save();
+        ctx.translate(vx, vy);
+        ctx.fillStyle = 'rgba(222, 166, 62, 0.88)';
+        ctx.beginPath();
+        ctx.moveTo(0, -6.5);
+        ctx.lineTo(6.5, 0);
+        ctx.lineTo(0, 6.5);
+        ctx.lineTo(-6.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(246, 232, 200, 0.85)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        // Tiny connecting block-print stem dots
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2 + Math.PI * 0.25;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 11, Math.sin(a) * 11, 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(228, 178, 78, 0.72)';
+          ctx.fill();
+        }
+        ctx.restore();
+      }, vx, vy, 16);
+    }
+  }
+
+  ptApplyHandloomCottonWeave(ctx, size, 6203, { weaveAmp: 0.075, slubAmp: 0.04, washAmp: 0.05 });
+  return canvas;
+}
+
+function ptDrawZariBand(ctx, size, yCenter, bandHalfH) {
+  // Gold zari base stripe & metallic edge guard lines
+  const grad = ctx.createLinearGradient(0, yCenter - bandHalfH, 0, yCenter + bandHalfH);
+  grad.addColorStop(0.0, '#c88824');
+  grad.addColorStop(0.22, '#f2ca68');
+  grad.addColorStop(0.50, '#fae08c');
+  grad.addColorStop(0.78, '#e4b248');
+  grad.addColorStop(1.0, '#b9781e');
+
+  ptWrapStroke(ctx, size, () => {
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, yCenter - bandHalfH, size, bandHalfH * 2);
+
+    // Dark crimson woven fretwork inset
+    ctx.fillStyle = 'rgba(132, 18, 28, 0.84)';
+    ctx.fillRect(0, yCenter - bandHalfH * 0.42, size, bandHalfH * 0.84);
+
+    // Repeating gold temple triangles (kumbha) + lotus diamond motifs (16px pitch)
+    const pitch = 16;
+    const count = Math.round(size / pitch);
+    ctx.fillStyle = '#f8dc84';
+    for (let i = 0; i < count; i++) {
+      const x = i * pitch;
+      // Top temple tips
+      ctx.beginPath();
+      ctx.moveTo(x, yCenter - bandHalfH);
+      ctx.lineTo(x + pitch * 0.5, yCenter - bandHalfH - 6.5);
+      ctx.lineTo(x + pitch, yCenter - bandHalfH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bottom temple tips
+      ctx.beginPath();
+      ctx.moveTo(x, yCenter + bandHalfH);
+      ctx.lineTo(x + pitch * 0.5, yCenter + bandHalfH + 6.5);
+      ctx.lineTo(x + pitch, yCenter + bandHalfH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Center gold zari diamond inside crimson inset
+      ctx.beginPath();
+      ctx.moveTo(x + pitch * 0.5, yCenter - bandHalfH * 0.34);
+      ctx.lineTo(x + pitch * 0.82, yCenter);
+      ctx.lineTo(x + pitch * 0.5, yCenter + bandHalfH * 0.34);
+      ctx.lineTo(x + pitch * 0.18, yCenter);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Fine gold zari border threads
+    ctx.strokeStyle = 'rgba(255, 238, 172, 0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, yCenter - bandHalfH * 0.56);
+    ctx.lineTo(size, yCenter - bandHalfH * 0.56);
+    ctx.moveTo(0, yCenter + bandHalfH * 0.56);
+    ctx.lineTo(size, yCenter + bandHalfH * 0.56);
+    ctx.stroke();
+  }, size * 0.5, yCenter, bandHalfH + 8);
+}
+
+function ptBuildClothZariBorder(size = 256) {
+  const canvas = ptMakeCanvas2D(size, size);
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  const rng = ptMakeRng(6307);
+
+  ctx.fillStyle = '#b4232c';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 18; i++) {
+    const bx = rng() * size;
+    const by = rng() * size;
+    const rx = 24 + rng() * 38;
+    const ry = rx * (0.55 + rng() * 0.35);
+    const bright = rng() > 0.45;
+    ptPaintAmorphousWashBlotch(
+      ctx,
+      size,
+      bx,
+      by,
+      rx,
+      ry,
+      rng() * Math.PI,
+      bright ? 'rgba(218, 66, 58, 0.28)' : 'rgba(136, 18, 32, 0.28)',
+      bright ? 'rgba(198, 48, 46, 0.15)' : 'rgba(154, 24, 34, 0.15)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+
+  // Ornamental gold-zari woven sari borders at seam (0/256) and mid-panel
+  ptDrawZariBand(ctx, size, 0, 18);
+  ptDrawZariBand(ctx, size, size * 0.5, 13);
+
+  // Small woven gold buti dots in the vermilion field
+  const butiPitch = 32;
+  for (let gy = 0; gy < 8; gy++) {
+    const y = gy * butiPitch + 16;
+    if (y < 30 || y > size - 30 || Math.abs(y - size * 0.5) < 24) continue;
+    for (let gx = 0; gx < 8; gx++) {
+      const x = gx * butiPitch + ((gy & 1) ? 16 : 0);
+      ptWrapStroke(ctx, size, () => {
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(244, 206, 104, 0.85)';
+        ctx.fill();
+      }, x, y, 4);
+    }
+  }
+
+  ptApplyHandloomCottonWeave(ctx, size, 6307, { weaveAmp: 0.075, slubAmp: 0.045, washAmp: 0.05 });
+  return canvas;
+}
+
+function ptDrawBandhaniDot(ctx, x, y, r, ringColor, coreColor) {
+  // Soft dye-resist cream/saffron halo + pin-tied center dot
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 242, 212, 0.24)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = ringColor;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = coreColor;
+  ctx.fill();
+}
+
+function ptBuildClothBandhani(size = 256) {
+  const canvas = ptMakeCanvas2D(size, size);
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  const rng = ptMakeRng(6409);
+
+  // Rich festive magenta-crimson & saffron tie-dye gradient base
+  ctx.fillStyle = '#bf235d';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 20; i++) {
+    const bx = rng() * size;
+    const by = rng() * size;
+    const rx = 26 + rng() * 44;
+    const ry = rx * (0.6 + rng() * 0.35);
+    const saffron = rng() > 0.42;
+    ptPaintAmorphousWashBlotch(
+      ctx,
+      size,
+      bx,
+      by,
+      rx,
+      ry,
+      rng() * Math.PI,
+      saffron ? 'rgba(238, 134, 38, 0.36)' : 'rgba(156, 20, 74, 0.32)',
+      saffron ? 'rgba(222, 86, 52, 0.18)' : 'rgba(182, 26, 82, 0.16)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+
+  // Seamless 4x4 Bandhani tie-dye diamond lattice (64px cell)
+  const cell = size / 4; // 64
+  const half = cell * 0.5; // 32
+  for (let gy = 0; gy < 4; gy++) {
+    for (let gx = 0; gx < 4; gx++) {
+      const cx = gx * cell + half;
+      const cy = gy * cell + half;
+      ptWrapStroke(ctx, size, () => {
+        // Diamond outline made of individual hand-tied ring dots (6 per side)
+        const steps = 5;
+        const corners = [
+          [cx, cy - half],
+          [cx + half, cy],
+          [cx, cy + half],
+          [cx - half, cy],
+        ];
+        for (let e = 0; e < 4; e++) {
+          const a = corners[e];
+          const b = corners[(e + 1) % 4];
+          for (let s = 0; s < steps; s++) {
+            const t = s / steps;
+            const dx = a[0] + (b[0] - a[0]) * t + (rng() - 0.5) * 1.1;
+            const dy = a[1] + (b[1] - a[1]) * t + (rng() - 0.5) * 1.1;
+            ptDrawBandhaniDot(ctx, dx, dy, 2.35, '#fff4da', '#d83858');
+          }
+        }
+        // Central saffron/ivory rosette of tied dots
+        ptDrawBandhaniDot(ctx, cx, cy, 3.0, '#ffeaa8', '#c82652');
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2;
+          const px = cx + Math.cos(ang) * 9.5 + (rng() - 0.5) * 0.9;
+          const py = cy + Math.sin(ang) * 9.5 + (rng() - 0.5) * 0.9;
+          ptDrawBandhaniDot(ctx, px, py, 2.1, '#fff6e0', '#e0523c');
+        }
+      }, cx, cy, half + 5);
+    }
+  }
+
+  ptApplyHandloomCottonWeave(ctx, size, 6409, { weaveAmp: 0.075, slubAmp: 0.04, washAmp: 0.055 });
+  return canvas;
+}
+
 function ptBuildGlowHalo() {
   const size = 128;
   const canvas = ptMakeCanvas2D(size, size);
@@ -1372,6 +1797,11 @@ function createPaperWatercolorTextures(renderer = null) {
   const atlasCanvas = ptBuildBotanicalAtlas();
   const canopyCanvas = ptBuildCanopyAtlas();
   const haloCanvas = ptBuildGlowHalo();
+  const clothSize = 256;
+  const khadiCanvas = ptBuildClothKhadi(clothSize);
+  const blockPrintCanvas = ptBuildClothBlockPrint(clothSize);
+  const zariBorderCanvas = ptBuildClothZariBorder(clothSize);
+  const bandhaniCanvas = ptBuildClothBandhani(clothSize);
 
   const wrapTex = (canvas, opts) => {
     if (!canvas) return null;
@@ -1388,6 +1818,10 @@ function createPaperWatercolorTextures(renderer = null) {
   const paperBotanicalAtlas = wrapTex(atlasCanvas, { repeat: false, srgb: true, anisotropy, flipY: true });
   const paperCanopyAtlas = wrapTex(canopyCanvas, { repeat: false, srgb: true, anisotropy, flipY: true });
   const paperGlowHalo = wrapTex(haloCanvas, { repeat: false, srgb: true, anisotropy: 1, flipY: true });
+  const clothKhadi = wrapTex(khadiCanvas, { repeat: true, srgb: true, anisotropy, flipY: true });
+  const clothBlockPrint = wrapTex(blockPrintCanvas, { repeat: true, srgb: true, anisotropy, flipY: true });
+  const clothZariBorder = wrapTex(zariBorderCanvas, { repeat: true, srgb: true, anisotropy, flipY: true });
+  const clothBandhani = wrapTex(bandhaniCanvas, { repeat: true, srgb: true, anisotropy, flipY: true });
 
   function dispose() {
     const all = [
@@ -1400,6 +1834,10 @@ function createPaperWatercolorTextures(renderer = null) {
       paperBotanicalAtlas,
       paperCanopyAtlas,
       paperGlowHalo,
+      clothKhadi,
+      clothBlockPrint,
+      clothZariBorder,
+      clothBandhani,
     ];
     for (const tex of all) {
       if (tex && typeof tex.dispose === 'function') tex.dispose();
@@ -1417,6 +1855,10 @@ function createPaperWatercolorTextures(renderer = null) {
     paperBotanicalAtlas,
     paperCanopyAtlas,
     paperGlowHalo,
+    clothKhadi,
+    clothBlockPrint,
+    clothZariBorder,
+    clothBandhani,
     botanicalTiles: PAPER_BOTANICAL_TILES,
     canopyTiles: PAPER_CANOPY_TILES,
     getPaperBotanicalUV,
