@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-11-27T11:22:00+05:30",
+  "updated_at": "2026-12-02T10:25:00+05:30",
   "skills": [
     {
       "id": "gemini-api-cli",
@@ -397,6 +397,34 @@
       "capabilities": ["vision-loop-memory", "parameter-diff", "golden-preset-recommendation", "anti-pattern-guards", "reference-trajectory-import"],
       "usage_doc": ".agents/skills/vision-trajectory-memory/SKILL.md",
       "verified_at": "2026-11-27T17:32:00+05:30"
+    },
+    {
+      "id": "img2threejs",
+      "name": "img2threejs Procedural Three.js Reconstruction",
+      "version": "2.0.1",
+      "license": "Apache-2.0",
+      "source": "workspace:.agents/skills/img2threejs",
+      "status": "approved",
+      "owner_tiers": ["tier2", "tier3"],
+      "requires_ceo_approval": false,
+      "capabilities": ["image-to-threejs", "procedural-threejs-props", "stylized-character-reconstruction", "stylized-hair-threejs", "detail-inventory-gates"],
+      "usage_doc": ".agents/skills/img2threejs/SKILL.md",
+      "verified_at": "2026-12-02T10:25:00+05:30"
+    },
+    {
+      "id": "blender-skills",
+      "name": "EL4CTEO Blender 5.3 Agent Skill Suite (28 Skills)",
+      "version": "1.4.0",
+      "license": "MIT",
+      "source": "workspace:.agents/skills/blender-skills",
+      "status": "approved",
+      "owner_tiers": ["tier2", "tier3"],
+      "requires_ceo_approval": false,
+      "capabilities": ["blender-5.3-bpy", "character-rigging", "clothing-drape", "hair-grooming", "retopology-uv", "texture-baking", "animation-actions", "game-optimization", "gltf-export", "asset-qa"],
+      "usage_doc": ".agents/skills/blender-skills/skills/blender-core/SKILL.md",
+      "sub_skills_dir": ".agents/skills/blender-skills/skills",
+      "sub_skill_count": 28,
+      "verified_at": "2026-12-02T10:25:00+05:30"
     }
   ]
 }
