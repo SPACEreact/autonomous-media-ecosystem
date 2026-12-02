@@ -71,7 +71,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     uDrPaint: { value: 0.32 }, uDrFloor: { value: 0.30 }, uDrLightGain: { value: 1.0 },
     uDrRim: { value: S.rim }, uDrRimCol: { value: C('#FFD9A0') },
     uDrFolLit: { value: C('#D9B65B') }, uDrFolShadow: { value: C('#4E6B66') },
-    uDrMistBase: { value: 0.18 }, uDrMistH: { value: S.mist }, uDrMistAmt: { value: 0.55 }, uDrMistCol: { value: C('#F6DFC6') },
+    uDrMistBase: { value: 0.18 }, uDrMistH: { value: S.mist }, uDrMistAmt: { value: 0.55 }, uDrMistK: { value: 1 }, uDrMistCol: { value: C('#F6DFC6') },
     uDrWaterShallow: { value: C('#7EB2B8') }, uDrWaterDeep: { value: C('#496A81') }, uDrGlue: { value: C('#F6DFC6') },
     uDrTime: refs.timeUniform || { value: 0 }, uDrOn: { value: S.on ? 1 : 0 },
     uDrFocusP: { value: new THREE.Vector3() }, uDrCut: { value: 0 },
@@ -113,7 +113,7 @@ function createDreamLook(renderer, scene, camera, refs) {
           drW = (modelMatrix * drP).xyz; }`);
       let fs = (lit ? '#define DR_LIT\n' : '') + (foliage ? '#define DR_FOLIAGE\n' : '') + `varying vec3 drW;
         uniform vec3 uDrSun, uDrShadowCol, uDrLitCol, uDrRimCol, uDrFolLit, uDrFolShadow, uDrMistCol, uDrTint, uDrGlue, uDrWaterShallow, uDrWaterDeep;
-        uniform float uDrPaint, uDrFloor, uDrLightGain, uDrRim, uDrMistBase, uDrMistH, uDrMistAmt, uDrSat, uDrTintAmt, uDrTime, uDrOn, uDrCut;
+        uniform float uDrPaint, uDrFloor, uDrLightGain, uDrRim, uDrMistBase, uDrMistH, uDrMistAmt, uDrMistK, uDrSat, uDrTintAmt, uDrTime, uDrOn, uDrCut;
         uniform vec3 uDrFocusP;
         float drHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float drNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -163,7 +163,7 @@ function createDreamLook(renderer, scene, camera, refs) {
         if (uDrOn > 0.5) {
           float drH = 1.0 - clamp((drW.z - uDrMistBase) / max(uDrMistH, 0.05), 0.0, 1.0);
           drH = drH * drH * (3.0 - 2.0 * drH);
-          float drD = smoothstep(3.0, 38.0, length(drW - cameraPosition));
+          float drD = smoothstep(3.0 * uDrMistK, 38.0 * uDrMistK, length(drW - cameraPosition));
           float drWisp = 0.75 + 0.5 * drNoise(drW.xy * 0.08 + vec2(uDrTime * 0.03, uDrTime * 0.02));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uDrMistCol, clamp(drH * drD * drWisp * uDrMistAmt, 0.0, 0.85));
         }`);
@@ -326,11 +326,12 @@ function createDreamLook(renderer, scene, camera, refs) {
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
   let camInit = false, fovNow = camera.fov;
   function placeCamera(eye, heading, pitch, dt, free) {
-    if (!S.on || !free) { camInit = false; return false; }
+    if (!S.on || !free) { camInit = false; U.uDrMistK.value = 1; return false; }
     const k = (rate) => 1 - Math.exp(-rate * dt);
     let fov;
     if (S.camera === 'diorama') {
-      const el = THREE.MathUtils.degToRad(40), dist = 46;
+      const el = THREE.MathUtils.degToRad(40), distK = Math.min(1.9, Math.max(1, 1.25 / Math.max(camera.aspect, 0.3))), dist = 46 * distK;
+      U.uDrMistK.value = distK;   // portrait: pull back to keep the diorama width
       const fx = Math.cos(heading), fy = Math.sin(heading);
       tmp.set(eye[0] - fx * Math.cos(el) * dist, eye[1] - fy * Math.cos(el) * dist, eye[2] - 1.0 + Math.sin(el) * dist);
       fov = 26;
@@ -339,6 +340,7 @@ function createDreamLook(renderer, scene, camera, refs) {
       camLook.lerp(tmp.set(eye[0], eye[1], eye[2] - 1.0), k(4.0));
     } else {
       fov = 48;
+      U.uDrMistK.value = 1;
       tmp.fromArray(eye);
       if (!camInit) camPos.copy(tmp);
       camPos.lerp(tmp, k(14));
@@ -386,7 +388,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     if (!S.on) return st;
     const p = PALETTES[S.palette];
     const L = refs;
-    if (scene.fog) { scene.fog.color.copy(P.glue); scene.fog.density = p.fogDensity * (st.fogMult || 1); }
+    if (scene.fog) { scene.fog.color.copy(P.glue); scene.fog.density = p.fogDensity * (st.fogMult || 1) / U.uDrMistK.value; }
     L.ambient.color.copy(P.skyTop).lerp(P.glue, 0.55);
     L.ambient.groundColor.copy(P.shadowGlued);
     L.ambient.intensity = p.hemiIntensity;
