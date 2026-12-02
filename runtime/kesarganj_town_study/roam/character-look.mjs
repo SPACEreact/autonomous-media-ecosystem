@@ -55,10 +55,10 @@ const KESARGANJ_CHARACTER_VIBES = [
     id: 'meera_tai',
     name: 'Meera Tai — Sari Matriarch',
     gender: 'female',
-    upperCloth: 'zari',
-    upperTint: 0xfff0e6,
-    lowerCloth: 'zari',
-    lowerTint: 0xffe4d8,
+    upperCloth: 'khadi',
+    upperTint: 0xb83032,
+    lowerCloth: 'khadi',
+    lowerTint: 0x8f222a,
     sashTint: 0xe6b446,
     scarfStyle: 'sari_pallu',
     scarfCloth: 'zari',
@@ -84,8 +84,8 @@ const KESARGANJ_CHARACTER_VIBES = [
     id: 'devika',
     name: 'Devika — Peacock-Teal Artisan',
     gender: 'female',
-    upperCloth: 'block',
-    upperTint: 0xe6f2ee,
+    upperCloth: 'khadi',
+    upperTint: 0x267478,
     lowerCloth: 'khadi',
     lowerTint: 0x3b4e63,
     sashTint: 0x267478,
@@ -113,10 +113,10 @@ const KESARGANJ_CHARACTER_VIBES = [
     id: 'kabir',
     name: 'Kabir — Cottage Host',
     gender: 'male',
-    upperCloth: 'block',
-    upperTint: 0xeaf0f6,
+    upperCloth: 'khadi',
+    upperTint: 0xf0e4ce,
     lowerCloth: 'khadi',
-    lowerTint: 0xf2e6cc,
+    lowerTint: 0x3d5166,
     sashTint: 0xe48626,
     scarfStyle: 'neck_gamcha',
     scarfCloth: 'bandhani',
@@ -801,7 +801,8 @@ function enhanceCharacterMaterial(root, opts = {}) {
         } else if (vibe) {
           if (isUpperGarment) {
             slotKey = 'upper';
-            const cTex = clResolveClothTex(paperTex, vibe.upperCloth);
+            const safeUpperCloth = (vibe.upperCloth === 'zari' || vibe.upperCloth === 'block') ? 'khadi' : vibe.upperCloth;
+            const cTex = clResolveClothTex(paperTex, safeUpperCloth);
             if (cTex) {
               washMap = cTex;
               usedClothTex = true;
@@ -809,7 +810,7 @@ function enhanceCharacterMaterial(root, opts = {}) {
             targetColor.setHex(vibe.upperTint);
           } else if (isLowerGarment) {
             slotKey = 'lower';
-            const cTex = clResolveClothTex(paperTex, vibe.lowerCloth);
+            const cTex = clResolveClothTex(paperTex, 'khadi');
             if (cTex) {
               washMap = cTex;
               usedClothTex = true;

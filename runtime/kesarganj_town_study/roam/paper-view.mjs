@@ -66,6 +66,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const timeUniform = { value: 0.0 };
   const nightUniform = { value: 0.0 };
   const eveningUniform = { value: 0.0 };
+  const glowUniform = { value: 0.50 };
   const shadowTintUniform = { value: new THREE.Color(0x555686) };
   const warmLiftUniform = { value: new THREE.Color(0xfff0c8) };
 
@@ -141,6 +142,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         shadowTintUniform,
         warmLiftUniform,
         eveningUniform,
+        glowUniform,
         timeUniform,
       });
     } else {
@@ -383,6 +385,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
           night: nightUniform,
           shadowTint: shadowTintUniform,
           warmLift: warmLiftUniform,
+          glow: glowUniform,
         },
         timeUniform,
         world
@@ -404,6 +407,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         nightUniform,
         shadowTintUniform,
         warmLiftUniform,
+        glowUniform,
       })
     : null;
 
@@ -418,6 +422,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         nightUniform,
         shadowTintUniform,
         warmLiftUniform,
+        glowUniform,
       })
     : null;
 
@@ -652,14 +657,16 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const cWarmLiftNight = new THREE.Color(0x5d75a8);
 
   const cWinDay = new THREE.Color(0xcabca0);
-  const cWinNight = new THREE.Color(0xffb943);
+  const cWinEvening = new THREE.Color(0xffae3d);
+  const cWinNight = new THREE.Color(0xffd274);
   const cLampDay = new THREE.Color(0xd9c89f);
+  const cLampEvening = new THREE.Color(0xffbc4a);
   const cLampNight = new THREE.Color(0xffdf8a);
 
   const cEveningSky = new THREE.Color(0x8591a5);
   const cEveningMid = new THREE.Color(0xe7c8ab);
   const cEveningHorizon = new THREE.Color(0xffe0ab);
-  const cEveningAir = new THREE.Color(0xc6b79c);
+  const cEveningAir = new THREE.Color(0xe8c499);
   const cEveningFill = new THREE.Color(0x95a4d4);
   const cEveningGround = new THREE.Color(0xa48b62);
   const cEveningSun = new THREE.Color(0xffc781);
@@ -734,6 +741,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     let effNight = Math.max(0, Math.min(1, night || 0));
     let sunsetFactor = 0.0;
     let lanternGlow = 0.0;
+    let eveningFactor = 0.0;
 
     if (envConfig && typeof envConfig.sampleTod === 'function') {
       const k = envConfig.sampleTod(tod, todScratch);
@@ -741,14 +749,15 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       const hr = ((tod % 24) + 24) % 24;
       const goldenBand = Math.max(0, 1.0 - Math.abs(hr - 17.15) / 2.1);
       const evening = 1.0 - THREE.MathUtils.smoothstep(Math.abs(hr - 17.75), 0.15, 1.05);
+      eveningFactor = evening;
       eveningUniform.value = evening;
       const dawnBand = Math.max(0, 1.0 - Math.abs(hr - 6.35) / 1.8);
       const morningBand = Math.max(0, 1.0 - Math.abs(hr - 7.3) / 2.8);
       const dayToMorning = morningBand * (1.0 - goldenBand) * (1.0 - effNight);
       sunsetFactor = Math.max(goldenBand, dawnBand * 0.45) * (1.0 - effNight);
       lanternGlow = Math.max(
-        effNight, evening * 0.70,
-        THREE.MathUtils.smoothstep(hr, 16.2, 18.4) * 0.76 +
+        effNight, evening * 0.92,
+        THREE.MathUtils.smoothstep(hr, 16.2, 18.4) * 0.78 +
           (hr < 6.4 ? THREE.MathUtils.smoothstep(6.4 - hr, 0, 1.8) * 0.65 : 0)
       );
 
@@ -789,12 +798,19 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
 
     }
 
-    if (warmWindowMat) warmWindowMat.color.copy(cWinDay).lerp(cWinNight, lanternGlow);
-    if (emissiveLampMat) emissiveLampMat.color.copy(cLampDay).lerp(cLampNight, lanternGlow);
+    const glowDrive = Math.max(lanternGlow, eveningFactor * 0.92);
+    glowUniform.value = glowDrive;
+
+    if (warmWindowMat) {
+      warmWindowMat.color.copy(cWinDay).lerp(cWinNight, glowDrive).lerp(cWinEvening, eveningFactor * (1.0 - effNight));
+    }
+    if (emissiveLampMat) {
+      emissiveLampMat.color.copy(cLampDay).lerp(cLampNight, glowDrive).lerp(cLampEvening, eveningFactor * (1.0 - effNight));
+    }
 
     timeUniform.value = time;
     wind?.update(time, dt);
-    slice?.update(time, eye, dt, { tod, night: effNight, lanternGlow });
+    slice?.update(time, eye, dt, { tod, night: effNight, lanternGlow: glowDrive });
 
     placeNear(deck, ferry?.pose, ferry?.yaw, 0, eye);
     placeNear(witness, shot?.actor, shot?.yaw, 0, eye);

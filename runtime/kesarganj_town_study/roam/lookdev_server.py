@@ -108,10 +108,50 @@ LOOKDEV_HTML = """<!doctype html>
     cursor: pointer;
     transition: background 0.12s, border-color 0.12s;
   }
+  #hud-mobile-toggle {
+    display: none;
+  }
   @media (max-width: 900px) {
     #view-bar,
     #cycle-bar {
       max-width: calc(100vw - 160px);
+    }
+  }
+  @media (max-width: 740px) {
+    #hud-mobile-toggle {
+      display: block;
+      position: fixed;
+      z-index: 41;
+      right: clamp(12px, 3vw, 29px);
+      top: calc(max(12px, env(safe-area-inset-top)) + 186px);
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: rgba(18, 28, 25, 0.88);
+      color: #f4ebd4;
+      border: 1px solid rgba(244, 235, 212, 0.24);
+      backdrop-filter: blur(8px);
+    }
+    body.filming #hud-mobile-toggle,
+    body.phone-shot #hud-mobile-toggle,
+    #hud-mobile-toggle.hud-hidden {
+      display: none !important;
+    }
+    #view-bar,
+    #cycle-bar {
+      display: none;
+      right: clamp(12px, 3vw, 29px);
+      max-width: calc(100vw - 24px);
+      border-radius: 12px;
+    }
+    body.hud-mobile-open #view-bar {
+      display: flex;
+      top: calc(max(12px, env(safe-area-inset-top)) + 228px);
+    }
+    body.hud-mobile-open #cycle-bar {
+      display: flex;
+      top: calc(max(12px, env(safe-area-inset-top)) + 298px);
     }
   }
   .view-pill:hover {
@@ -135,6 +175,7 @@ LOOKDEV_HTML = """<!doctype html>
 <div id="phone-glitch" aria-hidden="true" hidden></div>
 <button id="camera" type="button" aria-pressed="false">Camera</button>
 <button id="audio-toggle" type="button" aria-pressed="true" title="Toggle ambient audio">🔊 Sound</button>
+<button id="hud-mobile-toggle" type="button" aria-expanded="false" aria-controls="view-bar cycle-bar">Sky &amp; Views ▾</button>
 <nav id="view-bar" aria-label="Views"></nav>
 <nav id="cycle-bar" aria-label="Time of day and fog"></nav>
 <footer>
@@ -164,9 +205,17 @@ const kickerEl = document.getElementById('kicker');
 if (kickerEl) kickerEl.textContent = 'Paper + Watercolor · Kesarganj';
 const viewBar = document.getElementById('view-bar');
 const cycleBar = document.getElementById('cycle-bar');
+const hudMobileToggle = document.getElementById('hud-mobile-toggle');
+if (hudMobileToggle) {
+  hudMobileToggle.addEventListener('click', () => {
+    const open = document.body.classList.toggle('hud-mobile-open');
+    hudMobileToggle.setAttribute('aria-expanded', String(open));
+  });
+}
 if (params.get('hud') === '0') {
   viewBar.classList.add('hud-hidden');
   cycleBar.classList.add('hud-hidden');
+  if (hudMobileToggle) hudMobileToggle.classList.add('hud-hidden');
 }
 const requestedView = params.get('view');
 

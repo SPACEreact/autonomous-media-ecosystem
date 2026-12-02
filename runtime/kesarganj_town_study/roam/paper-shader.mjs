@@ -69,6 +69,12 @@ function createWatercolorMaterial(opts = {}) {
   const isCharacterRole = role === 'character';
   const isBarkRole = role === 'bark';
   const isWaterRole = role === 'water';
+  const isInkRole =
+    role === 'bark' ||
+    role === 'plaster' ||
+    role === 'roof' ||
+    role === 'prop' ||
+    role === 'character';
 
   const matParams = {
     color: opts.tint !== undefined ? opts.tint : 0xffffff,
@@ -105,6 +111,7 @@ function createWatercolorMaterial(opts = {}) {
   const shadowTintUniform = opts.shadowTintUniform || { value: new THREE.Color(0x6974b0) };
   const warmLiftUniform = opts.warmLiftUniform || { value: new THREE.Color(0xfff0c8) };
   const eveningUniform = opts.eveningUniform || { value: 0 };
+  const glowUniform = opts.glowUniform || { value: 0.50 };
   const lanternsUniform = opts.lanternsUniform || { value: getSharedWatercolorLanterns() };
   const uvRectAttr = opts.uvRectAttr ? (typeof opts.uvRectAttr === 'string' ? opts.uvRectAttr : 'aUvRect') : null;
   const hasEdgeMap = Boolean(opts.edgeMap);
@@ -145,6 +152,7 @@ function createWatercolorMaterial(opts = {}) {
     shader.uniforms.uWpShadowTint = shadowTintUniform;
     shader.uniforms.uWpWarmLift = warmLiftUniform;
     shader.uniforms.uWpEvening = eveningUniform;
+    shader.uniforms.uWpGlow = glowUniform;
     shader.uniforms.uWpLanterns = lanternsUniform;
 
     if (hasWind) {
@@ -202,6 +210,7 @@ function createWatercolorMaterial(opts = {}) {
       uniform float uWpNight;
       uniform vec3 uWpWarmLift;
       uniform float uWpEvening;
+      uniform float uWpGlow;
       uniform vec3 uWpLanterns[6];
 
       vec3 wpSampleWash(sampler2D tex, vec3 pos, vec3 nrm, float sc) {
@@ -249,14 +258,15 @@ function createWatercolorMaterial(opts = {}) {
               // Shared pigment layer softens the line between the two ground meshes.
               float wpContact = max(1.0 - wpEdge.a, (1.0 - wpEdge.b) * 0.58) * wpSeam;
               float wpGroundPatch = smoothstep(0.27, 0.73, wpPaperMod.r * 0.56 + wpPaperMod.b * 0.44);
-              vec3 wpLitMeadow = mix(vec3(1.08, 1.04, 0.84), vec3(1.93, 1.72, 1.15), wpGroundPatch);
-              wpMixed *= mix(vec3(1.0), wpLitMeadow, uWpEvening * (1.0 - wpEarthMask) * wpSeam);
+              vec3 wpLitMeadow = mix(vec3(1.04, 1.05, 0.86), vec3(1.24, 1.22, 0.90), wpGroundPatch);
+              float wpDayMeadow = clamp(max((1.0 - wpContact) * 0.55 * (1.0 - uWpNight), uWpEvening), 0.0, 1.0);
+              wpMixed *= mix(vec3(1.0), wpLitMeadow, wpDayMeadow * (1.0 - wpEarthMask) * wpSeam);
               // A patch of evening light across the open meadow narrows toward the cottages.
               vec2 clearing = (wpWorldPos.xy - vec2(72.0, 160.2)) * vec2(0.105, 0.18);
               clearing.y -= clearing.x * 0.36;
               float sunPatch = (1.0 - smoothstep(0.20, 1.18, dot(clearing, clearing) + (wpPaperMod.g - 0.5) * 0.56));
               sunPatch *= wpSeam * (1.0 - wpEarthMask) * (1.0 - wpContact) * uWpEvening;
-              wpMixed *= mix(vec3(1.0), vec3(2.02, 1.69, 1.16), sunPatch * 0.78);
+              wpMixed *= mix(vec3(1.0), vec3(1.78, 1.62, 1.02), sunPatch * 0.78);
               wpMixed *= mix(vec3(1.0), vec3(0.35, 0.43, 0.65), wpContact * mix(0.65, 1.0, uWpEvening));
               float wpGravel = texture2D(uWpPaperMap, wpWorldPos.xy * vec2(0.97, 1.36)).b;
               float wpGrit = smoothstep(0.53, 0.79, wpGravel);
@@ -398,7 +408,8 @@ function createWatercolorMaterial(opts = {}) {
         vec3 wpN = wpWorldNormal / max(length(wpWorldNormal), 0.0001);
         if (!gl_FrontFacing) wpN = -wpN;
         vec3 wpV = (cameraPosition - wpWorldPos);
-        wpV = wpV / max(length(wpV), 0.0001);
+        float wpCamDist = length(wpV);
+        wpV = wpV / max(wpCamDist, 0.0001);
         vec3 wpS = uWpSunDir / max(length(uWpSunDir), 0.0001);
         float wpNdotL = dot(wpN, wpS);
         float wpNdotV = clamp(dot(wpN, wpV), 0.0, 1.0);
@@ -437,13 +448,16 @@ function createWatercolorMaterial(opts = {}) {
         );
 
         ${isCanopyRole ? `
-          // Canopy watercolor wash: sunlit translucent chartreuse/cream upper wash + cool teal-indigo shadow wash + soft pooling
+          // Canopy watercolor wash: luminous golden-chartreuse backlit translucency (warmed in Evening) + cool teal underside
           float wpCrownLift = smoothstep(-0.10, 0.72, wpN.z * 0.55 + wpNdotL * 0.45);
-          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.32, 0.36, 0.10) * wpCrownLift * wpDayScale;
-          reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * mix(vec3(0.28, 0.42, 0.46), vec3(0.10, 0.18, 0.30), uWpNight));
+          float wpBacklit = pow(max(dot(-wpV, wpS), 0.0001), 2.1) * (0.44 + 0.56 * smoothstep(-0.20, 0.65, wpN.z));
+          float wpEvenCanopy = 1.0 + 0.38 * uWpEvening;
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.54, 0.56, 0.17) * (wpCrownLift * 0.68 + wpBacklit * 0.96) * wpEvenCanopy * wpDayScale;
+          reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * mix(vec3(0.24, 0.40, 0.46), vec3(0.10, 0.18, 0.30), uWpNight));
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.54, 0.49, 0.16) * wpBacklit * (0.60 + 0.56 * uWpEvening) * wpDayScale;
           reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, reflectedLight.indirectDiffuse * vec3(0.84, 0.96, 1.22), (1.0 - wpCrownLift) * 0.45);
           float wpWetEdge = pow(max(1.0 - wpNdotV, 0.0001), 2.0);
-          vec3 wpEdgePool = mix(vec3(0.82, 0.88, 0.84), vec3(1.00, 0.98, 0.84), wpCrownLift);
+          vec3 wpEdgePool = mix(vec3(0.80, 0.86, 0.84), vec3(1.02, 0.98, 0.80), wpCrownLift);
           reflectedLight.directDiffuse *= mix(vec3(1.0), wpEdgePool, wpWetEdge * 0.44);
           reflectedLight.indirectDiffuse *= mix(vec3(1.0), wpEdgePool, wpWetEdge * 0.44);
         ` : ''}
@@ -496,24 +510,41 @@ function createWatercolorMaterial(opts = {}) {
           reflectedLight.indirectDiffuse += vec3(0.42, 0.56, 0.88) * wpCharEdge * (0.26 * uWpNight);
         ` : ''}
 
-        if (uWpNight > 0.04) {
-          // Fast zero-PointLight analytical 6-lantern warm amber spill across Turnoff, Chowk, Ghat & East Temple
+        float wpGlowDrive = max(uWpGlow, max(uWpNight, uWpEvening * 0.90));
+        if (wpGlowDrive > 0.04) {
+          // Fast zero-PointLight analytical 6-lantern warm honey-gold firelight with soft compression (zero neon clipping)
           float wpLanternSpill = 0.0;
           for (int li = 0; li < 6; li++) {
             vec3 wpLd = uWpLanterns[li] - wpWorldPos;
             float wpD2 = dot(wpLd, wpLd);
-            if (wpD2 < 196.0) {
+            if (wpD2 < 225.0) {
               vec3 wpLDir = wpLd / max(sqrt(wpD2), 0.0001);
               float wpWrap = clamp(dot(wpN, wpLDir) * 0.55 + 0.45, 0.16, 1.0);
-              wpLanternSpill += wpWrap * (1.0 / (1.0 + wpD2 * 0.12)) * (1.0 - smoothstep(81.0, 196.0, wpD2));
+              wpLanternSpill += wpWrap * (1.0 / (1.55 + wpD2 * 0.14)) * (1.0 - smoothstep(81.0, 225.0, wpD2));
             }
           }
-          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.42, 0.80, 0.28) * (wpLanternSpill * uWpNight * 1.52);
+          float wpGlowAcc = wpLanternSpill / (1.0 + wpLanternSpill * 0.90);
+          float wpFireScale = mix(0.76, 1.48, uWpNight) * wpGlowDrive;
+          vec3 wpFireAdd = diffuseColor.rgb * vec3(1.22, 0.70, 0.24) * (wpGlowAcc * wpFireScale);
+          wpFireAdd = wpFireAdd / (vec3(1.0) + wpFireAdd * mix(0.85, 0.28, uWpNight));
+          reflectedLight.directDiffuse += wpFireAdd;
         }
 
         float wpPaperMod = 1.0 + wpTooth * (${isCharacterRole ? '0.45' : '0.68'} + 0.32 * wpShMask);
         reflectedLight.directDiffuse *= wpPaperMod;
         reflectedLight.indirectDiffuse *= wpPaperMod;
+
+        ${isInkRole ? `
+          // Crisp cotton-tooth-broken view-grazing sepia fountain-pen ink contour (18..62m fade; single-pass direct draw)
+          float wpInkFade = 1.0 - smoothstep(18.0, 62.0, wpCamDist);
+          float wpInkTooth = (wpPaper.r - 0.5) * 0.16 + (wpPaper.g - 0.5) * 0.08;
+          float wpInkEdge = smoothstep(0.56, 0.78, pow(max(1.0 - wpNdotV, 0.0001), 1.45) + wpInkTooth);
+          float wpInkAmt = wpInkEdge * wpInkFade * ${isBarkRole ? '0.66' : isCharacterRole ? '0.44' : '0.54'};
+          vec3 wpInkSepia = vec3(0.20, 0.13, 0.10) * mix(vec3(1.0), vec3(0.58, 0.65, 0.88), uWpNight * 0.55);
+          vec3 wpInkTarget = min(diffuseColor.rgb * wpInkSepia * 1.45, wpInkSepia);
+          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, wpInkTarget, wpInkAmt);
+          reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, wpInkTarget * 0.90, wpInkAmt);
+        ` : ''}
 
         ${hasDeckleRim ? `
           float wpRim = pow(max(1.0 - wpNdotV, 0.0001), 3.2) * smoothstep(-0.15, 0.65, wpNdotL * 0.5 + 0.5) * wpDayScale;
@@ -590,13 +621,16 @@ function createWatercolorSky(sunDirUniform = null, timeUniform = null, paperMap 
         vec3 base = mix(dayBase, nightBase, smoothstep(0.15, 0.88, uNight));
         base *= mix(vec3(0.97, 0.96, 1.02), vec3(1.04, 1.00, 0.94), bandWave);
 
-        // Glowing Naples-yellow / peach-apricot watercolor wash behind upper-left watchtower sun
+        // Glowing creamy peach-gold backlit mist behind forest at sunset/evening, grading up to lavender-periwinkle zenith
         float daySunVis = (1.0 - smoothstep(0.32, 0.86, uNight)) * smoothstep(-0.08, 0.14, d.z);
         float sDot = max(dot(d, s), 0.0);
-        float sunBloom = pow(max(sDot, 0.0001), 4.0) * (0.56 + 0.18 * uSunset) + pow(max(sDot, 0.0001), 22.0) * 0.42;
+        float sunsetMistBand = (1.0 - smoothstep(0.02, 0.36, d.z)) * smoothstep(0.22, 0.95, uSunset) * daySunVis;
+        vec3 creamyPeachMist = mix(uHorizonColor, vec3(1.02, 0.88, 0.72), 0.62);
+        base = mix(base, creamyPeachMist, sunsetMistBand * (0.34 + 0.38 * pow(max(sDot, 0.0001), 1.6)));
+        float sunBloom = pow(max(sDot, 0.0001), 3.4) * (0.58 + 0.24 * uSunset) + pow(max(sDot, 0.0001), 22.0) * 0.44;
         float sunDisc = smoothstep(0.9960, 0.9985, sDot);
-        base = mix(base, uSunGlowColor, clamp(sunBloom * daySunVis, 0.0, 0.86));
-        base = mix(base, vec3(1.03, 0.97, 0.85), sunDisc * 0.82 * daySunVis);
+        base = mix(base, uSunGlowColor, clamp(sunBloom * daySunVis, 0.0, 0.88));
+        base = mix(base, vec3(1.03, 0.97, 0.86), sunDisc * 0.82 * daySunVis);
 
         // Ghibli / Dordogne sculpted billowing cumulus cloudbanks (lower-mid horizon band; zero repetitive diagonal stripes)
         vec2 dome = d.xy / max(0.18, d.z + 0.22) + vec2(uTime * 0.0038, uTime * 0.0018);

@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -17,6 +20,7 @@ from playwright.sync_api import sync_playwright
 ROAM_DIR = Path(__file__).resolve().parent
 REPO_ROOT = ROAM_DIR.parents[2]
 DEFAULT_BUILD_DIR = REPO_ROOT / "out" / "playable-town" / "roam"
+DEFAULT_PAGES_DIR = REPO_ROOT / "out" / "gh-pages-dist"
 DEFAULT_OUT_ROOT = REPO_ROOT / "out" / "paper_slice_qa"
 LOOKDEV_SERVER = ROAM_DIR / "lookdev_server.py"
 
@@ -346,11 +350,13 @@ def verify_free_walk_south(
     }
 
 
-def wait_for_paper_ready(page) -> None:
-    page.wait_for_function(
-        "() => window.__lookdevReady === true && window.kesarganjStatus && window.kesarganjStatus().viewMode === '3D' && window.__kesarganjLook",
-        timeout=60000,
+def wait_for_paper_ready(page, enter_filming: bool = True, require_lookdev: bool = True) -> None:
+    ready_expr = (
+        "() => window.__lookdevReady === true && window.kesarganjStatus && window.kesarganjStatus().viewMode === '3D' && window.__kesarganjLook"
+        if require_lookdev
+        else "() => window.kesarganjStatus && window.kesarganjStatus().viewMode === '3D' && window.__kesarganjLook && window.__kesarganjCycle"
     )
+    page.wait_for_function(ready_expr, timeout=60000)
     has_cast = page.evaluate(
         "() => Boolean(window.__kesarganjCast && typeof window.__kesarganjCast.getState === 'function')"
     )
@@ -362,9 +368,10 @@ def wait_for_paper_ready(page) -> None:
             )
         except Exception:
             pass
-    is_filming = page.evaluate("() => document.body.classList.contains('filming')")
-    if not is_filming:
-        page.keyboard.press("KeyC")
+    if enter_filming:
+        is_filming = page.evaluate("() => document.body.classList.contains('filming')")
+        if not is_filming:
+            page.keyboard.press("KeyC")
     page.evaluate(
         """() => new Promise(resolve => {
             let left = 6;
@@ -374,20 +381,27 @@ def wait_for_paper_ready(page) -> None:
     )
 
 
-def apply_pose_and_settle(page, pose_spec: dict, tod: float, settle_frames: int = 15) -> None:
+def apply_pose_and_settle(
+    page,
+    pose_spec: dict,
+    tod: float,
+    settle_frames: int = 15,
+    fog: float = 1.0,
+) -> None:
     payload = {
         "pose": pose_spec["pose"],
         "yaw": pose_spec["yaw"],
         "tilt": pose_spec["tilt"],
         "fov": pose_spec.get("fov", 61.9),
         "tod": tod,
+        "fog": fog,
         "settleFrames": settle_frames,
     }
     page.evaluate(
         """(cfg) => new Promise(resolve => {
             if (window.__kesarganjCycle) {
                 window.__kesarganjCycle.setTime(cfg.tod, false);
-                window.__kesarganjCycle.setFog(1.0);
+                window.__kesarganjCycle.setFog(cfg.fog);
                 window.__kesarganjCycle.setCameraOverride({
                     pose: cfg.pose,
                     yaw: cfg.yaw,
@@ -1012,6 +1026,375 @@ def run_final_suite(page, tag_dir: Path, frames: int, settle_frames: int) -> tup
     return pose_results, sheet_items, final_meta
 
 
+EVENING_REF_IMAGE = Path(
+    r"C:\Users\lenovo\.gemini\antigravity\brain\ffb7d16f-0571-44e2-8fd4-bbbafcc74488\.user_uploaded\media_1796204216637_8fa9a328.jpg"
+)
+
+EVENING_MATCH_POSES: list[tuple[str, str, dict, float, float, bool]] = [
+    (
+        "00_evening_meadow_match",
+        "00 Evening Meadow Match (17:45)",
+        {"id": "00_evening_meadow_match", "label": "00 Evening Meadow Match", "pose": [81.1, 160.22, 7.07], "yaw": 3.20, "tilt": -0.025, "fov": 61.9},
+        17.75,
+        1.25,
+        True,
+    ),
+    (
+        "01_hero_evening_turnoff",
+        "01 Hero Evening Turnoff (17:45)",
+        SLICE_POSES[0],
+        17.75,
+        1.25,
+        False,
+    ),
+    (
+        "01_hero_golden_cast",
+        "01 Hero Golden (17:00)",
+        SLICE_POSES[0],
+        17.0,
+        1.0,
+        False,
+    ),
+    (
+        "01_hero_night",
+        "01 Hero Night (22:30)",
+        SLICE_POSES[0],
+        22.5,
+        1.0,
+        False,
+    ),
+    (
+        "02_courtyard_cast_group",
+        "02 Courtyard Cast Group",
+        FINAL_TOWN_POSES["courtyard_group"],
+        17.0,
+        1.0,
+        False,
+    ),
+    (
+        "06_town_chowk",
+        "06 Village Chowk",
+        FINAL_TOWN_POSES["town_chowk"],
+        17.0,
+        1.0,
+        False,
+    ),
+    (
+        "07_river_ghat",
+        "07 Riverbank Ghat",
+        FINAL_TOWN_POSES["river_ghat"],
+        17.0,
+        1.0,
+        False,
+    ),
+]
+
+
+def build_evening_compare_sheet(
+    ref_path: Path,
+    meadow_path: Path,
+    turnoff_path: Path,
+    out_path: Path,
+) -> Path:
+    panel_h = 720
+    ref_w = 360
+    right_w = 640
+    right_h = 360
+    canvas = Image.new("RGB", (ref_w + right_w, panel_h), (14, 18, 17))
+    draw = ImageDraw.Draw(canvas)
+
+    if ref_path.is_file():
+        ref_im = Image.open(ref_path).convert("RGB")
+        scale = min(ref_w / max(1, ref_im.width), (panel_h - 32) / max(1, ref_im.height))
+        rw = max(1, int(ref_im.width * scale))
+        rh = max(1, int(ref_im.height * scale))
+        ref_resized = ref_im.resize((rw, rh), Image.Resampling.LANCZOS)
+        canvas.paste(ref_resized, ((ref_w - rw) // 2, 32 + (panel_h - 32 - rh) // 2))
+    draw.rectangle([8, 6, 250, 28], fill=(14, 20, 18))
+    draw.text((14, 11), "TARGET REFERENCE", fill=(255, 224, 150))
+
+    for row_idx, (lbl, img_path) in enumerate(
+        [("00 Evening Meadow Match", meadow_path), ("01 Hero Evening Turnoff", turnoff_path)]
+    ):
+        y0 = row_idx * right_h
+        im = Image.open(img_path).convert("RGB").resize((right_w, right_h), Image.Resampling.LANCZOS)
+        canvas.paste(im, (ref_w, y0))
+        box_w = min(right_w - 16, 18 + len(lbl) * 7)
+        draw.rectangle([ref_w + 8, y0 + 8, ref_w + 8 + box_w, y0 + 30], fill=(14, 20, 18))
+        draw.text((ref_w + 14, y0 + 13), lbl, fill=(245, 236, 212))
+
+    canvas.save(out_path)
+    return out_path
+
+
+class _QuietStaticHandler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".mjs": "application/javascript",
+        ".js": "application/javascript",
+        ".json": "application/json",
+    }
+
+    def log_message(self, format: str, *args) -> None:
+        return
+
+
+def _probe_mobile_hud_once(
+    browser,
+    target_url: str,
+    out_path: Path,
+    settle_frames: int,
+    label: str,
+    console_errors: list[str],
+    page_errors: list[str],
+    failed_requests: list[str],
+    bad_responses: list[str],
+) -> dict:
+    mobile_ctx = browser.new_context(
+        viewport={"width": 390, "height": 844},
+        has_touch=True,
+        is_mobile=True,
+    )
+    try:
+        m_page = mobile_ctx.new_page()
+        m_page.on("pageerror", lambda err: page_errors.append(f"[{label}] {err}"))
+        m_page.on("console", lambda msg: console_errors.append(f"[{label}] {msg.text}") if msg.type == "error" else None)
+        m_page.on("requestfailed", lambda req: failed_requests.append(f"[{label}] {req.url} ({req.failure})"))
+
+        def on_resp(resp):
+            if resp.status >= 400 and not resp.url.endswith("/favicon.ico"):
+                bad_responses.append(f"[{label}] {resp.status} {resp.url}")
+
+        m_page.on("response", on_resp)
+        m_page.goto(target_url, wait_until="domcontentloaded")
+        wait_for_paper_ready(m_page, enter_filming=False, require_lookdev=(label != "mobile_pages"))
+
+        meadow_spec = EVENING_MATCH_POSES[0][2]
+        apply_pose_and_settle(m_page, meadow_spec, tod=17.75, settle_frames=settle_frames, fog=1.25)
+
+        hud_info = m_page.evaluate(
+            """() => {
+                const todBar = document.getElementById('tod-bar');
+                const todToggle = document.querySelector('.tod-toggle, #tod-toggle, #hud-mobile-toggle');
+                const cycleBar = document.getElementById('cycle-bar');
+                const h1 = document.querySelector('#header h1') || document.querySelector('h1');
+                const header = document.getElementById('header');
+                const compass = document.getElementById('compass');
+                const toRect = (el) => {
+                    if (!el) return null;
+                    const r = el.getBoundingClientRect();
+                    return {
+                        left: Number(r.left.toFixed(1)),
+                        top: Number(r.top.toFixed(1)),
+                        right: Number(r.right.toFixed(1)),
+                        bottom: Number(r.bottom.toFixed(1)),
+                        width: Number(r.width.toFixed(1)),
+                        height: Number(r.height.toFixed(1)),
+                    };
+                };
+                const isVis = (el, r) => Boolean(
+                    el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'
+                    && r && r.width > 1 && r.height > 1
+                );
+                const overlap = (a, b) => {
+                    if (!a || !b || a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0) return false;
+                    return !(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1);
+                };
+                const rTod = toRect(todBar);
+                const rToggle = toRect(todToggle);
+                const rCycle = toRect(cycleBar);
+                const rH1 = toRect(h1);
+                const rHeader = toRect(header);
+                const rCompass = toRect(compass);
+
+                const candidates = [
+                    { name: 'tod-bar', visible: isVis(todBar, rTod), rect: rTod },
+                    { name: 'tod-toggle', visible: isVis(todToggle, rToggle), rect: rToggle },
+                    { name: 'cycle-bar', visible: isVis(cycleBar, rCycle), rect: rCycle },
+                ].filter((c) => c.visible);
+
+                const activeCtrl = candidates[0] || null;
+                const overlapsH1 = candidates.some((c) => overlap(c.rect, rH1));
+                const overlapsHeader = candidates.some((c) => overlap(c.rect, rHeader));
+                const overlapsCompass = candidates.some((c) => overlap(c.rect, rCompass));
+                const overflowsViewport = candidates.some((c) => c.rect.left < 0 || c.rect.right > window.innerWidth + 1);
+
+                return {
+                    viewport: { width: window.innerWidth, height: window.innerHeight },
+                    todBarFound: Boolean(todBar || todToggle || cycleBar),
+                    todVisible: candidates.length > 0,
+                    activeControls: candidates,
+                    headerH1Found: Boolean(h1),
+                    todBarRect: activeCtrl ? activeCtrl.rect : null,
+                    headerH1Rect: rH1,
+                    headerRect: rHeader,
+                    compassRect: rCompass,
+                    overlapsHeaderH1: overlapsH1,
+                    overlapsHeader,
+                    overlapsCompass,
+                    overflowsViewport,
+                    mobileHudClear: candidates.length > 0 && !overlapsH1 && !overflowsViewport,
+                };
+            }"""
+        )
+
+        m_page.screenshot(path=str(out_path), timeout=120000)
+        hud_info["file"] = out_path.name
+        hud_info["min_channel_stddev"] = image_channel_min_stddev(out_path)
+        print(
+            f"  [{label}] clear={hud_info['mobileHudClear']} overlapsH1={hud_info['overlapsHeaderH1']} "
+            f"controls={[c['name'] for c in hud_info['activeControls']]} todRect={hud_info['todBarRect']} h1Rect={hud_info['headerH1Rect']}",
+            flush=True,
+        )
+        return hud_info
+    finally:
+        mobile_ctx.close()
+
+
+def run_evening_mobile_check(
+    browser,
+    base_url: str,
+    tag_dir: Path,
+    settle_frames: int,
+    console_errors: list[str],
+    page_errors: list[str],
+    failed_requests: list[str],
+    bad_responses: list[str],
+) -> dict:
+    live_info = _probe_mobile_hud_once(
+        browser,
+        f"{base_url.rstrip('/')}/?tod=17.75&cycleSpeed=0",
+        tag_dir / "00_evening_mobile.png",
+        settle_frames,
+        "mobile",
+        console_errors,
+        page_errors,
+        failed_requests,
+        bad_responses,
+    )
+
+    pages_info: dict | None = None
+    if (DEFAULT_PAGES_DIR / "index.html").is_file():
+        pages_port = find_free_port("127.0.0.1")
+        handler = partial(_QuietStaticHandler, directory=str(DEFAULT_PAGES_DIR))
+        httpd = ThreadingHTTPServer(("127.0.0.1", pages_port), handler)
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        try:
+            pages_url = f"http://127.0.0.1:{pages_port}/?tod=17.75&cycleSpeed=0"
+            pages_info = _probe_mobile_hud_once(
+                browser,
+                pages_url,
+                tag_dir / "00_evening_mobile_pages.png",
+                settle_frames,
+                "mobile_pages",
+                console_errors,
+                page_errors,
+                failed_requests,
+                bad_responses,
+            )
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    live_info["pages_mobile"] = pages_info
+    live_info["mobilePagesHudClear"] = bool(pages_info["mobileHudClear"]) if pages_info is not None else False
+    return live_info
+
+
+def run_evening_match(
+    page,
+    browser,
+    base_url: str,
+    tag_dir: Path,
+    frames: int,
+    settle_frames: int,
+    console_errors: list[str],
+    page_errors: list[str],
+    failed_requests: list[str],
+    bad_responses: list[str],
+) -> tuple[list[dict], list[tuple[str, Path]], dict]:
+    pose_results: list[dict] = []
+    sheet_items: list[tuple[str, Path]] = []
+    captured_paths: dict[str, Path] = {}
+
+    for shot_id, label, pose_spec, tod_val, fog_val, full_bench in EVENING_MATCH_POSES:
+        apply_pose_and_settle(page, pose_spec, tod=tod_val, settle_frames=settle_frames, fog=fog_val)
+        telemetry = sample_uncapped_telemetry(page, frame_count=frames if full_bench else min(20, frames))
+        shot_path = tag_dir / f"{shot_id}.png"
+        page.screenshot(path=str(shot_path), timeout=120000)
+        captured_paths[shot_id] = shot_path
+        sheet_items.append((label, shot_path))
+        pose_results.append(
+            {
+                "id": shot_id,
+                "label": label,
+                "camera": {
+                    "pose": pose_spec["pose"],
+                    "yaw": pose_spec["yaw"],
+                    "tilt": pose_spec["tilt"],
+                    "fov": pose_spec["fov"],
+                    "tod": tod_val,
+                    "fog": fog_val,
+                },
+                "file": shot_path.name,
+                "telemetry": telemetry,
+            }
+        )
+        print(
+            f"  [{shot_id}] tod={tod_val} fog={fog_val} uncappedFps={telemetry['avgFps']} "
+            f"(perf={telemetry['rollingFps']}) frameMs={telemetry['avgFrameMs']} "
+            f"draws={telemetry['drawCalls']} tris={telemetry['triangles']}",
+            flush=True,
+        )
+
+    mobile_info = run_evening_mobile_check(
+        browser,
+        base_url,
+        tag_dir,
+        settle_frames=settle_frames,
+        console_errors=console_errors,
+        page_errors=page_errors,
+        failed_requests=failed_requests,
+        bad_responses=bad_responses,
+    )
+
+    compare_path = build_evening_compare_sheet(
+        EVENING_REF_IMAGE,
+        captured_paths["00_evening_meadow_match"],
+        captured_paths["01_hero_evening_turnoff"],
+        tag_dir / "evening_compare_ref.png",
+    )
+
+    meadow_vs_turnoff = image_mean_diff(
+        captured_paths["00_evening_meadow_match"],
+        captured_paths["01_hero_evening_turnoff"],
+    )
+    golden_vs_night = image_mean_diff(
+        captured_paths["01_hero_golden_cast"],
+        captured_paths["01_hero_night"],
+    )
+    chowk_vs_ghat = image_mean_diff(
+        captured_paths["06_town_chowk"],
+        captured_paths["07_river_ghat"],
+    )
+    meadow_stddev = image_channel_min_stddev(captured_paths["00_evening_meadow_match"])
+
+    evening_meta = {
+        "ref_image": str(EVENING_REF_IMAGE),
+        "compare_sheet": str(compare_path),
+        "meadow_min_stddev": meadow_stddev,
+        "view_diffs": {
+            "meadow_vs_turnoff": meadow_vs_turnoff,
+            "golden_vs_night": golden_vs_night,
+            "chowk_vs_ghat": chowk_vs_ghat,
+            "all_distinct": bool(meadow_vs_turnoff > 2.0 and golden_vs_night > 2.0 and chowk_vs_ghat > 2.0),
+        },
+        "mobile": mobile_info,
+    }
+    return pose_results, sheet_items, evening_meta
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", default="paper_v1", help="Output tag subdirectory under out/paper_slice_qa/")
@@ -1023,6 +1406,7 @@ def main() -> None:
     parser.add_argument("--settle", type=int, default=15, help="Warmup frames per camera pose before sampling")
     parser.add_argument("--hero-suite", action="store_true", help="Run Kesarganj Turnoff hero_v1 verification suite")
     parser.add_argument("--final-suite", action="store_true", help="Run Kesarganj Whole-Town + 110pct Character final verification suite")
+    parser.add_argument("--evening-match", action="store_true", help="Run Evening Pen-and-Ink + Mobile HUD verification suite")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero on console/page/network/camera errors")
     args = parser.parse_args()
 
@@ -1055,6 +1439,7 @@ def main() -> None:
         sheet_items: list[tuple[str, Path]] = []
         hero_meta: dict | None = None
         final_meta: dict | None = None
+        evening_meta: dict | None = None
 
         with sync_playwright() as p:
             browser = p.chromium.launch(
@@ -1081,7 +1466,20 @@ def main() -> None:
                 page.goto(target_url, wait_until="domcontentloaded")
                 wait_for_paper_ready(page)
 
-                if args.final_suite:
+                if args.evening_match:
+                    pose_results, sheet_items, evening_meta = run_evening_match(
+                        page,
+                        browser,
+                        base_url,
+                        tag_dir,
+                        frames=args.frames,
+                        settle_frames=args.settle,
+                        console_errors=console_errors,
+                        page_errors=page_errors,
+                        failed_requests=failed_requests,
+                        bad_responses=bad_responses,
+                    )
+                elif args.final_suite:
                     pose_results, sheet_items, final_meta = run_final_suite(
                         page, tag_dir, frames=args.frames, settle_frames=args.settle
                     )
@@ -1123,7 +1521,7 @@ def main() -> None:
             finally:
                 browser.close()
 
-        is_special_suite = bool(args.hero_suite or args.final_suite)
+        is_special_suite = bool(args.hero_suite or args.final_suite or args.evening_match)
         camera_motion_diffs: list[dict] = []
         if not is_special_suite:
             for idx in range(1, len(pose_results)):
@@ -1139,7 +1537,10 @@ def main() -> None:
                     }
                 )
 
-        if args.final_suite:
+        if args.evening_match:
+            make_grid_sheet(sheet_items, tag_dir / "evening_sheet.png", cols=4, tile_w=640, tile_h=360)
+            slice_sheet = Path(evening_meta["compare_sheet"]) if evening_meta else None
+        elif args.final_suite:
             slice_sheet = make_grid_sheet(sheet_items, tag_dir / "final_showcase_sheet.png", cols=4, tile_w=640, tile_h=360)
         elif args.hero_suite:
             slice_sheet = make_grid_sheet(sheet_items, tag_dir / "hero_tod_sheet.png", cols=3, tile_w=640, tile_h=360)
@@ -1224,11 +1625,17 @@ def main() -> None:
             summary["free_walk_verified"] = final_meta["free_walk"]["verified"]
             summary["free_walk_distance_m"] = final_meta["free_walk"]["distance_moved_m"]
             summary["free_walk_end_y"] = final_meta["free_walk"]["end_pose"][1]
+        if evening_meta is not None:
+            summary["evening_meadow_non_blank"] = evening_meta["meadow_min_stddev"] > 5.0
+            summary["evening_views_distinct"] = evening_meta["view_diffs"]["all_distinct"]
+            summary["mobile_hud_clear"] = evening_meta["mobile"]["mobileHudClear"]
+            summary["mobile_overlaps_h1"] = evening_meta["mobile"]["overlapsHeaderH1"]
+            summary["mobile_pages_hud_clear"] = evening_meta["mobile"]["mobilePagesHudClear"]
 
         report = {
             "tag": args.tag,
             "mode": "paper",
-            "suite": "final_suite" if args.final_suite else ("hero_suite" if args.hero_suite else "slice"),
+            "suite": "evening_match" if args.evening_match else ("final_suite" if args.final_suite else ("hero_suite" if args.hero_suite else "slice")),
             "tod": args.tod,
             "settled_frames_per_pose": args.frames,
             "slice_sheet": str(slice_sheet) if slice_sheet else None,
@@ -1238,6 +1645,7 @@ def main() -> None:
             "camera_motion_diffs": camera_motion_diffs,
             "hero_suite": hero_meta,
             "final_suite": final_meta,
+            "evening_match": evening_meta,
             "poses": pose_results,
             "errors": {
                 "console_errors": console_errors,
@@ -1272,6 +1680,13 @@ def main() -> None:
                 and summary.get("face_rig_verified")
                 and summary.get("town_views_verified")
                 and summary.get("free_walk_verified")
+            )
+        if args.evening_match:
+            strict_failed = strict_failed or not (
+                summary.get("evening_meadow_non_blank")
+                and summary.get("evening_views_distinct")
+                and summary.get("mobile_hud_clear")
+                and summary.get("mobile_pages_hud_clear")
             )
         if args.strict and strict_failed:
             print("STRICT FAILURE: errors, static camera, or suite gate failed.", flush=True)
