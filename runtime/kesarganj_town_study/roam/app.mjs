@@ -354,14 +354,28 @@ const BUILTIN_TODS=[
   ['Night',22.5,1.15],
 ];
 if(viewMode==='3D'&&typeof document!=='undefined'&&typeof document.body?.append==='function'&&!elm('cycle-bar')&&envParams?.get('hud')!=='0'){
-  if(typeof document.head?.append==='function'){
-    const st=document.createElement('style');
-    st.textContent='#tod-bar{position:fixed;z-index:3;top:max(12px,env(safe-area-inset-top));right:calc(clamp(12px,3vw,29px) + 124px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:min(520px,calc(100vw - 420px));padding:4px 6px;border-radius:999px;background:rgba(20,34,29,.84);backdrop-filter:blur(8px);border:1px solid rgba(241,228,201,.22)}#tod-bar .tod-pill{min-height:24px;padding:3px 9px;border-radius:999px;font:600 11px/1.2 system-ui,-apple-system,sans-serif;border:1px solid rgba(241,228,201,.18);background:rgba(255,255,255,.08);color:#f1e4c9;cursor:pointer}#tod-bar .tod-pill.active{background:#d98236;color:#151c19;border-color:#ffd98a}.filming #tod-bar,.phone-shot #tod-bar{visibility:hidden!important}';
-    document.head.append(st);
-  }
   const todBar=document.createElement('nav');
   todBar.id='tod-bar';
   todBar.setAttribute('aria-label','Time of day');
+  const todToggle=document.createElement('button');
+  todToggle.type='button';
+  todToggle.className='tod-toggle';
+  todToggle.setAttribute('aria-expanded','false');
+  todToggle.setAttribute('aria-controls','tod-options');
+  const todOptions=document.createElement('div');
+  todOptions.id='tod-options';
+  const setTodMenu=open=>{
+    todBar.classList.toggle('open',open);
+    todToggle.setAttribute('aria-expanded',String(open));
+  };
+  todToggle.addEventListener('click',()=>setTodMenu(!todBar.classList.contains('open')));
+  todBar.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&todBar.classList.contains('open')){
+      setTodMenu(false);
+      todToggle.focus();
+    }
+  });
+  todBar.append(todToggle,todOptions);
   const todBtns=[];
   const syncTodPills=()=>{
     let best=0,bestD=1e9;
@@ -369,7 +383,11 @@ if(viewMode==='3D'&&typeof document!=='undefined'&&typeof document.body?.append=
       const d=Math.abs(BUILTIN_TODS[i][1]-cycleTod);
       if(d<bestD){bestD=d;best=i;}
     }
-    for(let i=0;i<todBtns.length;i++)todBtns[i].classList.toggle('active',i===best);
+    todToggle.textContent=BUILTIN_TODS[best][0]+' ▾';
+    for(let i=0;i<todBtns.length;i++){
+      todBtns[i].classList.toggle('active',i===best);
+      todBtns[i].setAttribute('aria-pressed',String(i===best));
+    }
   };
   for(const [label,todVal,fogVal] of BUILTIN_TODS){
     const b=document.createElement('button');
@@ -382,9 +400,10 @@ if(viewMode==='3D'&&typeof document!=='undefined'&&typeof document.body?.append=
       cycleFog=fogVal;
       if(window.__kesarganjEnv?.setTod)window.__kesarganjEnv.setTod(todVal);
       syncTodPills();
+      if(todBar.classList.contains('open')){setTodMenu(false);todToggle.focus();}
     });
     todBtns.push(b);
-    todBar.append(b);
+    todOptions.append(b);
   }
   document.body.append(todBar);
   syncTodPills();

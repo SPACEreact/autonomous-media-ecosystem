@@ -426,9 +426,9 @@ function kp_buildCanopyRosetteGeo() {
   return geo;
 }
 
-// Sculpted 5-buttress mossy watercolor root collar (10x4 = 80 tris per trunk)
+// Sculpted 5-buttress mossy watercolor root collar (20×4 segments)
 function kp_buildRootCollarGeo() {
-  const segs = 10;
+  const segs = 20;
   const rings = [
     { z: -0.26, r: 1.56, lobe: 0.34, moss: 0.85 },
     { z: 0.06, r: 1.32, lobe: 0.22, moss: 0.52 },
@@ -444,7 +444,9 @@ function kp_buildRootCollarGeo() {
       const u = s / segs;
       const ang = u * Math.PI * 2;
       const buttress = Math.max(0, Math.cos(ang * 5.0 + 0.35));
-      const rad = ring.r * (1.0 + ring.lobe * buttress * buttress + 0.05 * Math.sin(ang * 8.0) * (1 - v));
+      const longRoot = Math.pow(Math.max(0, Math.cos(ang - 0.64)), 15);
+      const taper = (1 - v) * (1 - v);
+      const rad = ring.r * (1.0 + ring.lobe * buttress * buttress + taper * longRoot * 0.79 + 0.05 * Math.sin(ang * 8.0) * (1 - v));
       const zw = ring.z + (ri === rings.length - 1 ? 0.10 * Math.sin(ang * 5.0) : 0.04 * buttress * (1 - v));
       positions.push(Math.cos(ang) * rad, Math.sin(ang) * rad, zw);
       uvs.push(u * 2.0, v);
@@ -778,6 +780,8 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       });
     }
   }
+
+  if (turnoff) bakeTreeContactWash(turnoff, trunkFlares, canopyCells.values(), sampler.sampleGroundZ);
 
   // Crown Z bands per tree column so upper puffs catch warm golden-chartreuse light & lower puffs cool airy viridian
   const colZBounds = new Map();
@@ -1251,6 +1255,37 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     }
   }
 
+  // Compact drifts of cutout plants at the hero trees. Keep the open field
+  // between drifts and the actual road free of scattered single sprites.
+  const vergeRng = kp_makeRng(173912);
+  const grassBeforeDrifts = grassFernItems.length, flowersBeforeDrifts = flowerVineItems.length;
+  for (const root of trunkFlares) {
+    if (root.x < 38 || root.x > 87 || root.y < 145 || root.y > 183) continue;
+    for (let drift = 0; drift < 4; drift++) {
+      const angle = root.yaw + drift * 1.77;
+      const reach = root.r * (1.8 + 1.9 * vergeRng());
+      const cx = root.x + Math.cos(angle) * reach;
+      const cy = root.y + Math.sin(angle) * reach;
+      for (let blade = 0; blade < 5; blade++) {
+        const x = cx + (vergeRng() - 0.5) * 1.42;
+        const y = cy + (vergeRng() - 0.5) * 1.42;
+        if (!sampler.isSafeGround(x, y, 0.40)) continue;
+        const z = sampler.sampleGroundZ(x, y, root.z);
+        const scale = 0.43 + vergeRng() * 0.54;
+        const yaw = vergeRng() * Math.PI * 2;
+        grassFernItems.push({x, y, z: z - 0.03, tileIdx: blade % 3 === 0 ? 5 : 0,
+          sx: scale, sy: scale, sz: scale * 0.86, yaw,
+          tint: blade % 2 ? 0xadc586 : 0xe8e8ad});
+        if (blade < 2) flowerVineItems.push({x, y, z: z - 0.02,
+          tileIdx: drift % 3 === 0 ? 2 : 3,
+          sx: scale * 0.68, sy: scale * 0.68, sz: scale * 0.9, yaw, tint: 0xf5eafa});
+      }
+    }
+  }
+
+  const heroGrassCount = grassFernItems.length - grassBeforeDrifts;
+  const heroFlowerCount = flowerVineItems.length - flowersBeforeDrifts;
+
   // Base ferns & wildflowers nestled around foreground fence posts
   for (const line of fenceLines) {
     for (const [fx, fy] of line) {
@@ -1295,8 +1330,8 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
           { points: [[67, 59, 1.56], [35, 49, 3.40], [38, 27, 2.90], [46, 12, 2.71]] },
         ];
     const seenRouteGrass = new Set();
-    const townGrassCap = 980;
-    const townFlowerCap = 640;
+    const townGrassCap = 980 + heroGrassCount;
+    const townFlowerCap = 640 + heroFlowerCount;
 
     for (let ri = 0; ri < routeList.length && grassFernItems.length < townGrassCap; ri++) {
       const rt = routeList[ri];
@@ -1403,6 +1438,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       doubleSide: true,
       alphaTest: 0.40,
       uvRectAttr: 'aUvRect',
+      nightUniform: nightU,
       wind,
       windOpts: { instanced: true, heightAttr: 'aSway', phaseAttr: 'aPhase', strength: windStrength, stiffness: 0.38, flutter: 0.28 },
       sunDirUniform,
@@ -1527,7 +1563,6 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
 
   // 3B. Rustic timber pasture fences, architectural eave/rafter trim, doorway lanterns & terracotta matkas (1 batched Mesh)
   const fenceParts = [];
-  const roofRidgeParts = [];
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const postGeo = new THREE.CylinderGeometry(0.055, 0.070, 1.08, 7);
   postGeo.rotateX(Math.PI * 0.5); // Z-up
@@ -1535,9 +1570,6 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   postCapGeo.rotateX(Math.PI * 0.5);
   const railGeo = new THREE.CylinderGeometry(0.036, 0.040, 1.0, 6);
   railGeo.rotateZ(Math.PI * 0.5); // along X
-  const ridgeCapGeo = new THREE.CylinderGeometry(0.115, 0.125, 1.0, 7); // keeps cylinder axis along +Y to align with ridge dir
-  const chimneyRimGeo = new THREE.CylinderGeometry(0.24, 0.27, 0.18, 8);
-  chimneyRimGeo.rotateX(Math.PI * 0.5);
 
   function addFenceLine(pts) {
     const validPosts = [];
@@ -1769,70 +1801,6 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   fenceMatkaMesh.castShadow = true;
   fenceMatkaMesh.receiveShadow = true;
   group.add(fenceMatkaMesh);
-
-  // 3B2. Hand-painted Terracotta Roof Ridge Caps & Chimney Crowns (1 batched Mesh, role: 'roof')
-  {
-    function pushRidgeRun(house, u0, v0, h0, u1, v1, h1, count, colA = 0xb85b3a, colB = 0xa84e30) {
-      const p0 = houseLocalToWorld(house, u0, v0, h0);
-      const p1 = houseLocalToWorld(house, u1, v1, h1);
-      const dir = new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
-      const totalLen = dir.length();
-      if (totalLen < 0.1 || count < 1) return;
-      const stepLen = (totalLen / count) * 1.12;
-      dir.normalize();
-      const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      const posV = new THREE.Vector3();
-      const scV = new THREE.Vector3(1.02, stepLen, 0.64);
-      const mat4 = new THREE.Matrix4();
-      for (let i = 0; i < count; i++) {
-        const f = (i + 0.5) / count;
-        posV.set(
-          p0[0] + (p1[0] - p0[0]) * f,
-          p0[1] + (p1[1] - p0[1]) * f,
-          p0[2] + (p1[2] - p0[2]) * f
-        );
-        mat4.compose(posV, quat, scV);
-        roofRidgeParts.push({
-          geometry: ridgeCapGeo,
-          matrix: mat4.clone(),
-          color: new THREE.Color(i % 2 === 0 ? colA : colB),
-        });
-      }
-    }
-
-    // Pink cottage peak ridge + terracotta chimney crown
-    pushRidgeRun(pinkCottage, 0.0, -2.62, 4.44, 0.0, 2.62, 4.44, 11, 0xbc5e3c, 0xa85032);
-    const pcChim = houseLocalToWorld(pinkCottage, -1.09, -0.735, 5.14);
-    dummy.position.set(pcChim[0], pcChim[1], pcChim[2]);
-    dummy.rotation.set(0, 0, pinkCottage.angle || 0);
-    dummy.scale.set(1.0, 1.0, 1.0);
-    dummy.updateMatrix();
-    roofRidgeParts.push({ geometry: chimneyRimGeo, matrix: dummy.matrix.clone(), color: new THREE.Color(0xb45737) });
-
-    // Blue house upper main ridge + 4 hip ridges + chimney crown
-    pushRidgeRun(blueHouse, -0.30, -0.41, 6.89, -0.30, 1.61, 6.89, 5, 0xbc5e3c, 0xa85032);
-    pushRidgeRun(blueHouse, -0.30, -0.41, 6.87, 2.10, -1.50, 6.03, 6, 0xb25434, 0xa24b2e);
-    pushRidgeRun(blueHouse, -0.30, 1.61, 6.87, 2.10, 2.70, 6.03, 6, 0xb25434, 0xa24b2e);
-    pushRidgeRun(blueHouse, -0.30, -0.41, 6.87, -2.70, -1.50, 6.03, 5, 0xb25434, 0xa24b2e);
-    pushRidgeRun(blueHouse, -0.30, 1.61, 6.87, -2.70, 2.70, 6.03, 5, 0xb25434, 0xa24b2e);
-    const bhChim = houseLocalToWorld(blueHouse, -1.60, 1.60, 7.22);
-    dummy.position.set(bhChim[0], bhChim[1], bhChim[2]);
-    dummy.rotation.set(0, 0, blueHouse.angle || 0);
-    dummy.scale.set(0.95, 0.95, 0.95);
-    dummy.updateMatrix();
-    roofRidgeParts.push({ geometry: chimneyRimGeo, matrix: dummy.matrix.clone(), color: new THREE.Color(0xb45737) });
-  }
-  const roofRidgeGeo = kp_mergeNonIndexed(roofRidgeParts);
-  const roofRidgeMat = sliceMat({
-    role: 'roof',
-    washMap: paperTex ? paperTex.watercolorRoof : null,
-    vertexColors: true,
-  });
-  const roofRidgeMesh = new THREE.Mesh(roofRidgeGeo, roofRidgeMat);
-  roofRidgeMesh.name = 'paper-roof-ridges';
-  roofRidgeMesh.castShadow = true;
-  roofRidgeMesh.receiveShadow = true;
-  group.add(roofRidgeMesh);
 
   // 3C. Mossy paper-boulders along verges (1 InstancedMesh)
   const boulderSpots = [
@@ -2289,7 +2257,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   }
 
   const stats = {
-    drawCalls: 14,
+    drawCalls: 13,
     canopyCores: canopyLobes.length,
     canopyRosettes: canopyRosettes.length,
     rootCollars: trunkFlares.length,
@@ -2297,7 +2265,6 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     flowerVineInstances: flowerVineItems.length,
     stoneCurbs: curbSpots.length,
     boulders: boulderSpots.length,
-    roofRidges: roofRidgeParts.length,
     lanternLights: 0,
     lanternHalos: lanternHaloCount,
     fireflies: fireflyStates.length,

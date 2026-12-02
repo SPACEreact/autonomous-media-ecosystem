@@ -103,10 +103,11 @@ function createWatercolorMaterial(opts = {}) {
   const timeUniform = opts.timeUniform || { value: 0.0 };
   const nightUniform = opts.nightUniform || { value: 0.0 };
   const shadowTintUniform = opts.shadowTintUniform || { value: new THREE.Color(0x6974b0) };
-  const warmLiftUniform = opts.warmLiftUniform || { value: 1.0 };
+  const warmLiftUniform = opts.warmLiftUniform || { value: new THREE.Color(0xfff0c8) };
+  const eveningUniform = opts.eveningUniform || { value: 0 };
   const lanternsUniform = opts.lanternsUniform || { value: getSharedWatercolorLanterns() };
   const uvRectAttr = opts.uvRectAttr ? (typeof opts.uvRectAttr === 'string' ? opts.uvRectAttr : 'aUvRect') : null;
-  const hasEdgeMap = Boolean(opts.edgeMap && (role === 'road' || role === 'ground'));
+  const hasEdgeMap = Boolean(opts.edgeMap);
   const hasSecondWash = Boolean(opts.secondWashMap);
   const worldScale =
     Number.isFinite(opts.worldScale) ? opts.worldScale
@@ -143,6 +144,7 @@ function createWatercolorMaterial(opts = {}) {
     shader.uniforms.uWpNight = nightUniform;
     shader.uniforms.uWpShadowTint = shadowTintUniform;
     shader.uniforms.uWpWarmLift = warmLiftUniform;
+    shader.uniforms.uWpEvening = eveningUniform;
     shader.uniforms.uWpLanterns = lanternsUniform;
 
     if (hasWind) {
@@ -198,7 +200,8 @@ function createWatercolorMaterial(opts = {}) {
       uniform vec3 uWpShadowTint;
       uniform float uWpTime;
       uniform float uWpNight;
-      uniform float uWpWarmLift;
+      uniform vec3 uWpWarmLift;
+      uniform float uWpEvening;
       uniform vec3 uWpLanterns[6];
 
       vec3 wpSampleWash(sampler2D tex, vec3 pos, vec3 nrm, float sc) {
@@ -242,6 +245,23 @@ function createWatercolorMaterial(opts = {}) {
                 : 'vec3 wpMixed = mix(wpPrimary, wpAlt, wpEarthMask * wpSeam);'}
               // Subtle watercolor backrun along wet-on-wet meadow-earth margin
               wpMixed *= 1.0 - wpBleedEdge * 0.14;
+
+              // Shared pigment layer softens the line between the two ground meshes.
+              float wpContact = max(1.0 - wpEdge.a, (1.0 - wpEdge.b) * 0.58) * wpSeam;
+              float wpGroundPatch = smoothstep(0.27, 0.73, wpPaperMod.r * 0.56 + wpPaperMod.b * 0.44);
+              vec3 wpLitMeadow = mix(vec3(1.08, 1.04, 0.84), vec3(1.93, 1.72, 1.15), wpGroundPatch);
+              wpMixed *= mix(vec3(1.0), wpLitMeadow, uWpEvening * (1.0 - wpEarthMask) * wpSeam);
+              // A patch of evening light across the open meadow narrows toward the cottages.
+              vec2 clearing = (wpWorldPos.xy - vec2(72.0, 160.2)) * vec2(0.105, 0.18);
+              clearing.y -= clearing.x * 0.36;
+              float sunPatch = (1.0 - smoothstep(0.20, 1.18, dot(clearing, clearing) + (wpPaperMod.g - 0.5) * 0.56));
+              sunPatch *= wpSeam * (1.0 - wpEarthMask) * (1.0 - wpContact) * uWpEvening;
+              wpMixed *= mix(vec3(1.0), vec3(2.02, 1.69, 1.16), sunPatch * 0.78);
+              wpMixed *= mix(vec3(1.0), vec3(0.35, 0.43, 0.65), wpContact * mix(0.65, 1.0, uWpEvening));
+              float wpGravel = texture2D(uWpPaperMap, wpWorldPos.xy * vec2(0.97, 1.36)).b;
+              float wpGrit = smoothstep(0.53, 0.79, wpGravel);
+              float wpFarGrit = 1.0 - smoothstep(7.0, 26.0, distance(wpWorldPos, cameraPosition));
+              wpMixed *= 1.0 + (wpGrit * 0.43 - 0.09) * wpFarGrit * wpSeam * wpEarthMask;
 
               // Dry-brush parallel wheel tracks revealing warm cream cotton paper flecks
               float wpRA = (wpRoadDist - 1.32) * 2.4;
@@ -291,9 +311,24 @@ function createWatercolorMaterial(opts = {}) {
               float wpLuma = dot(wpWash, vec3(0.299, 0.587, 0.114));
               wpWash = mix(vec3(wpLuma), wpWash, 0.55);
             ` : ''}
+            ${role === 'plaster' && hasEdgeMap ? `
+              vec2 baseUv = (wpWorldPos.xy - uWpEdgeBounds.xy) / uWpEdgeBounds.zw;
+              float edgeDist = min(min(baseUv.x, baseUv.y), min(1.0 - baseUv.x, 1.0 - baseUv.y));
+              float terrainHeight = texture2D(uWpEdgeMap, clamp(baseUv, 0.001, 0.999)).g * 14.0;
+              float wallHeight = wpWorldPos.z - terrainHeight;
+              float moss = (1.0 - smoothstep(0.12, 0.94, wallHeight + (wpLuma - 0.5) * 0.89));
+              moss *= smoothstep(-0.65, -0.07, wallHeight) * smoothstep(0.0, 0.015, edgeDist);
+              wpWash *= mix(vec3(1.0), vec3(0.40, 0.64, 0.45), moss * 0.67);
+            ` : ''}
             ${role === 'bark' ? `
               // Lift bark toward warm cinnamon-sepia watercolor wood instead of dark charcoal
-              diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.28, 0.19, 0.13)), 0.52) * wpWash * vec3(1.12, 0.98, 0.86) * ${boost.toFixed(2)};
+              vec2 barkGrainUv = vec2((wpWorldPos.x + wpWorldPos.y * 0.64) * 1.03, wpWorldPos.z * 0.19);
+              float barkGrain = texture2D(uWpWashMap, barkGrainUv).r;
+              float barkCrevice = smoothstep(0.19, 0.52, barkGrain);
+              float barkRim = smoothstep(0.51, 0.79, barkGrain);
+              diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.28, 0.19, 0.13)), 0.38)
+                * wpWash * mix(vec3(0.57, 0.59, 0.70), vec3(1.15, 1.06, 0.88), barkCrevice)
+                * (1.0 + barkRim * 0.36) * ${boost.toFixed(2)};
             ` : `
               diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.14, 0.12, 0.11)), 0.22) * wpWash * ${boost.toFixed(2)};
             `}
@@ -311,7 +346,7 @@ function createWatercolorMaterial(opts = {}) {
           vec3 wpM2 = texture2D(uWpPaperMap, wpWorldPos.xy * 0.54 - wpWorldPos.z * 0.22).rgb;
           float wpBlotch = smoothstep(0.22, 0.78, wpM1.r * 0.56 + wpM2.g * 0.44);
           float wpRing = smoothstep(0.16, 0.48, abs(wpM1.g - 0.5));
-          vec3 wpPigmentShift = mix(vec3(0.68, 0.88, 0.84), vec3(1.24, 1.20, 0.74), wpBlotch);
+          vec3 wpPigmentShift = mix(vec3(0.68, 0.84, 0.90), vec3(1.24, 1.16, 0.76), wpBlotch);
           diffuseColor.rgb *= wpPigmentShift * (0.92 + 0.16 * wpRing);
         }`
       );
@@ -375,12 +410,12 @@ function createWatercolorMaterial(opts = {}) {
         float wpDayScale = 1.0 - uWpNight * 0.84;
         float wpDirLum = dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114));
         float wpLitSignal = smoothstep(0.02, 0.36, wpDirLum);
-        float wpSunLit = smoothstep(0.10, 0.84, wpNdotL) * wpLitSignal * wpDayScale * uWpWarmLift;
+        float wpSunLit = smoothstep(0.10, 0.84, wpNdotL) * wpLitSignal * wpDayScale;
 
         // Sunlit warm cream 300gsm paper lift (scales down cleanly at Night so lanterns & moon rule)
         reflectedLight.directDiffuse = mix(
           reflectedLight.directDiffuse,
-          reflectedLight.directDiffuse * vec3(1.14, 1.08, 0.95) + diffuseColor.rgb * vec3(0.24, 0.20, 0.12),
+          reflectedLight.directDiffuse * mix(vec3(1.0), uWpWarmLift, 0.17) * vec3(1.14, 1.08, 0.95) + diffuseColor.rgb * vec3(0.24, 0.20, 0.12),
           clamp(wpSunLit * 0.52, 0.0, 0.72)
         );
 
@@ -407,10 +442,10 @@ function createWatercolorMaterial(opts = {}) {
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.32, 0.36, 0.10) * wpCrownLift * wpDayScale;
           reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * mix(vec3(0.28, 0.42, 0.46), vec3(0.10, 0.18, 0.30), uWpNight));
           reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, reflectedLight.indirectDiffuse * vec3(0.84, 0.96, 1.22), (1.0 - wpCrownLift) * 0.45);
-          float wpWetEdge = pow(max(1.0 - wpNdotV, 0.0001), 2.4);
+          float wpWetEdge = pow(max(1.0 - wpNdotV, 0.0001), 2.0);
           vec3 wpEdgePool = mix(vec3(0.82, 0.88, 0.84), vec3(1.00, 0.98, 0.84), wpCrownLift);
-          reflectedLight.directDiffuse *= mix(vec3(1.0), wpEdgePool, wpWetEdge * 0.30);
-          reflectedLight.indirectDiffuse *= mix(vec3(1.0), wpEdgePool, wpWetEdge * 0.30);
+          reflectedLight.directDiffuse *= mix(vec3(1.0), wpEdgePool, wpWetEdge * 0.44);
+          reflectedLight.indirectDiffuse *= mix(vec3(1.0), wpEdgePool, wpWetEdge * 0.44);
         ` : ''}
 
         ${isBarkRole ? `

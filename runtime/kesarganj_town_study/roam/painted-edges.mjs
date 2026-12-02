@@ -64,3 +64,37 @@ function turnoffPaintMask(index,buffer){
   texture.needsUpdate=true;
   return {texture,bounds:new THREE.Vector4(...origin,width*step,height*step)};
 }
+
+// Stamp a static, world-space wash into the unused alpha channel of the edge atlas.
+// Terrain uses the same samples on both sides of a road seam.
+function bakeTreeContactWash(mask, roots, crowns, sampleGroundZ) {
+  const {data, width, height} = mask.texture.image;
+  const {x: left, y: bottom, z: spanX, w: spanY} = mask.bounds;
+  const stepX = spanX / width, stepY = spanY / height;
+  function stamp(x, y, rx, ry, strength) {
+    const x0 = Math.max(0, Math.floor((x - rx - left) / stepX));
+    const y0 = Math.max(0, Math.floor((y - ry - bottom) / stepY));
+    const x1 = Math.min(width - 1, Math.floor((x + rx - left) / stepX));
+    const y1 = Math.min(height - 1, Math.floor((y + ry - bottom) / stepY));
+    for (let iy = y0; iy <= y1; iy++) {
+      for (let ix = x0; ix <= x1; ix++) {
+        const dx = (left + (ix + .5) * stepX - x) / rx;
+        const dy = (bottom + (iy + .5) * stepY - y) / ry;
+        const roughness = .12 * Math.sin(ix * 1.71 + iy * 2.2) * Math.cos(iy * 1.3);
+        const edge = 1 - THREE.MathUtils.smoothstep(dx * dx + dy * dy + roughness, .16, .98);
+        const i = (iy * width + ix) * 4 + 3;
+        data[i] = Math.min(data[i], 255 - Math.round(edge * strength * 255));
+      }
+    }
+  }
+  for (const crown of crowns) {
+    const spread = Math.min(6.5, crown.rad * 1.19);
+    const rise = Math.max(0, crown.z - sampleGroundZ(crown.x, crown.y, crown.z - 8));
+    const offset = Math.min(8, rise * .66);
+    stamp(crown.x - offset * .48, crown.y + offset * .88, spread, spread * 1.12, .44);
+  }
+  for (const root of roots) {
+    stamp(root.x, root.y, 1.1 + root.r * 2.3, 1.0 + root.r * 2.5, .78);
+  }
+  mask.texture.needsUpdate = true;
+}

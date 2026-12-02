@@ -92,7 +92,7 @@ def payload(id, value):
 
 html = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kesarganj — A River Crossing</title><link rel="icon" href="data:,"><style>''' + css + '''#audio-toggle{position:fixed;z-index:3;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 134px);min-height:34px;padding:6px 10px;font-size:12px;backdrop-filter:blur(6px)}.filming #audio-toggle,.phone-shot #audio-toggle{visibility:hidden}</style></head>
+<title>Kesarganj — A River Crossing</title><link rel="icon" href="data:,"><style>''' + css + '''</style></head>
 <body><canvas id="view" aria-label="Kesarganj town"></canvas>
 <canvas id="compass" width="224" height="160" aria-label="Nearby routes and compass" hidden></canvas>
 <header><div class="kicker">Yoru Watercolor  /  River Crossing</div><h1>Kesarganj</h1><p id="mode">Loading the town…</p></header>

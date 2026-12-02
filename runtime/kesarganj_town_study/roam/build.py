@@ -148,12 +148,12 @@ def main() -> None:
         blender = find_blender()
         b_args = [blender, "-b", "-t", str(args.threads), "--python-exit-code", "1"]
         out_dir.mkdir(parents=True, exist_ok=True)
-        run_step([*b_args, "--python", "scene.py", "--", str(out_dir / "stone"), "--stone-study", "--no-render", "--save-blend"], STUDY_DIR, env, "Stage 1: scene.py")
-        run_step([blender, "-b", str(out_dir / "stone" / "Kesarganj - Town Blockout.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", "rhea_ghat.py", "--", str(actor), str(out_dir / "rhea")], STUDY_DIR, env, "Stage 2: rhea_ghat.py")
-        run_step([blender, "-b", str(out_dir / "rhea" / "rhea-stair.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", "storybook_ghat.py", "--", str(out_dir / "story"), "--skip-render"], STUDY_DIR, env, "Stage 3: storybook_ghat.py")
-        run_step([blender, "-b", str(out_dir / "story" / "storybook-ghat.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", "storybook_finish.py", "--", str(out_dir / "finish"), "--skip"], STUDY_DIR, env, "Stage 4: storybook_finish.py")
-        run_step([blender, "-b", str(out_dir / "finish" / "monsoon-finish.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", "storybook_air.py", "--", str(out_dir / "air"), "skip", "moderate"], STUDY_DIR, env, "Stage 5: storybook_air.py")
-        run_step([blender, "-b", str(out_dir / "air" / "monsoon-air.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", "roam/export_roam.py", "--", ".", str(build_dir), str(out_dir / "finish" / "finish-checks.json")], STUDY_DIR, env, f"Stage 6: export_roam.py ({args.look})")
+        run_step([*b_args, "--python", str(STUDY_DIR / "scene.py"), "--", str(out_dir / "stone"), "--stone-study", "--no-render", "--save-blend"], STUDY_DIR, env, "Stage 1: scene.py")
+        run_step([blender, "-b", str(out_dir / "stone" / "Kesarganj - Town Blockout.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", str(STUDY_DIR / "rhea_ghat.py"), "--", str(actor), str(out_dir / "rhea")], STUDY_DIR, env, "Stage 2: rhea_ghat.py")
+        run_step([blender, "-b", str(out_dir / "rhea" / "rhea-stair.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", str(STUDY_DIR / "storybook_ghat.py"), "--", str(out_dir / "story"), "--skip-render"], STUDY_DIR, env, "Stage 3: storybook_ghat.py")
+        run_step([blender, "-b", str(out_dir / "story" / "storybook-ghat.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", str(STUDY_DIR / "storybook_finish.py"), "--", str(out_dir / "finish"), "--skip"], STUDY_DIR, env, "Stage 4: storybook_finish.py")
+        run_step([blender, "-b", str(out_dir / "finish" / "monsoon-finish.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", str(STUDY_DIR / "storybook_air.py"), "--", str(out_dir / "air"), "skip", "moderate"], STUDY_DIR, env, "Stage 5: storybook_air.py")
+        run_step([blender, "-b", str(out_dir / "air" / "monsoon-air.blend"), "-t", str(args.threads), "--python-exit-code", "1", "--python", str(STUDY_DIR / "roam/export_roam.py"), "--", str(STUDY_DIR), str(build_dir), str(out_dir / "finish" / "finish-checks.json")], STUDY_DIR, env, f"Stage 6: export_roam.py ({args.look})")
 
     pack_cmd = [sys.executable, str(ROAM_DIR / "pack.py"), str(build_dir), str(html_path)]
     if args.three:
@@ -181,7 +181,7 @@ def main() -> None:
             [
                 blender, "-b", str(out_dir / "air" / "monsoon-air.blend"),
                 "-t", str(args.threads), "--python-exit-code", "1",
-                "--python", "roam/export_ue5.py", "--", str(args.ue5_dir.resolve()),
+                "--python", str(STUDY_DIR / "roam/export_ue5.py"), "--", str(args.ue5_dir.resolve()),
             ],
             STUDY_DIR, env, "Export Unreal Engine 5 pack (GLB + FBX)",
         )

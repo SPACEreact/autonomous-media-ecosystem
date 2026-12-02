@@ -122,24 +122,6 @@ LOOKDEV_HTML = """<!doctype html>
     color: #151c19;
     border-color: #ffd98a;
   }
-  #audio-toggle {
-    position: fixed;
-    z-index: 38;
-    right: clamp(12px, 3vw, 29px);
-    top: calc(max(12px, env(safe-area-inset-top)) + 134px);
-    min-height: 34px;
-    padding: 6px 10px;
-    font-size: 12px;
-    border-radius: 7px;
-    background: rgba(18, 28, 25, 0.85);
-    backdrop-filter: blur(8px);
-    color: #f4ebd4;
-    border: 1px solid rgba(244, 235, 212, 0.24);
-  }
-  body.filming #audio-toggle,
-  body.phone-shot #audio-toggle {
-    visibility: hidden;
-  }
 </style>
 </head>
 <body>

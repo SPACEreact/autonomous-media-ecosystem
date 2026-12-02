@@ -51,9 +51,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setPixelRatio(1.0);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
   renderer.info.autoReset = false;
 
   const scene = new THREE.Scene();
@@ -68,6 +65,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const sunDirUniform = { value: new THREE.Vector3(Math.cos(-0.98) * Math.cos(0.24), Math.sin(-0.98) * Math.cos(0.24), Math.sin(0.24)).normalize() };
   const timeUniform = { value: 0.0 };
   const nightUniform = { value: 0.0 };
+  const eveningUniform = { value: 0.0 };
   const shadowTintUniform = { value: new THREE.Color(0x555686) };
   const warmLiftUniform = { value: new THREE.Color(0xfff0c8) };
 
@@ -99,13 +97,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   scene.add(bounce);
 
   const sun = new THREE.DirectionalLight(0xffd696, 2.75);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 0.5, far: 140 });
-  sun.shadow.camera.up.set(0, 0, 1);
-  sun.shadow.normalBias = 0.12;
-  sun.shadow.bias = -0.0005;
-  sun.shadow.autoUpdate = false;
   scene.add(sun, sun.target);
 
   // Build cached role materials via createWatercolorMaterial (#75, #118)
@@ -139,7 +130,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         washMap,
         secondWashMap,
         paperMap,
-        edgeMap: (matRole === 'road' || matRole === 'ground') ? edgeMap : null,
+        edgeMap: ['road', 'ground', 'plaster'].includes(matRole) ? edgeMap : null,
         edgeBounds,
         vertexColors: true,
         doubleSide: true,
@@ -149,6 +140,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         nightUniform,
         shadowTintUniform,
         warmLiftUniform,
+        eveningUniform,
         timeUniform,
       });
     } else {
@@ -177,7 +169,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     }
 
     const isRidge = m.name.startsWith('Distant ridge') || m.name.startsWith('South ridge');
-    if (m.name === 'warm windows' || m.flag === 9) {
+    if (m.name === 'lamp' || m.name === 'warm windows' || m.flag === 9) {
       return { role: 'warm_window', castShadow: false, receiveShadow: false, filterMode: 'chunk' };
     }
     if (m.flag === 8) {
@@ -473,18 +465,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     return root;
   }
 
-  function kp_setRootCastShadow(root, enabled) {
-    if (!root || !root.traverse) return;
-    if (!root.userData) root.userData = {};
-    const flag = Boolean(enabled);
-    if (root.userData.__kpCastShadow === flag) return;
-    root.userData.__kpCastShadow = flag;
-    root.traverse((o) => {
-      if (o && o.isMesh && o.name !== 'character-shadow-pool') {
-        o.castShadow = flag;
-      }
-    });
-  }
 
   const castHolders = new Set();
   const castFaceEntries = [];
@@ -594,15 +574,14 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   if (deck) scene.add(deck);
   if (witness) scene.add(witness);
 
-  const post = typeof createPaperPostPipeline === 'function'
-    ? createPaperPostPipeline(renderer, paperMap)
-    : null;
-
   if (typeof window !== 'undefined') {
     Object.defineProperty(window, '__kesarganjLook', {
       configurable: true,
       value: Object.freeze({
         style: 'paper-watercolor-slice',
+        contactWash: Boolean(turnoff),
+        postProcessing: false,
+        shadowMaps: false,
         staticBatches: staticMeshCount,
         staticTriangles: staticTriCount,
         sliceStats: slice ? slice.stats : null,
@@ -635,9 +614,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   }
 
   const direction = new THREE.Vector3();
-  const shadowTarget = new THREE.Vector3(1e5, 0, 0);
-  const lastSunDir = new THREE.Vector3(1e5, 0, 0);
-  let lastShadowTod = -999;
   const todScratch = {
     horizon: new THREE.Color(),
     zenith: new THREE.Color(),
@@ -676,39 +652,17 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const cWarmLiftNight = new THREE.Color(0x5d75a8);
 
   const cWinDay = new THREE.Color(0xcabca0);
-  const cWinNight = new THREE.Color(0xffd274);
+  const cWinNight = new THREE.Color(0xffb943);
   const cLampDay = new THREE.Color(0xd9c89f);
   const cLampNight = new THREE.Color(0xffdf8a);
 
-  const cGradeWarmMorning = new THREE.Color(0xffe4c6);
-  const cGradeWarmDay = new THREE.Color(0xffe4be);
-  const cGradeWarmGolden = new THREE.Color(0xffd798);
-  const cGradeWarmNight = new THREE.Color(0x223358);
-
-  const cGradeCoolMorning = new THREE.Color(0x8cc2e8);
-  const cGradeCoolDay = new THREE.Color(0xaacae4);
-  const cGradeCoolGolden = new THREE.Color(0xb6cae6);
-  const cGradeCoolNight = new THREE.Color(0x16223d);
-
-  const cGradeShMorning = new THREE.Color(0x3b6c94);
-  const cGradeShDay = new THREE.Color(0x52749a);
-  const cGradeShGolden = new THREE.Color(0x555686);
-  const cGradeShNight = new THREE.Color(0x1c2b52);
-
-  const cGradeHiMorning = new THREE.Color(0xfff6e4);
-  const cGradeHiDay = new THREE.Color(0xfff5e0);
-  const cGradeHiGolden = new THREE.Color(0xffdfa8);
-  const cGradeHiNight = new THREE.Color(0x9bb6e6);
-
-  const gradeOpts = {
-    night: 0.0,
-    warmHaze: new THREE.Color(0xffd798),
-    coolHaze: new THREE.Color(0xb6cae6),
-    gradeShadow: new THREE.Color(0x555686),
-    gradeHighlight: new THREE.Color(0xffdfa8),
-    sunBeam: 0.36,
-    vignette: 0.22,
-  };
+  const cEveningSky = new THREE.Color(0x8591a5);
+  const cEveningMid = new THREE.Color(0xe7c8ab);
+  const cEveningHorizon = new THREE.Color(0xffe0ab);
+  const cEveningAir = new THREE.Color(0xc6b79c);
+  const cEveningFill = new THREE.Color(0x95a4d4);
+  const cEveningGround = new THREE.Color(0xa48b62);
+  const cEveningSun = new THREE.Color(0xffc781);
 
   const castFrustum = new THREE.Frustum();
   const projScreenMatrix = new THREE.Matrix4();
@@ -736,7 +690,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   }
 
   return (roam, yaw, tilt, time, ferry, shot, night = 0, env = null) => {
-    const frameStartMs = perf ? perf.beginFrame() : 0;
     renderer.info.reset();
 
     const dt = previous === null ? 1 / 60 : Math.max(0, Math.min(0.15, time - previous));
@@ -787,32 +740,42 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       effNight = Math.max(effNight, k.night || 0);
       const hr = ((tod % 24) + 24) % 24;
       const goldenBand = Math.max(0, 1.0 - Math.abs(hr - 17.15) / 2.1);
+      const evening = 1.0 - THREE.MathUtils.smoothstep(Math.abs(hr - 17.75), 0.15, 1.05);
+      eveningUniform.value = evening;
       const dawnBand = Math.max(0, 1.0 - Math.abs(hr - 6.35) / 1.8);
       const morningBand = Math.max(0, 1.0 - Math.abs(hr - 7.3) / 2.8);
       const dayToMorning = morningBand * (1.0 - goldenBand) * (1.0 - effNight);
       sunsetFactor = Math.max(goldenBand, dawnBand * 0.45) * (1.0 - effNight);
       lanternGlow = Math.max(
-        effNight,
-        THREE.MathUtils.smoothstep(hr, 16.2, 18.6) * 0.50 +
+        effNight, evening * 0.70,
+        THREE.MathUtils.smoothstep(hr, 16.2, 18.4) * 0.76 +
           (hr < 6.4 ? THREE.MathUtils.smoothstep(6.4 - hr, 0, 1.8) * 0.65 : 0)
       );
 
-      const az = k.sunAz;
-      const elev = k.sunElev;
+      const az = THREE.MathUtils.lerp(k.sunAz, -1.05, evening);
+      const elev = THREE.MathUtils.lerp(k.sunElev, 0.27, evening);
       sunDirUniform.value.set(Math.cos(az) * Math.cos(elev), Math.sin(az) * Math.cos(elev), Math.sin(elev)).normalize();
-      sun.color.copy(k.sunColor).lerp(cSunMorning, dayToMorning * 0.65).lerp(cMoonLight, effNight * 0.84);
+      sun.position.copy(sunDirUniform.value).multiplyScalar(68);
+      sun.color.copy(k.sunColor).lerp(cSunMorning, dayToMorning * 0.65).lerp(cMoonLight, effNight * 0.84).lerp(cEveningSun, evening);
       sun.intensity = THREE.MathUtils.lerp(Math.max(0.40, k.sunIntensity * 0.94), 0.22, effNight);
       ambient.color.copy(k.ambientColor).lerp(warmPaper, 0.28 * (1.0 - effNight * 0.85));
       ambient.groundColor.copy(k.ambientGround).lerp(warmPaper, 0.36 * (1.0 - effNight * 0.88));
       ambient.intensity = THREE.MathUtils.lerp(k.ambientIntensity * 1.38, 0.68, effNight);
       bounce.intensity = THREE.MathUtils.lerp(Math.max(0.55, k.bounceIntensity * 1.15), 0.22, effNight);
       scene.fog.color.copy(k.fog).lerp(cSkyHorMorning, dayToMorning * 0.35);
-      scene.fog.density = k.fogDensity * THREE.MathUtils.lerp(0.38, 0.28, effNight) * fogMult;
+      scene.fog.color.lerp(cEveningAir, evening);
+      scene.fog.density = THREE.MathUtils.lerp(k.fogDensity * THREE.MathUtils.lerp(0.38, 0.28, effNight), 0.0105, evening) * fogMult;
+      ambient.color.lerp(cEveningFill, evening);
+      ambient.groundColor.lerp(cEveningGround, evening);
+      ambient.intensity *= 1 - evening * 0.18;
+      bounce.intensity *= 1 - evening * 0.22;
 
       skyTopU.value.copy(k.zenith).lerp(cSkyTopMorning, dayToMorning * 0.72);
       skyHorU.value.copy(k.horizon).lerp(cSkyHorMorning, dayToMorning * 0.60);
       cMid.copy(cDayMid).lerp(cMorningMid, dayToMorning).lerp(cWarmMid, goldenBand).lerp(cNightMid, effNight * 0.92);
-      skyMidU.value.copy(cMid);
+      skyTopU.value.lerp(cEveningSky, evening);
+      skyHorU.value.lerp(cEveningHorizon, evening);
+      skyMidU.value.copy(cMid).lerp(cEveningMid, evening);
       skySunGlowU.value.copy(cSunGlow).lerp(cSunGlowMorning, dayToMorning * 0.75).lerp(cSunGlowNight, effNight * 0.85);
 
       skyNightU.value = effNight;
@@ -824,57 +787,10 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       shadowTintUniform.value.copy(cShTintDay).lerp(cShTintMorning, dayToMorning).lerp(cShTintGolden, goldenBand).lerp(cShTintNight, effNight);
       warmLiftUniform.value.copy(cWarmLiftDay).lerp(cWarmLiftGolden, goldenBand).lerp(cWarmLiftNight, effNight);
 
-      // Update split-tone color grading & warm windows/lamps smoothly across Morning / Day / Golden / Night
-      gradeOpts.night = effNight;
-      gradeOpts.warmHaze
-        .copy(cGradeWarmDay)
-        .lerp(cGradeWarmMorning, dayToMorning)
-        .lerp(cGradeWarmGolden, goldenBand)
-        .lerp(cGradeWarmNight, effNight);
-      gradeOpts.coolHaze
-        .copy(cGradeCoolDay)
-        .lerp(cGradeCoolMorning, dayToMorning)
-        .lerp(cGradeCoolGolden, goldenBand)
-        .lerp(cGradeCoolNight, effNight);
-      gradeOpts.gradeShadow
-        .copy(cGradeShDay)
-        .lerp(cGradeShMorning, dayToMorning)
-        .lerp(cGradeShGolden, goldenBand)
-        .lerp(cGradeShNight, effNight);
-      gradeOpts.gradeHighlight
-        .copy(cGradeHiDay)
-        .lerp(cGradeHiMorning, dayToMorning)
-        .lerp(cGradeHiGolden, goldenBand)
-        .lerp(cGradeHiNight, effNight);
-      gradeOpts.sunBeam = THREE.MathUtils.lerp(
-        0.20 - dayToMorning * 0.04 + goldenBand * 0.16,
-        0.0,
-        effNight
-      );
-      gradeOpts.vignette = THREE.MathUtils.lerp(
-        0.16 - dayToMorning * 0.02 + goldenBand * 0.06,
-        0.32,
-        effNight
-      );
     }
 
     if (warmWindowMat) warmWindowMat.color.copy(cWinDay).lerp(cWinNight, lanternGlow);
     if (emissiveLampMat) emissiveLampMat.color.copy(cLampDay).lerp(cLampNight, lanternGlow);
-
-    // Update sun shadow map whenever camera moves > 3m, sun direction shifts > 0.002, or TOD changes
-    if (
-      shadowTarget.distanceToSquared(camera.position) > 9.0 ||
-      lastSunDir.distanceTo(sunDirUniform.value) > 0.002 ||
-      Math.abs(tod - lastShadowTod) > 0.04
-    ) {
-      shadowTarget.copy(camera.position);
-      lastSunDir.copy(sunDirUniform.value);
-      lastShadowTod = tod;
-      sun.target.position.copy(shadowTarget);
-      sun.position.copy(shadowTarget).addScaledVector(sunDirUniform.value, 68);
-      sun.shadow.needsUpdate = true;
-      renderer.shadowMap.needsUpdate = true;
-    }
 
     timeUniform.value = time;
     wind?.update(time, dt);
@@ -892,7 +808,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     const activeCast = [];
     const maxCastDistSq = 105 * 105;
     const nearRadiusSq = 28 * 28;
-    const shadowDistSq = 36 * 36;
     for (const hObj of castHolders) {
       if (!hObj || !hObj.position) continue;
       const hx = hObj.position.x;
@@ -905,16 +820,14 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         tmpCastSphere.center.set(hx, hy, hz + 0.9);
         const inFrustum = d2 <= nearRadiusSq || castFrustum.intersectsSphere(tmpCastSphere);
         const sortKey = inFrustum ? d2 : d2 + 16000;
-        activeCast.push({ hObj, d2, sortKey });
+        activeCast.push({ hObj, sortKey });
       } else {
         hObj.visible = false;
-        kp_setRootCastShadow(hObj, false);
       }
     }
     activeCast.sort((a, b) => a.sortKey - b.sortKey);
 
     let visCount = 0;
-    let shadowCount = 0;
     const visVibes = new Set();
     for (let i = 0; i < activeCast.length; i++) {
       const entry = activeCast[i];
@@ -924,11 +837,6 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         visCount++;
         const vid = entry.hObj.userData?.vibeId || entry.hObj.userData?.vibeName;
         if (vid) visVibes.add(vid);
-        const allowShadow = shadowCount < 8 && entry.d2 <= shadowDistSq;
-        kp_setRootCastShadow(entry.hObj, allowShadow);
-        if (allowShadow) shadowCount++;
-      } else {
-        kp_setRootCastShadow(entry.hObj, false);
       }
     }
     castVisibleSummary = {
@@ -941,13 +849,9 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     charLook?.update(time, dt, eye, effNight);
     faceRig?.update(time, dt, eye);
 
-    if (post) {
-      post.render(scene, camera, time, sunDirUniform.value, gradeOpts);
-    } else {
-      renderer.setRenderTarget(null);
-      renderer.render(scene, camera);
-    }
+    renderer.info.reset();
+    renderer.render(scene, camera);
 
-    perf?.endFrame(frameStartMs);
+    perf?.tick();
   };
 }
