@@ -430,13 +430,14 @@ function kp_buildCanopyRosetteGeo() {
 function kp_buildRootCollarGeo() {
   const segs = 20;
   const rings = [
-    { z: -0.28, r: 1.52, lobe: 0.34, moss: 0.92 },
-    { z: 0.00, r: 1.18, lobe: 0.20, moss: 0.60 },
-    { z: 0.24, r: 0.76, lobe: 0.08, moss: 0.22 },
-    { z: 0.48, r: 0.48, lobe: 0.02, moss: 0.04 },
-    { z: 0.72, r: 0.34, lobe: 0.00, moss: 0.0 },
+    { z: -0.22, r: 1.56, lobe: 0.42, moss: 0.94 },
+    { z: 0.02, r: 1.14, lobe: 0.26, moss: 0.62 },
+    { z: 0.24, r: 0.72, lobe: 0.10, moss: 0.22 },
+    { z: 0.50, r: 0.44, lobe: 0.02, moss: 0.04 },
+    { z: 0.76, r: 0.31, lobe: 0.00, moss: 0.0 },
   ];
   const positions = [], uvs = [], colors = [], indices = [];
+  const cTmp = new THREE.Color();
   for (let ri = 0; ri < rings.length; ri++) {
     const ring = rings[ri];
     const v = ri / (rings.length - 1);
@@ -444,21 +445,20 @@ function kp_buildRootCollarGeo() {
       const u = s / segs;
       const ang = u * Math.PI * 2;
       const buttress = Math.max(0, Math.cos(ang * 5.0 + 0.35));
-      const longRoot = Math.pow(Math.max(0, Math.cos(ang - 0.64)), 15);
+      const longRoot = Math.pow(Math.max(0, Math.cos(ang - 0.64)), 14);
       const taper = (1 - v) * (1 - v);
-      const rad = ring.r * (1.0 + ring.lobe * buttress * buttress + taper * longRoot * 0.79 + 0.04 * Math.sin(ang * 8.0) * (1 - v));
-      const zw = ring.z + (ri === rings.length - 1 ? 0.06 * Math.sin(ang * 5.0) : 0.035 * buttress * (1 - v));
+      const rad = ring.r * (1.0 + ring.lobe * buttress * buttress + taper * longRoot * 0.96 + 0.05 * Math.sin(ang * 8.0) * (1 - v));
+      const zw = ring.z + (ri === rings.length - 1 ? 0.06 * Math.sin(ang * 5.0) : 0.04 * buttress * (1 - v));
       positions.push(Math.cos(ang) * rad, Math.sin(ang) * rad, zw);
       uvs.push(u * 1.5, v * 0.45);
 
-      // Dark umber-sepia matching trunk bark seamlessly at top, tapering to deep mossy olive-umber soil contact at ground
-      const m = ring.moss * (0.55 + 0.45 * buttress);
-      const barkSeam = 0.20 + 0.05 * (1.0 - v);
-      colors.push(
-        barkSeam * (1 - m) + 0.14 * m,
-        (barkSeam - 0.04) * (1 - m) + 0.22 * m,
-        (barkSeam - 0.09) * (1 - m) + 0.11 * m
-      );
+      // Convert sRGB bark/moss tones to linear: dark sepia-umber bark [0.22, 0.15, 0.10] -> dark velvety moss [0.16, 0.24, 0.11]
+      const m = ring.moss * (0.58 + 0.42 * buttress);
+      const sr = 0.22 * (1 - m) + 0.16 * m;
+      const sg = 0.15 * (1 - m) + 0.24 * m;
+      const sb = 0.10 * (1 - m) + 0.11 * m;
+      cTmp.setRGB(sr, sg, sb, THREE.SRGBColorSpace);
+      colors.push(cTmp.r, cTmp.g, cTmp.b);
     }
   }
   const stride = segs + 1;
@@ -616,6 +616,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   const shadowTintU = (skyUniforms && (skyUniforms.shadowTint || skyUniforms.uShadowTint)) || { value: new THREE.Color(0x525d8e) };
   const warmLiftU = (skyUniforms && (skyUniforms.warmLift || skyUniforms.uWarmLift)) || { value: new THREE.Color(0xfff1cf) };
   const glowU = (skyUniforms && (skyUniforms.glow || skyUniforms.uGlow || skyUniforms.uWpGlow)) || { value: 0.50 };
+  const eveningU = (skyUniforms && (skyUniforms.evening || skyUniforms.uEvening || skyUniforms.uWpEvening)) || { value: 0.0 };
   const sliceMat = (opts) => kp_makeMaterial({
     paperMap,
     sunDirUniform,
@@ -625,6 +626,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     shadowTintUniform: shadowTintU,
     warmLiftUniform: warmLiftU,
     glowUniform: glowU,
+    eveningUniform: eveningU,
     timeUniform,
     ...opts,
   });
@@ -665,7 +667,6 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   //    & Bark-Matched Mossy Root Collars (1 InstancedMesh) across ENTIRE Kesarganj map
   // ---------------------------------------------------------------------------
   const canopyCells = new Map();
-  const trunkF5Coverage = new Set();
   const missingTrunkCells = new Map();
   const trunkFlares = [];
   const seenTrunks = new Set();
@@ -689,10 +690,9 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
           const rad = Math.max(0.85, Math.max(c.maxx - c.minx, c.maxy - c.miny, c.maxz - c.minz) * 0.5);
           const inHero = cx >= 28 && cx <= 74 && cy >= 134 && cy <= 186;
           const inHub = !inHero && isLandmarkZone(cx, cy);
-          const cell = inHero ? 3.80 : (inHub ? 6.00 : 9.60);
+          const cell = inHero ? 3.80 : (inHub ? 6.00 : 10.50);
           const tier = inHero ? 2 : (inHub ? 1 : 0);
           const key = `${tier}:${Math.round(cx / cell)}:${Math.round(cy / cell)}:${Math.round(cz / cell)}`;
-          trunkF5Coverage.add(`${Math.round(cx / 9.5)}:${Math.round(cy / 9.5)}`);
           let slot = canopyCells.get(key);
           if (!slot) {
             slot = { x: cx, y: cy, z: cz, rad, n: 1, inHero, inHub };
@@ -717,9 +717,9 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
           const inHero = cx >= 28 && cx <= 74 && cy >= 134 && cy <= 186;
           const inHub = !inHero && isLandmarkZone(cx, cy);
 
-          // Record trunk crown peak fallback for any trunk outside dense Turnoff hero missing flag===5 foliage
-          const mCell = inHub ? 6.0 : 9.6;
-          const mKey = `${Math.round(cx / mCell)}:${Math.round(cy / mCell)}`;
+          // Record trunk crown peak fallback for any trunk missing flag===5 foliage nearby
+          const mCell = inHero ? 3.5 : (inHub ? 4.4 : 4.8);
+          const mKey = `${Math.round(cx / mCell)}:${Math.round(cy / mCell)}:${Math.round(c.maxz / 4.0)}`;
           const prev = missingTrunkCells.get(mKey);
           if (!prev || c.maxz > prev.maxz) {
             missingTrunkCells.set(mKey, {
@@ -766,19 +766,33 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     }
   }
 
-  // Merge any bare trunk tops that didn't match an F5 crown within +-1 cell into canopyCells so 0 skeletons remain!
+  // Merge any bare trunk tops that lack an actual F5 canopy nearby in XY + Z so 0 bare skeletons remain
+  const f5CanopyList = Array.from(canopyCells.values());
+  let fallbackTrunkCount = 0;
   for (const tc of missingTrunkCells.values()) {
-    const gx = Math.round(tc.x / 9.5);
-    const gy = Math.round(tc.y / 9.5);
-    let hasF5 = false;
-    for (let dx = -1; dx <= 1 && !hasF5; dx++) {
-      for (let dy = -1; dy <= 1 && !hasF5; dy++) {
-        if (trunkF5Coverage.has(`${gx + dx}:${gy + dy}`)) hasF5 = true;
+    let hasCanopy = false;
+    for (let i = 0; i < f5CanopyList.length; i++) {
+      const c = f5CanopyList[i];
+      if (
+        Math.hypot(c.x - tc.x, c.y - tc.y) <= 4.4 &&
+        c.z >= tc.maxz - 2.4 &&
+        c.z <= tc.maxz + 6.5
+      ) {
+        hasCanopy = true;
+        break;
       }
     }
-    if (!hasF5) {
-      canopyCells.set(`fb:${gx}:${gy}:${Math.round(tc.z / 5)}`, {
-        x: tc.x, y: tc.y, z: tc.z, rad: tc.rad, n: 1, inHero: tc.inHero, inHub: tc.inHub,
+    if (!hasCanopy) {
+      fallbackTrunkCount++;
+      canopyCells.set(`fb:${Math.round(tc.x)}:${Math.round(tc.y)}:${Math.round(tc.maxz)}`, {
+        x: tc.x,
+        y: tc.y,
+        z: tc.maxz - 0.10,
+        rad: kp_clamp(tc.rad * 1.18, 2.25, 4.10),
+        n: 1,
+        inHero: tc.inHero,
+        inHub: tc.inHub,
+        isFallback: true,
       });
     }
   }
@@ -799,24 +813,37 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     }
   }
 
+  // Prioritize Hero, Hub, and fallback crowns ahead of far forest F5 entries so rosette cap never starves visible crowns
+  const orderedCanopies = Array.from(canopyCells.values()).sort((a, b) => {
+    const pa = (a.isFallback ? 3 : 0) + (a.inHero ? 2 : (a.inHub ? 1 : 0));
+    const pb = (b.isFallback ? 3 : 0) + (b.inHero ? 2 : (b.inHub ? 1 : 0));
+    return pb - pa;
+  });
+
   const canopyLobes = [];
   const canopyRosettes = [];
-  for (const c of canopyCells.values()) {
+  const maxRosettes = 2500;
+  for (const c of orderedCanopies) {
     const cb = colZBounds.get(`${Math.round(c.x / 6)}:${Math.round(c.y / 6)}`) || { minZ: c.z - 2, maxZ: c.z + 2 };
     const crownT = kp_clamp((c.z - cb.minZ) / Math.max(1.8, cb.maxZ - cb.minZ), 0, 1);
     const tone = kp_clamp(crownT * 0.78 + (rng() - 0.5) * 0.14, 0, 1);
 
-    // Compact recessed inner wash core (~0.80x) tucked inside outer layered watercolor rosettes
+    // Compact recessed inner wash core (~0.70x) tucked well inside airy outer watercolor rosettes
     const coreScale = c.inHero
+      ? kp_clamp(c.rad * 0.64, 0.75, 1.38)
+      : c.inHub
+        ? kp_clamp(c.rad * 0.78, 0.95, 1.72)
+        : kp_clamp(c.rad * 0.96, 1.25, 2.15);
+    const outerScale = c.inHero
       ? kp_clamp(c.rad * 0.92, 1.05, 1.98)
       : c.inHub
         ? kp_clamp(c.rad * 1.10, 1.30, 2.35)
         : kp_clamp(c.rad * 1.30, 1.65, 2.85);
     const coreTint = tone > 0.62
-      ? (rng() > 0.45 ? 0x9ec454 : 0x8eb84a)
+      ? (rng() > 0.45 ? 0xb4d25a : 0xa6c650)
       : tone > 0.32
-        ? (rng() > 0.5 ? 0x5c9148 : 0x4f8442)
-        : (rng() > 0.5 ? 0x3b6c4e : 0x427556);
+        ? (rng() > 0.5 ? 0x7ca64e : 0x6e9846)
+        : (rng() > 0.5 ? 0x46725a : 0x4e7c62);
     canopyLobes.push({
       x: c.x + (rng() - 0.5) * 0.28,
       y: c.y + (rng() - 0.5) * 0.28,
@@ -830,13 +857,14 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       tint: coreTint,
     });
 
-    // Tiered layered watercolor foliage rosettes across the WHOLE TOWN (zero bare trunks, never capped short!)
-    const maxRosettes = 4000;
-    const rosetteCount = c.inHero ? (crownT > 0.45 ? 4 : 3) : (c.inHub ? 3 : 2);
+    // Tiered layered watercolor foliage rosettes across the WHOLE TOWN (zero bare trunks, capped <= 2500 for 60+ FPS)
+    const rosetteCount = c.isFallback
+      ? (c.inHero ? 4 : 3)
+      : (c.inHero ? (crownT > 0.45 ? 4 : 3) : (c.inHub ? 3 : 2));
     for (let r = 0; r < rosetteCount && canopyRosettes.length < maxRosettes; r++) {
       const ang = (r / rosetteCount) * Math.PI * 2 + rng() * 1.45;
-      const radial = coreScale * (c.inHero ? (0.42 + rng() * 0.46) : (0.46 + rng() * 0.48));
-      const zBias = (crownT - 0.42) * 0.90 + (rng() - 0.42) * coreScale * 0.58;
+      const radial = outerScale * (c.inHero ? (0.42 + rng() * 0.46) : (0.46 + rng() * 0.48));
+      const zBias = (crownT - 0.42) * 0.90 + (rng() - 0.42) * outerScale * 0.58;
       const rTone = kp_clamp(crownT * 0.72 + (zBias > 0.15 ? 0.18 : -0.10) + (rng() - 0.5) * 0.18, 0, 1);
 
       let tileIdx = 1; // sage_mid_rosette
@@ -852,7 +880,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         rTint = rng() > 0.5 ? 0xd2e8de : 0xc6e0d8;
       }
 
-      const rScale = coreScale * (c.inHero ? (1.16 + rng() * 0.42) : (c.inHub ? (1.36 + rng() * 0.44) : (1.55 + rng() * 0.48)));
+      const rScale = outerScale * (c.inHero ? (1.16 + rng() * 0.42) : (c.inHub ? (1.36 + rng() * 0.44) : (1.55 + rng() * 0.48)));
       canopyRosettes.push({
         x: c.x + Math.cos(ang) * radial,
         y: c.y + Math.sin(ang) * radial,
@@ -885,6 +913,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     shadowTintUniform: shadowTintU,
     warmLiftUniform: warmLiftU,
     glowUniform: glowU,
+    eveningUniform: eveningU,
     timeUniform,
   });
   const canopyMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, Math.max(1, canopyLobes.length));
@@ -931,6 +960,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     shadowTintUniform: shadowTintU,
     warmLiftUniform: warmLiftU,
     glowUniform: glowU,
+    eveningUniform: eveningU,
     timeUniform,
   });
   const rosetteMesh = new THREE.InstancedMesh(rosetteGeo, rosetteMat, Math.max(1, canopyRosettes.length));
@@ -978,6 +1008,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     shadowTintUniform: shadowTintU,
     warmLiftUniform: warmLiftU,
     glowUniform: glowU,
+    eveningUniform: eveningU,
     timeUniform,
   });
   const rootMesh = new THREE.InstancedMesh(rootGeo, rootMat, Math.max(1, trunkFlares.length));
@@ -1324,6 +1355,47 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     }
   }
 
+  // Curated sunlit evening foreground meadow clusters (x in [61..82], y in [154..166])
+  // + lush pockets nestled between the framing right-foreground and left-midground tree roots
+  const meadowPocketSeeds = [
+    [63.2, 159.4], [65.5, 156.8], [67.8, 161.2], [70.4, 157.5],
+    [72.6, 163.4], [74.5, 158.8], [76.8, 155.8], [79.2, 160.2],
+    [66.2, 164.0], [69.0, 155.2], [73.8, 160.8], [77.6, 162.8],
+  ];
+  for (let pi = 0; pi < meadowPocketSeeds.length; pi++) {
+    const [mx, my] = meadowPocketSeeds[pi];
+    for (let s = 0; s < 5; s++) {
+      const px = mx + (vergeRng() - 0.5) * 1.95;
+      const py = my + (vergeRng() - 0.5) * 1.95;
+      if (!sampler.isSafeGround(px, py, 0.42)) continue;
+      const gz = sampler.sampleGroundZ(px, py, 5.2);
+      const sc = 0.46 + vergeRng() * 0.42;
+      const isFern = (s % 3 === 0);
+      grassFernItems.push({
+        x: px, y: py, z: gz - 0.030,
+        tileIdx: isFern ? 5 : 0,
+        sx: sc, sy: sc, sz: sc * (isFern ? 0.84 : 0.78),
+        yaw: vergeRng() * Math.PI * 2,
+        rx: isFern ? 0.16 : 0.06,
+        tint: isFern ? 0xe4f0a8 : 0xf6f8c8,
+      });
+      if (s < 3) {
+        const fRoll = vergeRng();
+        const fTile = fRoll < 0.44 ? 3 : (fRoll < 0.76 ? 6 : 1);
+        flowerVineItems.push({
+          x: px + (vergeRng() - 0.5) * 0.28,
+          y: py + (vergeRng() - 0.5) * 0.28,
+          z: gz - 0.022,
+          tileIdx: fTile,
+          sx: sc * 0.68, sy: sc * 0.68,
+          sz: sc * (fTile === 3 ? 0.90 : 0.72),
+          yaw: vergeRng() * Math.PI * 2,
+          tint: fTile === 3 ? 0xf8f0ff : (fTile === 6 ? 0xfff6d2 : 0xfffcf6),
+        });
+      }
+    }
+  }
+
   const heroGrassCount = grassFernItems.length - grassBeforeDrifts;
   const heroFlowerCount = flowerVineItems.length - flowersBeforeDrifts;
 
@@ -1582,6 +1654,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     shadowTintUniform: shadowTintU,
     warmLiftUniform: warmLiftU,
     glowUniform: glowU,
+    eveningUniform: eveningU,
     timeUniform,
   });
   const curbMesh = new THREE.InstancedMesh(curbGeo, curbMat, Math.max(1, curbSpots.length));
@@ -1872,6 +1945,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     shadowTintUniform: shadowTintU,
     warmLiftUniform: warmLiftU,
     glowUniform: glowU,
+    eveningUniform: eveningU,
     timeUniform,
   });
   const boulderMesh = new THREE.InstancedMesh(boulderGeo, boulderMat, boulderSpots.length);
@@ -1962,6 +2036,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     shadowTintUniform: shadowTintU,
     warmLiftUniform: warmLiftU,
     glowUniform: glowU,
+    eveningUniform: eveningU,
     timeUniform,
   });
   const clotheslineMesh = new THREE.Mesh(clotheslineGeo, clotheslineMat);
@@ -1995,9 +2070,9 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
 
   const smokeMat = new THREE.MeshBasicMaterial({
     map: smokeTex,
-    color: 0xfff8ec,
+    color: 0xfff6e6,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.42,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -2065,19 +2140,19 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
 
   const glowPlaneGeo = new THREE.PlaneGeometry(1.0, 1.0);
 
-  // Warm hearth interior doorway & window amber glow planes (`blueHouse` + `pinkCottage`, 1 InstancedMesh)
+  // Warm hearth interior doorway & window amber glow planes (NormalBlending prevents white-yellow blowout)
   const doorwayAuras = [
-    { house: blueHouse, u: 2.38, v: 0.52, h: 1.16, w: 1.06, zH: 1.74, tint: 0xffaa3c, haloR: 2.05 },
-    { house: blueHouse, u: 2.02, v: 0.60, h: 4.52, w: 0.88, zH: 1.12, tint: 0xffc656, haloR: 1.65 },
-    { house: pinkCottage, u: 2.18, v: 0.72, h: 1.16, w: 1.02, zH: 1.68, tint: 0xffa638, haloR: 1.48 },
-    { house: pinkCottage, u: 2.15, v: -0.95, h: 1.68, w: 0.94, zH: 0.90, tint: 0xffbc4c, haloR: 1.10 },
+    { house: blueHouse, u: 2.38, v: 0.52, h: 1.16, w: 1.06, zH: 1.74, tint: 0xffa034, haloR: 1.48 },
+    { house: blueHouse, u: 2.02, v: 0.60, h: 4.52, w: 0.88, zH: 1.12, tint: 0xffb84c, haloR: 1.18 },
+    { house: pinkCottage, u: 2.18, v: 0.72, h: 1.16, w: 1.02, zH: 1.68, tint: 0xffa034, haloR: 1.06 },
+    { house: pinkCottage, u: 2.15, v: -0.95, h: 1.68, w: 0.94, zH: 0.90, tint: 0xffb84c, haloR: 0.80 },
   ];
   const interiorGlowMat = new THREE.MeshBasicMaterial({
     map: glowHaloMap,
     color: 0xffffff,
     transparent: true,
-    opacity: 0.85,
-    blending: THREE.AdditiveBlending,
+    opacity: 0.78,
+    blending: THREE.NormalBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -2110,7 +2185,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     map: glowHaloMap,
     color: 0xffffff,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.38,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -2132,7 +2207,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   if (lanternHaloMesh.instanceColor) lanternHaloMesh.instanceColor.needsUpdate = true;
   group.add(lanternHaloMesh);
 
-  const fireflyCount = 112;
+  const fireflyCount = 136;
   const fireflyMat = new THREE.MeshBasicMaterial({
     map: glowHaloMap,
     color: 0xffffff,
@@ -2150,6 +2225,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   const fireflyZones = [
     { x0: 47.5, w: 6.0, y0: 153.5, h: 16.5, defZ: 5.4, n: 18 }, // Turnoff cottages
     { x0: 55.5, w: 18.0, y0: 148.0, h: 28.0, defZ: 5.2, n: 34 }, // Turnoff pasture, meadow clearing & framing trees
+    { x0: 48.0, w: 26.0, y0: 152.0, h: 18.0, defZ: 5.3, n: 24 }, // Delicate twilight pollen/firefly motes in evening clearing
     { x0: 66.0, w: 14.0, y0: 88.0, h: 18.0, defZ: 2.8, n: 20 }, // Village Chowk / Kabir's tapri
     { x0: 21.0, w: 14.0, y0: 93.0, h: 26.0, defZ: 4.3, n: 18 }, // Forest Grove & Pond
     { x0: 61.0, w: 15.0, y0: 50.0, h: 16.0, defZ: 1.5, n: 12 }, // Riverbank Ghat
@@ -2168,7 +2244,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         bz: gz + 0.45 + rng() * 2.1,
         phase: rng() * Math.PI * 2,
         speed: 0.65 + rng() * 0.95,
-        scale: 0.16 + rng() * 0.14,
+        scale: 0.09 + rng() * 0.07,
       });
       color.setHex(i % 3 === 0 ? 0xfff2a2 : (i % 3 === 1 ? 0xffe07a : 0xd8f68c), THREE.SRGBColorSpace);
       fireflyMesh.setColorAt(i, color);
@@ -2250,32 +2326,33 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     const { night, lanternGlow, glow } = deriveTodFactor(todState);
     if (todState && Number.isFinite(night)) nightU.value = night;
     if (todState && Number.isFinite(glow)) glowU.value = glow;
+    if (todState && Number.isFinite(todState.evening)) eveningU.value = kp_clamp(todState.evening, 0, 1);
 
     const effGlow = kp_clamp(Math.max(lanternGlow, glow), 0, 1.25);
 
-    // Warm hearth interior doorway & window glows
+    // Warm hearth interior doorway & window glows (NormalBlending capped at 0.78 -> zero white/yellow blowout)
     interiorGlowMesh.visible = effGlow > 0.04;
-    interiorGlowMat.opacity = kp_clamp(effGlow * 0.72, 0, 0.74);
+    interiorGlowMat.opacity = kp_clamp(effGlow * 0.78, 0, 0.78);
 
-    // Billboarded lantern flame cores, glow halos & exterior doorway tangerine spills
+    // Billboarded lantern flame cores, glow halos & exterior doorway tangerine spills (max opacity 0.38)
     const haloActive = effGlow > 0.02;
     lanternHaloMesh.visible = haloActive;
-    lanternHaloMat.opacity = kp_clamp(0.14 + effGlow * 0.40, 0, 0.54);
+    lanternHaloMat.opacity = kp_clamp(0.10 + effGlow * 0.28, 0, 0.38);
     for (let i = 0; i < lanternSpots.length; i++) {
       const flicker = 1.0 + 0.055 * Math.sin(t * 4.3 + i * 2.1) + 0.03 * Math.cos(t * 7.7 + i);
       if (lanternLights[i]) lanternLights[i].intensity = 4.6 * effGlow * flicker;
       if (haloActive) {
         const ls = lanternSpots[i];
         const billYaw = Math.atan2(ey - ls.y, ex - ls.x);
-        const pinkTrim = i === 0 ? 0.68 : 1.0;
+        const pinkTrim = i === 0 ? 0.65 : 0.85;
         // Tight flame core
         dummy.position.set(ls.x, ls.y, ls.z);
         dummy.rotation.set(Math.PI * 0.5, 0, billYaw + Math.PI * 0.5, 'ZYX');
-        dummy.scale.setScalar((0.26 + 0.14 * effGlow) * flicker * (i === 0 ? 0.82 : 1.0));
+        dummy.scale.setScalar((0.24 + 0.12 * effGlow) * flicker * (i === 0 ? 0.80 : 1.0));
         dummy.updateMatrix();
         lanternHaloMesh.setMatrixAt(i, dummy.matrix);
         // Soft wide golden spill halo
-        dummy.scale.setScalar((0.76 + 1.08 * effGlow) * flicker * pinkTrim);
+        dummy.scale.setScalar((0.68 + 0.88 * effGlow) * flicker * pinkTrim);
         dummy.updateMatrix();
         lanternHaloMesh.setMatrixAt(lanternSpots.length + i, dummy.matrix);
       }
@@ -2287,19 +2364,19 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         const billYaw = Math.atan2(ey - da.ay, ex - da.ax);
         dummy.position.set(da.ax, da.ay, da.az);
         dummy.rotation.set(Math.PI * 0.5, 0, billYaw + Math.PI * 0.5, 'ZYX');
-        dummy.scale.setScalar(da.haloR * (0.45 + 0.65 * effGlow) * flicker);
+        dummy.scale.setScalar(da.haloR * (0.42 + 0.58 * effGlow) * flicker);
         dummy.updateMatrix();
         lanternHaloMesh.setMatrixAt(lanternSpots.length * 2 + i, dummy.matrix);
       }
       lanternHaloMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Drifting evening/night fireflies & warm twilight dust motes
+    // Drifting evening/night fireflies & warm twilight pollen motes
     const ffFactor = kp_clamp((effGlow - 0.14) / 0.86, 0, 1);
     fireflyMesh.visible = ffFactor > 0.02;
-    fireflyMat.opacity = 0.92 * ffFactor;
+    fireflyMat.opacity = 0.86 * ffFactor;
     if (fireflyMesh.visible) {
-      for (let i = 0; i < fireflyCount; i++) {
+      for (let i = 0; i < fireflyStates.length; i++) {
         const ff = fireflyStates[i];
         const wx = ff.bx + Math.sin(t * ff.speed + ff.phase) * 0.85 + Math.cos(t * 0.35 + i) * 0.35;
         const wy = ff.by + Math.cos(t * ff.speed * 0.82 + ff.phase) * 0.85;

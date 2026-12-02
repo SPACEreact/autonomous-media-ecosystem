@@ -88,10 +88,10 @@ function bakeTreeContactWash(mask, roots, crowns, sampleGroundZ) {
     }
   }
   for (const crown of crowns) {
-    const spread = Math.min(6.5, crown.rad * 1.19);
+    const spread = Math.min(5.6, crown.rad * 1.06);
     const rise = Math.max(0, crown.z - sampleGroundZ(crown.x, crown.y, crown.z - 8));
     const offset = Math.min(8, rise * .66);
-    stamp(crown.x - offset * .48, crown.y + offset * .88, spread, spread * 1.12, .44);
+    stamp(crown.x - offset * .48, crown.y + offset * .88, spread, spread * 1.12, .38);
   }
   for (const root of roots) {
     stamp(root.x, root.y, 1.1 + root.r * 2.3, 1.0 + root.r * 2.5, .78);

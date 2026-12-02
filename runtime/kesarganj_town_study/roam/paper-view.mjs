@@ -385,6 +385,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
           night: nightUniform,
           shadowTint: shadowTintUniform,
           warmLift: warmLiftUniform,
+          evening: eveningUniform,
           glow: glowUniform,
         },
         timeUniform,
@@ -407,6 +408,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         nightUniform,
         shadowTintUniform,
         warmLiftUniform,
+        eveningUniform,
         glowUniform,
       })
     : null;
@@ -657,19 +659,19 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const cWarmLiftNight = new THREE.Color(0x5d75a8);
 
   const cWinDay = new THREE.Color(0xcabca0);
-  const cWinEvening = new THREE.Color(0xffae3d);
+  const cWinEvening = new THREE.Color(0xff9f34);
   const cWinNight = new THREE.Color(0xffd274);
   const cLampDay = new THREE.Color(0xd9c89f);
-  const cLampEvening = new THREE.Color(0xffbc4a);
+  const cLampEvening = new THREE.Color(0xffb340);
   const cLampNight = new THREE.Color(0xffdf8a);
 
-  const cEveningSky = new THREE.Color(0x8591a5);
-  const cEveningMid = new THREE.Color(0xe7c8ab);
-  const cEveningHorizon = new THREE.Color(0xffe0ab);
-  const cEveningAir = new THREE.Color(0xe8c499);
-  const cEveningFill = new THREE.Color(0x95a4d4);
-  const cEveningGround = new THREE.Color(0xa48b62);
-  const cEveningSun = new THREE.Color(0xffc781);
+  const cEveningSky = new THREE.Color(0x8d9ec2);
+  const cEveningMid = new THREE.Color(0xf4dbc0);
+  const cEveningHorizon = new THREE.Color(0xffefd6);
+  const cEveningAir = new THREE.Color(0xf5d9b8);
+  const cEveningFill = new THREE.Color(0xa8b8e2);
+  const cEveningGround = new THREE.Color(0xb59c6c);
+  const cEveningSun = new THREE.Color(0xffcf84);
 
   const castFrustum = new THREE.Frustum();
   const projScreenMatrix = new THREE.Matrix4();
@@ -766,18 +768,19 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       sunDirUniform.value.set(Math.cos(az) * Math.cos(elev), Math.sin(az) * Math.cos(elev), Math.sin(elev)).normalize();
       sun.position.copy(sunDirUniform.value).multiplyScalar(68);
       sun.color.copy(k.sunColor).lerp(cSunMorning, dayToMorning * 0.65).lerp(cMoonLight, effNight * 0.84).lerp(cEveningSun, evening);
-      sun.intensity = THREE.MathUtils.lerp(Math.max(0.40, k.sunIntensity * 0.94), 0.22, effNight);
+      const daySunInt = THREE.MathUtils.lerp(Math.max(0.40, k.sunIntensity * 0.94), 0.22, effNight);
+      sun.intensity = THREE.MathUtils.lerp(daySunInt, 2.85, evening * (1.0 - effNight));
       ambient.color.copy(k.ambientColor).lerp(warmPaper, 0.28 * (1.0 - effNight * 0.85));
       ambient.groundColor.copy(k.ambientGround).lerp(warmPaper, 0.36 * (1.0 - effNight * 0.88));
       ambient.intensity = THREE.MathUtils.lerp(k.ambientIntensity * 1.38, 0.68, effNight);
       bounce.intensity = THREE.MathUtils.lerp(Math.max(0.55, k.bounceIntensity * 1.15), 0.22, effNight);
       scene.fog.color.copy(k.fog).lerp(cSkyHorMorning, dayToMorning * 0.35);
       scene.fog.color.lerp(cEveningAir, evening);
-      scene.fog.density = THREE.MathUtils.lerp(k.fogDensity * THREE.MathUtils.lerp(0.38, 0.28, effNight), 0.0105, evening) * fogMult;
+      scene.fog.density = THREE.MathUtils.lerp(k.fogDensity * THREE.MathUtils.lerp(0.38, 0.28, effNight), 0.0086, evening) * fogMult;
       ambient.color.lerp(cEveningFill, evening);
       ambient.groundColor.lerp(cEveningGround, evening);
-      ambient.intensity *= 1 - evening * 0.18;
-      bounce.intensity *= 1 - evening * 0.22;
+      ambient.intensity *= 1 - evening * 0.06;
+      bounce.intensity *= 1 - evening * 0.10;
 
       skyTopU.value.copy(k.zenith).lerp(cSkyTopMorning, dayToMorning * 0.72);
       skyHorU.value.copy(k.horizon).lerp(cSkyHorMorning, dayToMorning * 0.60);
