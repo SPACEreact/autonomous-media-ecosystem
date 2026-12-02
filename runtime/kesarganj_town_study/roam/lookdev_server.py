@@ -135,7 +135,7 @@ LOOKDEV_HTML = """<!doctype html>
 <canvas id="view" aria-label="Kesarganj town"></canvas>
 <canvas id="compass" width="224" height="160" aria-label="Nearby routes and compass" hidden></canvas>
 <header>
-  <div class="kicker">Yoru Watercolor · Felt · SSS</div>
+  <div class="kicker" id="kicker">Paper + Watercolor · Turnoff Slice</div>
   <h1>Kesarganj</h1>
   <p id="mode">Loading lightweight geometry…</p>
 </header>
@@ -167,6 +167,13 @@ const VIEWS = [
 ];
 
 const params = new URLSearchParams(location.search);
+const activeMode = (params.get('mode') || '').trim().toLowerCase() === 'full' ? 'full' : 'paper';
+const kickerEl = document.getElementById('kicker');
+if (kickerEl) {
+  kickerEl.textContent = activeMode === 'paper'
+    ? 'Paper + Watercolor · Turnoff Slice'
+    : 'Yoru Watercolor · Felt · SSS';
+}
 const viewBar = document.getElementById('view-bar');
 const cycleBar = document.getElementById('cycle-bar');
 if (params.get('hud') === '0') {
@@ -193,8 +200,12 @@ window.__DEV_MESH_BUFFER = meshBuf;
 window.__DEV_MATERIALS_BYTES = matBytes;
 window.__DEV_MATERIAL_SIZE = tileSize;
 
-if (requestedView) {
-  const matchedView = VIEWS.find(v => v.id === requestedView || v.node === requestedView);
+const effectiveView = activeMode === 'paper'
+  ? ((requestedView === 'entry' || requestedView === 'houses') ? requestedView : 'entry')
+  : requestedView;
+
+if (effectiveView) {
+  const matchedView = VIEWS.find(v => v.id === effectiveView || v.node === effectiveView);
   if (matchedView) {
     try {
       const routeObj = JSON.parse(routeText);
@@ -248,7 +259,6 @@ window.__DEFAULT_KESARGANJ_MODE = 'paper';
 await import('/live/bundle.mjs?t=' + Date.now());
 window.__lookdevReady = true;
 
-const activeMode = (params.get('mode') || '').trim().toLowerCase() === 'full' ? 'full' : 'paper';
 const modeToggleBtn = document.createElement('button');
 modeToggleBtn.type = 'button';
 modeToggleBtn.className = 'view-pill active';
@@ -256,19 +266,33 @@ modeToggleBtn.textContent = activeMode === 'paper' ? 'Paper Craft' : 'Full Town'
 modeToggleBtn.title = 'Switch between Paper + Watercolor Slice and Full Town';
 modeToggleBtn.addEventListener('click', () => {
   const url = new URL(location.href);
-  url.searchParams.set('mode', activeMode === 'paper' ? 'full' : 'paper');
+  const nextMode = activeMode === 'paper' ? 'full' : 'paper';
+  url.searchParams.set('mode', nextMode);
+  if (nextMode === 'paper') {
+    const curView = url.searchParams.get('view');
+    if (curView !== 'entry' && curView !== 'houses') {
+      url.searchParams.set('view', 'entry');
+    }
+  }
   location.href = url.toString();
 });
 viewBar.appendChild(modeToggleBtn);
 
 for (const v of VIEWS) {
+  const inSlice = v.id === 'entry' || v.id === 'houses';
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'view-pill' + ((requestedView ? (requestedView === v.id || requestedView === v.node) : v.id === 'entry') ? ' active' : '');
+  b.className = 'view-pill' + ((effectiveView ? (effectiveView === v.id || effectiveView === v.node) : v.id === 'entry') ? ' active' : '');
   b.textContent = v.label;
+  if (activeMode === 'paper' && !inSlice) {
+    b.title = 'Switch to Full Town at ' + v.label;
+  }
   b.addEventListener('click', () => {
     const url = new URL(location.href);
     url.searchParams.set('view', v.id);
+    if (activeMode === 'paper' && !inSlice) {
+      url.searchParams.set('mode', 'full');
+    }
     location.href = url.toString();
   });
   viewBar.appendChild(b);
@@ -295,9 +319,22 @@ const QUALITIES = [
 let fogIdx = 1;
 let cycleActive = false;
 const timeBtns = [];
-const initTodRaw = params.get('tod');
-const initTod = initTodRaw !== null && initTodRaw !== '' ? Number(initTodRaw) : (activeMode === 'paper' ? 17.0 : 14.5);
-const defaultTimeId = Math.abs(initTod - 17.0) < 0.35 ? 'golden' : 'afternoon';
+const initTodRaw = (params.get('tod') || '').trim().toLowerCase();
+const TOD_NAME_MAP = {
+  dawn: 5.5, morning: 7.0, noon: 12.2, afternoon: 14.5,
+  golden: 17.0, golden_hero: 17.0, sunset: 17.45, evening: 17.75, dusk: 18.85, night: 21.5,
+};
+const initTod = initTodRaw
+  ? (Object.prototype.hasOwnProperty.call(TOD_NAME_MAP, initTodRaw) ? TOD_NAME_MAP[initTodRaw] : Number(initTodRaw))
+  : (activeMode === 'paper' ? 17.0 : 14.5);
+let defaultTimeId = activeMode === 'paper' ? 'golden' : 'afternoon';
+if (Number.isFinite(initTod)) {
+  let bestDist = 1e9;
+  for (const t of TIMES) {
+    const d = Math.abs(t.tod - initTod);
+    if (d < bestDist) { bestDist = d; defaultTimeId = t.id; }
+  }
+}
 for (const t of TIMES) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -343,23 +380,25 @@ function syncQualityPills() {
     entry.btn.classList.toggle('active', entry.id === activeQ);
   }
 }
-for (const q of QUALITIES) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'view-pill';
-  b.textContent = q.label;
-  b.title = 'Quality preset: ' + q.id;
-  b.addEventListener('click', () => {
-    window.__kesarganjEnv?.setQuality(q.id);
-    syncQualityPills();
+if (activeMode !== 'paper') {
+  for (const q of QUALITIES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'view-pill';
+    b.textContent = q.label;
+    b.title = 'Quality preset: ' + q.id;
+    b.addEventListener('click', () => {
+      window.__kesarganjEnv?.setQuality(q.id);
+      syncQualityPills();
+    });
+    qualityBtns.push({ id: q.id, btn: b });
+    cycleBar.appendChild(b);
+  }
+  syncQualityPills();
+  window.__kesarganjEnv?.config?.onChange?.((_, reason) => {
+    if (reason === 'quality') syncQualityPills();
   });
-  qualityBtns.push({ id: q.id, btn: b });
-  cycleBar.appendChild(b);
 }
-syncQualityPills();
-window.__kesarganjEnv?.config?.onChange?.((_, reason) => {
-  if (reason === 'quality') syncQualityPills();
-});
 
 const perfPill = document.createElement('span');
 perfPill.className = 'view-pill';

@@ -157,6 +157,10 @@ function resumeWalk(){
     const save=JSON.parse(window.localStorage.getItem(SAVE_KEY));
     if(!save||!Array.isArray(save.pose)||save.pose.length!==3||!save.pose.every(Number.isFinite))return;
     if(![save.heading,save.look,save.tilt].every(Number.isFinite))return;
+    if(isPaperSliceMode()){
+      if(!['entry','houses'].includes(save.node))return;
+      if(save.manual&&save.pose[1]<130)return;
+    }
     const stop=stops.find(([id])=>id===save.node);
     if(save.manual){
       const cell=feet.cell(...save.pose);
@@ -387,7 +391,7 @@ function syncQualityBtn(){
   qualityBtn.textContent='Quality: '+(QUALITY_LABELS[q]||q);
   qualityBtn.setAttribute('aria-label','Graphics quality '+q);
 }
-if(typeof document!=='undefined'&&typeof document.body?.append==='function'){
+if(!isPaperSliceMode()&&typeof document!=='undefined'&&typeof document.body?.append==='function'){
   if(typeof document.head?.append==='function'){
     const st=document.createElement('style');
     st.textContent='#quality-toggle{position:fixed;z-index:3;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 174px);min-height:32px;padding:5px 10px;font-size:12px;backdrop-filter:blur(6px)}.filming #quality-toggle,.phone-shot #quality-toggle{visibility:hidden!important}';
