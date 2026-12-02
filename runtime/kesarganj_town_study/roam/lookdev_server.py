@@ -48,6 +48,11 @@ LOOKDEV_HTML = """<!doctype html>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/live/page.css">
 <style>
+  header h1,
+  header .kicker,
+  header #mode {
+    width: fit-content;
+  }
   #view-bar {
     position: fixed;
     top: max(12px, env(safe-area-inset-top));
@@ -56,9 +61,9 @@ LOOKDEV_HTML = """<!doctype html>
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 4px;
-    max-width: calc(100vw - 170px);
-    padding: 4px 6px;
+    gap: 3px;
+    max-width: min(660px, calc(100vw - 490px));
+    padding: 3px 6px;
     border-radius: 999px;
     background: rgba(18, 28, 25, 0.84);
     backdrop-filter: blur(8px);
@@ -76,15 +81,15 @@ LOOKDEV_HTML = """<!doctype html>
   }
   #cycle-bar {
     position: fixed;
-    top: calc(max(12px, env(safe-area-inset-top)) + 42px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 38px);
     right: calc(clamp(12px, 3vw, 29px) + 124px);
     z-index: 40;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 4px;
-    max-width: calc(100vw - 170px);
-    padding: 4px 6px;
+    gap: 3px;
+    max-width: min(660px, calc(100vw - 490px));
+    padding: 3px 6px;
     border-radius: 999px;
     background: rgba(18, 28, 25, 0.84);
     backdrop-filter: blur(8px);
@@ -97,11 +102,17 @@ LOOKDEV_HTML = """<!doctype html>
     color: #f4ebd4;
     border: 1px solid rgba(244, 235, 212, 0.16);
     border-radius: 999px;
-    padding: 4px 10px;
-    min-height: 26px;
+    padding: 3px 8px;
+    min-height: 24px;
     font: 600 11px/1.2 system-ui, -apple-system, sans-serif;
     cursor: pointer;
     transition: background 0.12s, border-color 0.12s;
+  }
+  @media (max-width: 900px) {
+    #view-bar,
+    #cycle-bar {
+      max-width: calc(100vw - 160px);
+    }
   }
   .view-pill:hover {
     background: rgba(255, 217, 138, 0.18);
@@ -469,7 +480,7 @@ def build_live_bundle(roam_dir: Path) -> str:
         parts.append(optional_cast.read_text(encoding="utf-8").replace("\r\n", "\n"))
 
     parts.append((roam_dir / "three-view.mjs").read_text(encoding="utf-8").replace("\r\n", "\n"))
-    for fname in ("paper-textures.mjs", "paper-shader.mjs", "paper-turnoff-slice.mjs", "paper-view.mjs"):
+    for fname in ("paper-textures.mjs", "paper-shader.mjs", "character-face-rig.mjs", "paper-turnoff-slice.mjs", "paper-view.mjs"):
         parts.append((roam_dir / fname).read_text(encoding="utf-8").replace("\r\n", "\n"))
 
     for fname in MJS_CORE_ORDER:

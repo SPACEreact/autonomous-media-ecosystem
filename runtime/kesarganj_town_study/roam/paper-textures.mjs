@@ -213,9 +213,12 @@ function ptSmoothstep(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function ptWrapStroke(ctx, size, fn) {
+function ptWrapStroke(ctx, size, fn, cx, cy, pad) {
+  const hasBounds = typeof cx === 'number' && typeof cy === 'number' && typeof pad === 'number';
   for (let dy = -size; dy <= size; dy += size) {
+    if (hasBounds && (cy + pad + dy < 0 || cy - pad + dy > size)) continue;
     for (let dx = -size; dx <= size; dx += size) {
+      if (hasBounds && (cx + pad + dx < 0 || cx - pad + dx > size)) continue;
       ctx.save();
       ctx.translate(dx, dy);
       fn();
@@ -433,6 +436,7 @@ function ptWeavePaperInPlace(ctx, substrate, size, { toothAmt = 0.14, feltAmt = 
 }
 
 function ptPaintAmorphousWashBlotch(ctx, size, bx, by, rx, ry, rot, innerRgba, midRgba, outerTransparentRgba) {
+  const bound = Math.max(rx, ry) + 2;
   ptWrapStroke(ctx, size, () => {
     ctx.save();
     ctx.translate(bx, by);
@@ -447,7 +451,7 @@ function ptPaintAmorphousWashBlotch(ctx, size, bx, by, rx, ry, rot, innerRgba, m
     ctx.arc(0, 0, rx, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-  });
+  }, bx, by, bound);
 }
 
 function ptBuildWatercolorEarth(size, substrate) {
@@ -598,33 +602,78 @@ function ptBuildWatercolorMeadow(size, substrate) {
 function ptBuildWatercolorPlaster(size, substrate) {
   const canvas = ptMakeCanvas2D(size, size);
   if (!canvas) return null;
-  // Luminous warm-ivory neutral watercolor wash so pink/blue/cream house colors stay vivid & brushed
-  const ctx = ptPaintWetWashToCanvas(canvas, size, 701, [0.92, 0.89, 0.82], [0.83, 0.79, 0.72], {
+  // Luminous warm-ivory lime-wash watercolor plaster with organic flat-brush strokes & gentle patina
+  const ctx = ptPaintWetWashToCanvas(canvas, size, 701, [0.93, 0.90, 0.84], [0.84, 0.80, 0.73], {
     feature: 5,
     edgeDark: 0.11,
     gran: 0.06,
-    accentRgb: [0.78, 0.84, 0.87],
-    accentThresh: 0.56,
-    accentWeight: 0.18,
+    accentRgb: [0.79, 0.85, 0.88],
+    accentThresh: 0.54,
+    accentWeight: 0.20,
   });
   const rng = ptMakeRng(733);
-  for (let i = 0; i < 42; i++) {
+
+  // Soft amorphous lime-wash blooms
+  for (let i = 0; i < 26; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const rx = 18 + rng() * 36;
-    const ry = 8 + rng() * 16;
+    const rx = 24 + rng() * 44;
+    const ry = rx * (0.45 + rng() * 0.40);
     const rot = rng() * Math.PI;
+    const warm = rng() > 0.42;
+    ptPaintAmorphousWashBlotch(
+      ctx,
+      size,
+      x,
+      y,
+      rx,
+      ry,
+      rot,
+      warm ? 'rgba(252, 244, 228, 0.18)' : 'rgba(182, 174, 162, 0.12)',
+      warm ? 'rgba(242, 230, 210, 0.10)' : 'rgba(168, 162, 152, 0.07)',
+      'rgba(0, 0, 0, 0)'
+    );
+  }
+
+  // Finer hand-brushed vertical & horizontal lime-wash plaster strokes
+  for (let i = 0; i < 115; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const horiz = rng() > 0.48;
+    const len = 26 + rng() * 48;
+    const wid = 3.5 + rng() * 6.5;
+    const ang = (horiz ? 0 : Math.PI * 0.5) + (rng() - 0.5) * 0.22;
+    const tone = rng();
     ptWrapStroke(ctx, size, () => {
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(rot);
+      ctx.rotate(ang);
       ctx.beginPath();
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = rng() > 0.5 ? 'rgba(252, 245, 230, 0.15)' : 'rgba(188, 174, 158, 0.11)';
+      ctx.ellipse(0, 0, len * 0.5, wid * 0.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle =
+        tone > 0.58
+          ? 'rgba(254, 248, 236, 0.17)'
+          : tone > 0.22
+            ? 'rgba(224, 210, 192, 0.13)'
+            : 'rgba(176, 170, 164, 0.10)';
       ctx.fill();
       ctx.restore();
     });
   }
+
+  // Gentle mineral lime flecks & subtle patina
+  for (let i = 0; i < 65; i++) {
+    const fx = rng() * size;
+    const fy = rng() * size;
+    const r = 1.1 + rng() * 2.1;
+    ptWrapStroke(ctx, size, () => {
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, r * 1.3, r, rng() * Math.PI, 0, Math.PI * 2);
+      ctx.fillStyle = rng() > 0.45 ? 'rgba(248, 240, 224, 0.26)' : 'rgba(158, 146, 134, 0.16)';
+      ctx.fill();
+    });
+  }
+
   ptWeavePaperInPlace(ctx, substrate, size, { toothAmt: 0.17, feltAmt: 0.12 });
   return canvas;
 }
@@ -632,54 +681,68 @@ function ptBuildWatercolorPlaster(size, substrate) {
 function ptBuildWatercolorRoof(size, substrate) {
   const canvas = ptMakeCanvas2D(size, size);
   if (!canvas) return null;
-  // Sun-washed warm terracotta & dusty ochre watercolor tiles with soft cream paper highlights
-  const ctx = ptPaintWetWashToCanvas(canvas, size, 801, [0.83, 0.57, 0.43], [0.71, 0.43, 0.32], {
+  // Rich country terracotta watercolor roof wash with staggered curved shingle bands & lip shadows
+  const ctx = ptPaintWetWashToCanvas(canvas, size, 801, [0.83, 0.57, 0.43], [0.70, 0.42, 0.30], {
     feature: 6,
-    edgeDark: 0.16,
+    edgeDark: 0.17,
     gran: 0.08,
     accentRgb: [0.92, 0.75, 0.58],
-    accentThresh: 0.50,
-    accentWeight: 0.32,
+    accentThresh: 0.48,
+    accentWeight: 0.34,
   });
   const rng = ptMakeRng(829);
-  const rows = 8;
+  const rows = 9;
   const cols = 10;
   const tH = size / rows;
   const tW = size / cols;
   for (let r = 0; r < rows; r++) {
+    const rowShift = (r % 2) * (tW * 0.5);
     for (let c = 0; c < cols; c++) {
-      const tx = c * tW;
+      const tx = (c * tW + rowShift) % size;
       const ty = r * tH;
       const tone = rng();
-      const cr = Math.round(194 + tone * 34 + (rng() - 0.5) * 16);
-      const cg = Math.round(124 + tone * 34 + (rng() - 0.5) * 14);
-      const cb = Math.round(92 + tone * 24 + (rng() - 0.5) * 12);
+      const ochreBias = rng() > 0.68 ? 18 : 0;
+      const cr = Math.round(192 + tone * 34 + ochreBias * 0.5 + (rng() - 0.5) * 14);
+      const cg = Math.round(118 + tone * 36 + ochreBias + (rng() - 0.5) * 14);
+      const cb = Math.round(86 + tone * 26 + (rng() - 0.5) * 12);
       ptWrapStroke(ctx, size, () => {
-        const grad = ctx.createLinearGradient(tx, ty, tx + tW, ty + tH);
-        grad.addColorStop(0.0, `rgba(${Math.min(246, cr + 24)},${Math.min(234, cg + 26)},${Math.min(212, cb + 22)},0.68)`);
-        grad.addColorStop(1.0, `rgba(${Math.max(70, cr - 28)},${Math.max(48, cg - 22)},${Math.max(38, cb - 18)},0.78)`);
+        // Subtle soft lip cast shadow underneath each staggered shingle course
+        ctx.fillStyle = 'rgba(72, 34, 24, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(tx + 2, ty + tH * 0.72);
+        ctx.lineTo(tx + tW - 2, ty + tH * 0.72);
+        ctx.quadraticCurveTo(tx + tW * 0.5, ty + tH + 8.5, tx + 2, ty + tH * 0.72);
+        ctx.fill();
+
+        const grad = ctx.createLinearGradient(tx, ty, tx + tW * 0.25, ty + tH);
+        grad.addColorStop(0.0, `rgba(${Math.min(248, cr + 28)},${Math.min(234, cg + 28)},${Math.min(212, cb + 24)},0.74)`);
+        grad.addColorStop(0.55, `rgba(${cr},${cg},${cb},0.78)`);
+        grad.addColorStop(1.0, `rgba(${Math.max(66, cr - 32)},${Math.max(44, cg - 26)},${Math.max(36, cb - 20)},0.84)`);
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.moveTo(tx + 1, ty);
-        ctx.lineTo(tx + tW - 1, ty);
-        ctx.lineTo(tx + tW - 2, ty + tH - 4);
-        ctx.quadraticCurveTo(tx + tW * 0.5, ty + tH + 4, tx + 2, ty + tH - 4);
+        ctx.moveTo(tx + 1.5, ty + 1);
+        ctx.lineTo(tx + tW - 1.5, ty + 1);
+        ctx.lineTo(tx + tW - 2.5, ty + tH - 5);
+        ctx.quadraticCurveTo(tx + tW * 0.5, ty + tH + 5, tx + 2.5, ty + tH - 5);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(92, 48, 36, 0.32)';
+
+        // Warm sepia watercolor pigment pooling along curved shingle lower edge
+        ctx.strokeStyle = 'rgba(84, 42, 30, 0.36)';
         ctx.lineWidth = 1.6;
         ctx.stroke();
-        // Soft sunlit cream-paper dry-brush highlight on upper tile crest
-        if (rng() > 0.35) {
-          ctx.fillStyle = 'rgba(248, 234, 212, 0.24)';
+
+        // Soft sunlit cream-paper dry-brush crest highlight on upper curved tile ridge
+        if (rng() > 0.25) {
+          ctx.fillStyle = 'rgba(250, 238, 218, 0.26)';
           ctx.beginPath();
-          ctx.ellipse(tx + tW * 0.45, ty + tH * 0.32, tW * 0.26, tH * 0.14, -0.15, 0, Math.PI * 2);
+          ctx.ellipse(tx + tW * 0.48, ty + tH * 0.34, tW * 0.27, tH * 0.14, -0.10, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (rng() > 0.78) {
-          ctx.fillStyle = 'rgba(102, 134, 72, 0.22)';
+        if (rng() > 0.76) {
+          ctx.fillStyle = 'rgba(104, 136, 72, 0.22)';
           ctx.beginPath();
-          ctx.arc(tx + tW * 0.38, ty + tH * 0.62, 6 + rng() * 6, 0, Math.PI * 2);
+          ctx.arc(tx + tW * 0.36, ty + tH * 0.64, 5 + rng() * 6, 0, Math.PI * 2);
           ctx.fill();
         }
       });
@@ -780,7 +843,7 @@ function ptDrawWatercolorBlade(ctx, x0, y0, cx, cy, x1, y1, halfW, colBase, colT
   ctx.stroke();
 }
 
-function ptDrawPaperPetalFlower(ctx, cx, cy, petals, radius, outerCol, innerCol, centerCol, rimCol, rng) {
+function ptDrawPaperPetalFlower(ctx, cx, cy, petals, radius, outerCol, innerCol, centerCol, rimCol, rng, veinCol = null) {
   ctx.save();
   ctx.translate(cx, cy);
   const start = rng() * Math.PI * 2;
@@ -795,19 +858,28 @@ function ptDrawPaperPetalFlower(ctx, cx, cy, petals, radius, outerCol, innerCol,
     ctx.bezierCurveTo(pr * 0.88, pr * 0.36, pr * 0.35, pr * 0.48, 0, 0);
     const g = ctx.createLinearGradient(0, 0, pr, 0);
     g.addColorStop(0.0, innerCol);
+    g.addColorStop(0.58, outerCol);
     g.addColorStop(1.0, outerCol);
     ctx.fillStyle = g;
     ctx.fill();
     ctx.strokeStyle = rimCol;
     ctx.lineWidth = 1.6;
     ctx.stroke();
+    if (veinCol) {
+      ctx.beginPath();
+      ctx.moveTo(pr * 0.18, 0);
+      ctx.lineTo(pr * 0.72, 0);
+      ctx.strokeStyle = veinCol;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
     ctx.restore();
   }
   ctx.beginPath();
   ctx.arc(0, 0, Math.max(4.5, radius * 0.30), 0, Math.PI * 2);
   ctx.fillStyle = centerCol;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(136, 78, 18, 0.42)';
+  ctx.strokeStyle = 'rgba(136, 78, 18, 0.45)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.restore();
@@ -907,7 +979,7 @@ function ptPaintBotanicalTileContent(ctx, w, h, index, rng) {
       ptDrawWatercolorLeaf(ctx, cx - 22, bottom - 48, 66, 20, -2.35, '#4c7b35', '#7da94c', '#a3cc6e');
       ptDrawWatercolorLeaf(ctx, cx + 18, bottom - 56, 68, 20, -0.78, '#467431', '#76a248', '#9ec668');
       for (const [tx, ty, rad] of stems) {
-        ptDrawPaperPetalFlower(ctx, tx, ty, 9, rad, '#ffffff', '#f5ecd8', '#e8a224', 'rgba(130, 114, 92, 0.34)', rng);
+        ptDrawPaperPetalFlower(ctx, tx, ty, 9, rad, '#ffffff', '#e9dec4', '#f0a826', 'rgba(130, 114, 92, 0.36)', rng, 'rgba(182, 162, 134, 0.28)');
       }
       break;
     }
@@ -944,9 +1016,9 @@ function ptPaintBotanicalTileContent(ctx, w, h, index, rng) {
         for (let k = 0; k < florets; k++) {
           const fy = sy + 24 + k * 34 * sc;
           const fx = sx + (k % 2 ? 12 : -12) * sc;
-          ptDrawPaperPetalFlower(ctx, fx, fy, 5, (20 - k * 0.9) * sc, '#b188ee', '#774cc4', '#f8dc6a', 'rgba(72, 42, 118, 0.36)', rng);
+          ptDrawPaperPetalFlower(ctx, fx, fy, 5, (20 - k * 0.9) * sc, '#bda0f4', '#693eb8', '#f8dc6a', 'rgba(72, 42, 118, 0.38)', rng, 'rgba(98, 62, 152, 0.25)');
         }
-        ptDrawPaperPetalFlower(ctx, sx, sy + 6, 5, 16 * sc, '#c4a4f6', '#8a60d4', '#ffe57e', 'rgba(72, 42, 118, 0.36)', rng);
+        ptDrawPaperPetalFlower(ctx, sx, sy + 6, 5, 16 * sc, '#d2b8fa', '#7f54ca', '#ffe57e', 'rgba(72, 42, 118, 0.38)', rng, 'rgba(98, 62, 152, 0.25)');
       }
       ptDrawWatercolorLeaf(ctx, cx - 14, bottom - 44, 72, 18, -2.3, '#446f33', '#749f4c', '#98bf6a');
       ptDrawWatercolorLeaf(ctx, cx + 12, bottom - 40, 68, 17, -0.75, '#406830', '#6f9948', '#94ba66');
@@ -970,21 +1042,19 @@ function ptPaintBotanicalTileContent(ctx, w, h, index, rng) {
       ctx.stroke();
 
       const nodes = [
-        [cx - 22, top + 68, 22, -0.35],
-        [cx + 12, top + 124, 26, 0.38],
-        [cx + 34, top + 194, 21, 0.62],
-        [cx - 24, top + 210, 27, -0.48],
-        [cx + 10, top + 278, 24, 0.28],
-        [cx - 12, top + 348, 22, -0.32],
-        [cx + 16, top + 404, 19, 0.45],
+        [cx - 22, top + 68, 24, -0.35],
+        [cx + 12, top + 124, 28, 0.38],
+        [cx + 32, top + 188, 23, 0.62],
+        [cx - 22, top + 212, 28, -0.48],
+        [cx + 10, top + 278, 26, 0.28],
+        [cx - 12, top + 346, 24, -0.32],
+        [cx + 14, top + 402, 21, 0.45],
       ];
       for (const [nx, ny, nr, ang] of nodes) {
         ptDrawWatercolorLeaf(ctx, nx - 6, ny + 6, 38, 14, ang + 2.45, '#467432', '#7aa84d', '#9fc76a');
         ptDrawWatercolorLeaf(ctx, nx + 6, ny - 4, 34, 13, ang - 0.45, '#3e6a2c', '#6e9b44', '#97be64');
-        ptDrawPaperPetalFlower(ctx, nx, ny, 3, nr, '#f24b98', '#c02266', '#fff4bd', 'rgba(138, 28, 72, 0.36)', rng);
-        if (rng() > 0.35) {
-          ptDrawPaperPetalFlower(ctx, nx + (rng() - 0.5) * 20, ny + 14, 3, nr * 0.72, '#f988bc', '#d6387e', '#fff4bd', 'rgba(138, 28, 72, 0.30)', rng);
-        }
+        ptDrawPaperPetalFlower(ctx, nx, ny, 3, nr, '#f65ca4', '#a81856', '#fff6c4', 'rgba(138, 22, 68, 0.38)', rng, 'rgba(146, 24, 74, 0.32)');
+        ptDrawPaperPetalFlower(ctx, nx + (rng() - 0.5) * 22, ny + 15, 3, nr * 0.78, '#fc92c4', '#cf2b75', '#fff6c4', 'rgba(138, 22, 68, 0.32)', rng, 'rgba(146, 24, 74, 0.26)');
       }
       break;
     }
@@ -1185,39 +1255,86 @@ function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
     ctx.fill();
   }
 
-  // 2. Hand-painted scalloped watercolor leaf brush dabs & dappled sunlit cream flecks
-  const leafCount = 72;
+  // 2. Crisper leaf-dapple brushwork: deep shadow leaves, sap-green mid leaves, sunlit golden tips + veins
+  const leafCount = 82;
   for (let i = 0; i < leafCount; i++) {
     const lobe = subLobes[i % subLobes.length];
     const a = rng() * Math.PI * 2;
-    const dist = Math.sqrt(rng()) * maxR * lobe[2] * 0.92;
+    const dist = Math.sqrt(rng()) * maxR * lobe[2] * 0.94;
     const lx = cx + lobe[0] * maxR + Math.cos(a) * dist;
     const ly = cy + lobe[1] * maxR + Math.sin(a) * dist;
-    const len = 34 + rng() * 34;
-    const wid = 13 + rng() * 12;
+    const len = 32 + rng() * 34;
+    const wid = 12 + rng() * 12;
     const rot = Math.atan2(ly - cy, lx - cx) + (rng() - 0.5) * 1.1;
-    const isHighlight = i > leafCount - 10;
-    const cFill = isHighlight ? pal.leaves[4] : pal.leaves[i % 4];
+    const isHighlight = i > leafCount - 14;
+    const cBase = isHighlight ? pal.leaves[2] : pal.leaves[i % 4];
+    const cTip = isHighlight ? pal.leaves[4] : pal.leaves[(i + 2) % 4];
 
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(rot);
-    ctx.globalAlpha = isHighlight ? 0.52 + rng() * 0.24 : 0.72 + rng() * 0.22;
+    ctx.globalAlpha = isHighlight ? 0.62 + rng() * 0.24 : 0.76 + rng() * 0.20;
+    const lg = ctx.createLinearGradient(-len * 0.4, 0, len * 0.5, 0);
+    lg.addColorStop(0.0, cBase);
+    lg.addColorStop(1.0, cTip);
     ctx.beginPath();
     ctx.moveTo(-len * 0.45, 0);
     ctx.bezierCurveTo(-len * 0.15, -wid, len * 0.25, -wid * 0.85, len * 0.55, 0);
     ctx.bezierCurveTo(len * 0.25, wid * 0.85, -len * 0.15, wid, -len * 0.45, 0);
-    ctx.fillStyle = cFill;
+    ctx.fillStyle = lg;
     ctx.fill();
-    if (!isHighlight && rng() > 0.35) {
+    if (!isHighlight && rng() > 0.28) {
       ctx.strokeStyle = pal.rim;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.7;
       ctx.stroke();
     }
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.30, 0);
+    ctx.lineTo(len * 0.42, 0);
+    ctx.strokeStyle = isHighlight ? 'rgba(252, 246, 224, 0.45)' : 'rgba(220, 232, 168, 0.28)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
     ctx.restore();
   }
 
   atlasCtx.drawImage(cellCanvas, ox, oy);
+}
+
+function ptBuildGlowHalo() {
+  const size = 128;
+  const canvas = ptMakeCanvas2D(size, size);
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+
+  // Soft outer watercolor peach-gold bloom
+  const outer = ctx.createRadialGradient(cx, cy, 2, cx, cy, size * 0.48);
+  outer.addColorStop(0.0, 'rgba(255, 250, 234, 0.96)');
+  outer.addColorStop(0.18, 'rgba(255, 232, 174, 0.82)');
+  outer.addColorStop(0.42, 'rgba(255, 198, 102, 0.44)');
+  outer.addColorStop(0.72, 'rgba(255, 162, 72, 0.14)');
+  outer.addColorStop(1.0, 'rgba(255, 148, 60, 0.0)');
+  ctx.fillStyle = outer;
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle organic watercolor halo variation so lantern glows feel hand-painted
+  const rng = ptMakeRng(9941);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rng() * 0.4;
+    const ox = cx + Math.cos(a) * 6;
+    const oy = cy + Math.sin(a) * 6;
+    const g = ctx.createRadialGradient(ox, oy, 1, ox, oy, size * 0.34);
+    g.addColorStop(0.0, 'rgba(255, 244, 210, 0.16)');
+    g.addColorStop(0.6, 'rgba(255, 188, 92, 0.08)');
+    g.addColorStop(1.0, 'rgba(255, 160, 68, 0.0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(ox, oy, size * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return canvas;
 }
 
 function ptBuildCanopyAtlas() {
@@ -1254,6 +1371,7 @@ function createPaperWatercolorTextures(renderer = null) {
   const barkCanvas = ptBuildWatercolorBark(texSize, substrate);
   const atlasCanvas = ptBuildBotanicalAtlas();
   const canopyCanvas = ptBuildCanopyAtlas();
+  const haloCanvas = ptBuildGlowHalo();
 
   const wrapTex = (canvas, opts) => {
     if (!canvas) return null;
@@ -1269,6 +1387,7 @@ function createPaperWatercolorTextures(renderer = null) {
   const watercolorBark = wrapTex(barkCanvas, { repeat: true, srgb: true, anisotropy, flipY: true });
   const paperBotanicalAtlas = wrapTex(atlasCanvas, { repeat: false, srgb: true, anisotropy, flipY: true });
   const paperCanopyAtlas = wrapTex(canopyCanvas, { repeat: false, srgb: true, anisotropy, flipY: true });
+  const paperGlowHalo = wrapTex(haloCanvas, { repeat: false, srgb: true, anisotropy: 1, flipY: true });
 
   function dispose() {
     const all = [
@@ -1280,6 +1399,7 @@ function createPaperWatercolorTextures(renderer = null) {
       watercolorBark,
       paperBotanicalAtlas,
       paperCanopyAtlas,
+      paperGlowHalo,
     ];
     for (const tex of all) {
       if (tex && typeof tex.dispose === 'function') tex.dispose();
@@ -1296,6 +1416,7 @@ function createPaperWatercolorTextures(renderer = null) {
     watercolorBark,
     paperBotanicalAtlas,
     paperCanopyAtlas,
+    paperGlowHalo,
     botanicalTiles: PAPER_BOTANICAL_TILES,
     canopyTiles: PAPER_CANOPY_TILES,
     getPaperBotanicalUV,

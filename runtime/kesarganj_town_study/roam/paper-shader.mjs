@@ -63,6 +63,9 @@ function createWatercolorMaterial(opts = {}) {
   const skyTopUniform = opts.skyTopUniform || { value: new THREE.Color(0x7daee0) };
   const skyHorizonUniform = opts.skyHorizonUniform || { value: new THREE.Color(0xffd49e) };
   const timeUniform = opts.timeUniform || { value: 0.0 };
+  const nightUniform = opts.nightUniform || { value: 0.0 };
+  const shadowTintUniform = opts.shadowTintUniform || { value: new THREE.Color(0x6974b0) };
+  const warmLiftUniform = opts.warmLiftUniform || { value: 1.0 };
   const uvRectAttr = opts.uvRectAttr ? (typeof opts.uvRectAttr === 'string' ? opts.uvRectAttr : 'aUvRect') : null;
   const hasEdgeMap = Boolean(opts.edgeMap && (role === 'road' || role === 'ground'));
   const hasSecondWash = Boolean(opts.secondWashMap);
@@ -98,6 +101,9 @@ function createWatercolorMaterial(opts = {}) {
     shader.uniforms.uWpSkyTop = skyTopUniform;
     shader.uniforms.uWpSkyHorizon = skyHorizonUniform;
     shader.uniforms.uWpTime = timeUniform;
+    shader.uniforms.uWpNight = nightUniform;
+    shader.uniforms.uWpShadowTint = shadowTintUniform;
+    shader.uniforms.uWpWarmLift = warmLiftUniform;
 
     if (hasWind) {
       injectGlobalWind(shader, {
@@ -149,7 +155,10 @@ function createWatercolorMaterial(opts = {}) {
       uniform vec3 uWpSunDir;
       uniform vec3 uWpSkyTop;
       uniform vec3 uWpSkyHorizon;
+      uniform vec3 uWpShadowTint;
       uniform float uWpTime;
+      uniform float uWpNight;
+      uniform float uWpWarmLift;
 
       vec3 wpSampleWash(sampler2D tex, vec3 pos, vec3 nrm, float sc) {
         ${isFlatRole
@@ -219,9 +228,9 @@ function createWatercolorMaterial(opts = {}) {
               float wpRimDist = (wpPDist - 0.84) * 12.0;
               float wpPuddleRim = exp(-(wpRimDist * wpRimDist)) * wpSeam * wpEarthMask * step(0.88, abs(wpWorldNormal.z));
               float wpRipple = 0.5 + 0.5 * sin(wpWorldPos.x * 5.2 + wpWorldPos.y * 3.8 + uWpTime * 1.15 + wpPaperMod.g * 4.0);
-              vec3 wpSkyWash = mix(vec3(0.54, 0.72, 0.90), vec3(0.95, 0.87, 0.72), 0.30 + 0.28 * wpRipple);
-              vec3 wpPuddleCol = mix(wpMixed, wpSkyWash, 0.58);
-              wpMixed = mix(wpMixed, wpPuddleCol, wpPuddle * 0.78);
+              vec3 wpSkyWash = mix(uWpSkyTop * (1.12 - 0.25 * uWpNight), uWpSkyHorizon * (1.02 - 0.18 * uWpNight), 0.34 + 0.28 * wpRipple);
+              vec3 wpPuddleCol = mix(wpMixed, wpSkyWash, mix(0.62, 0.72, uWpNight));
+              wpMixed = mix(wpMixed, wpPuddleCol, wpPuddle * 0.80);
               wpMixed = mix(wpMixed, wpMixed * vec3(0.56, 0.42, 0.34), wpPuddleRim * 0.52);
 
               diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.12, 0.10, 0.09)) * wpMixed * 1.54;
@@ -297,36 +306,40 @@ function createWatercolorMaterial(opts = {}) {
         vec3 wpPaper = texture2D(uWpPaperMap, wpWorldPos.xy * 0.36 + wpWorldPos.z * 0.24).rgb;
         float wpTooth = (wpPaper.r - 0.5) * 0.18 + (wpPaper.g - 0.5) * 0.10 + (wpPaper.b - 0.5) * 0.12;
 
+        float wpDayScale = 1.0 - uWpNight * 0.84;
         float wpDirLum = dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114));
-        float wpSunLit = smoothstep(0.10, 0.84, wpNdotL) * smoothstep(0.02, 0.38, wpDirLum);
+        float wpLitSignal = smoothstep(0.02, 0.36, wpDirLum);
+        float wpSunLit = smoothstep(0.10, 0.84, wpNdotL) * wpLitSignal * wpDayScale * uWpWarmLift;
 
-        // Sunlit warm cream 300gsm paper lift (+28% airy white-paper glow through wash)
+        // Sunlit warm cream 300gsm paper lift (scales down cleanly at Night so lanterns & moon rule)
         reflectedLight.directDiffuse = mix(
           reflectedLight.directDiffuse,
-          reflectedLight.directDiffuse * vec3(1.14, 1.08, 0.95) + diffuseColor.rgb * vec3(0.26, 0.22, 0.14),
-          wpSunLit * 0.52
+          reflectedLight.directDiffuse * vec3(1.14, 1.08, 0.95) + diffuseColor.rgb * vec3(0.24, 0.20, 0.12),
+          clamp(wpSunLit * 0.52, 0.0, 0.72)
         );
 
         // Light-to-shadow terminator pigment bloom (watercolor drying ring warmth)
         float wpTermDist = (wpNdotL - 0.12) * 5.0;
-        float wpTermBand = exp(-(wpTermDist * wpTermDist)) * smoothstep(0.02, 0.28, wpDirLum);
-        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.26, 0.15, 0.06) * wpTermBand;
+        float wpTermBand = exp(-(wpTermDist * wpTermDist)) * smoothstep(0.02, 0.28, wpDirLum) * wpDayScale;
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.24, 0.14, 0.06) * wpTermBand;
 
-        // Airy translucent cool periwinkle-lavender shadow wash (never dark brown or black)
-        float wpShMask = 1.0 - smoothstep(-0.18, 0.48, wpNdotL);
-        vec3 wpPaperFloor = diffuseColor.rgb * vec3(0.26, 0.29, 0.40);
+        // TOD-driven shadow-map & facing wash (ultramarine-periwinkle -> violet-indigo -> Prussian-blue at Night)
+        float wpInShadow = 1.0 - smoothstep(-0.14, 0.46, wpNdotL) * wpLitSignal;
+        float wpShMask = wpInShadow;
+        vec3 wpAutoNightTint = mix(uWpShadowTint, vec3(0.16, 0.26, 0.48), uWpNight * 0.85);
+        vec3 wpPaperFloor = diffuseColor.rgb * wpAutoNightTint * mix(0.46, 0.26, uWpNight);
         reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, wpPaperFloor);
         reflectedLight.indirectDiffuse = mix(
           reflectedLight.indirectDiffuse,
-          reflectedLight.indirectDiffuse * vec3(0.92, 1.00, 1.24) + diffuseColor.rgb * vec3(0.14, 0.17, 0.28),
-          wpShMask * 0.56
+          reflectedLight.indirectDiffuse * mix(vec3(0.92, 1.00, 1.22), vec3(0.76, 0.88, 1.24), uWpNight) + diffuseColor.rgb * wpAutoNightTint * mix(0.24, 0.16, uWpNight),
+          wpInShadow * 0.58
         );
 
         ${isCanopyRole ? `
           // Canopy watercolor wash: sunlit translucent chartreuse/cream upper wash + cool teal-indigo shadow wash + soft pooling
           float wpCrownLift = smoothstep(-0.10, 0.72, wpN.z * 0.55 + wpNdotL * 0.45);
-          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.32, 0.36, 0.10) * wpCrownLift;
-          reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * vec3(0.30, 0.44, 0.48));
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.32, 0.36, 0.10) * wpCrownLift * wpDayScale;
+          reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * mix(vec3(0.28, 0.42, 0.46), vec3(0.10, 0.18, 0.30), uWpNight));
           reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, reflectedLight.indirectDiffuse * vec3(0.84, 0.96, 1.22), (1.0 - wpCrownLift) * 0.45);
           float wpWetEdge = pow(max(1.0 - wpNdotV, 0.0001), 2.4);
           vec3 wpEdgePool = mix(vec3(0.82, 0.88, 0.84), vec3(1.00, 0.98, 0.84), wpCrownLift);
@@ -335,31 +348,55 @@ function createWatercolorMaterial(opts = {}) {
         ` : ''}
 
         ${isBarkRole ? `
-          // Warm sunlit golden-ochre bark highlight + readable sepia-periwinkle shade (never charcoal black)
-          float wpBarkLit = smoothstep(-0.12, 0.72, wpNdotL);
+          // Warm sunlit golden-ochre bark highlight + readable sepia-periwinkle/Prussian shade
+          float wpBarkLit = smoothstep(-0.12, 0.72, wpNdotL) * wpDayScale;
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.32, 0.22, 0.11) * wpBarkLit;
-          reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * vec3(0.42, 0.36, 0.44));
+          reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, diffuseColor.rgb * mix(vec3(0.40, 0.34, 0.42), vec3(0.16, 0.19, 0.30), uWpNight));
         ` : ''}
 
         ${isCharacterRole ? `
-          // Warm sunlit watercolor figurine wash: sunny cream highlights, warm lavender-rose shadow, gentle sepia contour
+          // Warm sunlit watercolor figurine wash: sunny cream highlights, warm lavender-rose / Prussian shadow, gentle sepia contour
           float wpCharWrap = clamp(wpNdotL * 0.5 + 0.5, 0.0, 1.0);
-          vec3 wpCharShadow = diffuseColor.rgb * vec3(0.46, 0.41, 0.48);
+          vec3 wpCharShadow = diffuseColor.rgb * mix(vec3(0.46, 0.41, 0.48), vec3(0.18, 0.24, 0.42), uWpNight);
           reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, wpCharShadow);
-          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, diffuseColor.rgb * vec3(1.08, 1.00, 0.88) * wpCharWrap, 0.44);
-          float wpCharTop = smoothstep(0.20, 0.78, wpN.z) * smoothstep(0.20, 0.76, wpCharWrap);
+          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, diffuseColor.rgb * vec3(1.08, 1.00, 0.88) * wpCharWrap, 0.44 * wpDayScale);
+          float wpCharTop = smoothstep(0.20, 0.78, wpN.z) * smoothstep(0.20, 0.76, wpCharWrap) * wpDayScale;
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.22, 0.18, 0.12) * wpCharTop;
           float wpCharEdge = pow(max(1.0 - wpNdotV, 0.0001), 2.3);
           reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.84, 0.74, 0.78), wpCharEdge * 0.28);
           reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.84, 0.74, 0.78), wpCharEdge * 0.28);
         ` : ''}
 
+        if (uWpNight > 0.04) {
+          // Fast zero-PointLight analytical 3-lantern warm amber spill matching paper-turnoff-slice lantern halos
+          float wpLanternSpill = 0.0;
+          vec3 wpL0 = vec3(48.53, 165.49, 7.82) - wpWorldPos;
+          float wpD0 = dot(wpL0, wpL0);
+          if (wpD0 < 144.0) {
+            vec3 wpDir0 = wpL0 / max(sqrt(wpD0), 0.0001);
+            wpLanternSpill += clamp(dot(wpN, wpDir0) * 0.55 + 0.45, 0.16, 1.0) * (1.0 / (1.0 + wpD0 * 0.13)) * (1.0 - smoothstep(64.0, 144.0, wpD0));
+          }
+          vec3 wpL1 = vec3(50.82, 157.47, 7.81) - wpWorldPos;
+          float wpD1 = dot(wpL1, wpL1);
+          if (wpD1 < 144.0) {
+            vec3 wpDir1 = wpL1 / max(sqrt(wpD1), 0.0001);
+            wpLanternSpill += clamp(dot(wpN, wpDir1) * 0.55 + 0.45, 0.16, 1.0) * (1.0 / (1.0 + wpD1 * 0.13)) * (1.0 - smoothstep(64.0, 144.0, wpD1));
+          }
+          vec3 wpL2 = vec3(55.90, 158.96, 6.46) - wpWorldPos;
+          float wpD2 = dot(wpL2, wpL2);
+          if (wpD2 < 144.0) {
+            vec3 wpDir2 = wpL2 / max(sqrt(wpD2), 0.0001);
+            wpLanternSpill += clamp(dot(wpN, wpDir2) * 0.55 + 0.45, 0.16, 1.0) * (1.0 / (1.0 + wpD2 * 0.13)) * (1.0 - smoothstep(64.0, 144.0, wpD2));
+          }
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.42, 0.80, 0.28) * (wpLanternSpill * uWpNight * 1.52);
+        }
+
         float wpPaperMod = 1.0 + wpTooth * (0.68 + 0.32 * wpShMask);
         reflectedLight.directDiffuse *= wpPaperMod;
         reflectedLight.indirectDiffuse *= wpPaperMod;
 
         ${hasDeckleRim ? `
-          float wpRim = pow(max(1.0 - wpNdotV, 0.0001), 3.2) * smoothstep(-0.15, 0.65, wpNdotL * 0.5 + 0.5);
+          float wpRim = pow(max(1.0 - wpNdotV, 0.0001), 3.2) * smoothstep(-0.15, 0.65, wpNdotL * 0.5 + 0.5) * wpDayScale;
           reflectedLight.indirectDiffuse += vec3(0.98, 0.94, 0.84) * wpRim * 0.14;
         ` : ''}
       }`
@@ -374,7 +411,7 @@ function createWatercolorSky(sunDirUniform = null, timeUniform = null, paperMap 
   const tU = timeUniform || { value: 0.0 };
   const pTex = paperMap || getPaperFallbackTex();
 
-  const skyGeo = new THREE.SphereGeometry(480, 28, 16);
+  const skyGeo = new THREE.SphereGeometry(480, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -387,6 +424,11 @@ function createWatercolorSky(sunDirUniform = null, timeUniform = null, paperMap 
       uMidColor: { value: new THREE.Color(0xd8b4cc) },
       uHorizonColor: { value: new THREE.Color(0xf7b888) },
       uSunGlowColor: { value: new THREE.Color(0xffe09c) },
+      uNight: { value: 0.0 },
+      uSunset: { value: 0.82 },
+      uCloudTopColor: { value: new THREE.Color(0xfff5e4) },
+      uCloudShadowColor: { value: new THREE.Color(0x9ea8cc) },
+      uMoonDir: { value: new THREE.Vector3(-0.40, -0.76, 0.46).normalize() },
     },
     vertexShader: `
       varying vec3 vSkyDir;
@@ -398,8 +440,9 @@ function createWatercolorSky(sunDirUniform = null, timeUniform = null, paperMap 
     fragmentShader: `
       varying vec3 vSkyDir;
       uniform vec3 uSunDir, uTopColor, uMidColor, uHorizonColor, uSunGlowColor;
+      uniform vec3 uCloudTopColor, uCloudShadowColor, uMoonDir;
       uniform sampler2D uPaper;
-      uniform float uTime;
+      uniform float uTime, uNight, uSunset;
 
       float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise2(vec2 p) {
@@ -415,38 +458,99 @@ function createWatercolorSky(sunDirUniform = null, timeUniform = null, paperMap 
       void main() {
         vec3 d = vSkyDir / max(length(vSkyDir), 0.0001);
         vec3 s = uSunDir / max(length(uSunDir), 0.0001);
+        vec3 mDir = uMoonDir / max(length(uMoonDir), 0.0001);
 
-        // Wet-on-wet horizontal watercolor wash bands across Z-up sky
+        // Wet-on-wet Z-up sky gradient blended cleanly with Prussian-indigo night sky
         float washNoise = noise2(vec2(atan(d.y, d.x) * 2.2, d.z * 9.0));
         float bandWave = 0.5 + 0.5 * sin(d.z * 24.0 + washNoise * 4.2);
         float zUp = smoothstep(-0.04, 0.72, d.z);
-        vec3 base = mix(uHorizonColor, uMidColor, pow(max(smoothstep(-0.02, 0.34, d.z), 0.0001), 0.85));
-        base = mix(base, uTopColor, pow(max(zUp, 0.0001), 1.15));
+        vec3 dayBase = mix(uHorizonColor, uMidColor, pow(max(smoothstep(-0.02, 0.34, d.z), 0.0001), 0.85));
+        dayBase = mix(dayBase, uTopColor, pow(max(zUp, 0.0001), 1.15));
+        vec3 nightBase = mix(vec3(0.07, 0.11, 0.22), vec3(0.025, 0.045, 0.12), pow(max(zUp, 0.0001), 0.88));
+        vec3 base = mix(dayBase, nightBase, smoothstep(0.15, 0.88, uNight));
         base *= mix(vec3(0.97, 0.96, 1.02), vec3(1.04, 1.00, 0.94), bandWave);
 
-        // Glowing Naples-yellow watercolor wash behind upper-left watchtower sun
+        // Glowing Naples-yellow / peach-apricot watercolor wash behind upper-left watchtower sun
+        float daySunVis = (1.0 - smoothstep(0.32, 0.86, uNight)) * smoothstep(-0.08, 0.14, d.z);
         float sDot = max(dot(d, s), 0.0);
-        float sunBloom = pow(max(sDot, 0.0001), 4.2) * 0.62 + pow(max(sDot, 0.0001), 22.0) * 0.42;
+        float sunBloom = pow(max(sDot, 0.0001), 4.0) * (0.56 + 0.18 * uSunset) + pow(max(sDot, 0.0001), 22.0) * 0.42;
         float sunDisc = smoothstep(0.9960, 0.9985, sDot);
-        base = mix(base, uSunGlowColor, clamp(sunBloom * smoothstep(-0.08, 0.14, d.z), 0.0, 0.86));
-        base = mix(base, vec3(1.02, 0.96, 0.84), sunDisc * 0.78);
+        base = mix(base, uSunGlowColor, clamp(sunBloom * daySunVis, 0.0, 0.86));
+        base = mix(base, vec3(1.03, 0.97, 0.85), sunDisc * 0.82 * daySunVis);
 
-        // Warm cream-paper cloud blooms with delicate lavender wet-edge backruns
-        vec2 dome = d.xy / max(0.18, d.z + 0.22) + vec2(uTime * 0.005, uTime * 0.0025);
-        float c0 = noise2(dome * 1.05 + vec2(1.7, -0.9));
-        float c1 = noise2(dome * 2.25 + vec2(-2.4, 1.6));
-        float cloudVal = c0 * 0.66 + c1 * 0.34;
-        float cloudMask = smoothstep(0.45, 0.72, cloudVal) * smoothstep(0.02, 0.18, d.z) * (1.0 - smoothstep(0.52, 0.92, d.z));
-        float cloudRim = smoothstep(0.42, 0.52, cloudVal) * (1.0 - smoothstep(0.52, 0.64, cloudVal)) * smoothstep(0.02, 0.18, d.z);
-        float cloudLight = smoothstep(0.32, 0.80, c0 - c1 * 0.18 + sDot * 0.25);
-        vec3 cloudShade = mix(vec3(0.80, 0.74, 0.88), vec3(1.00, 0.94, 0.85), cloudLight);
-        base = mix(base, cloudShade, cloudMask * 0.76);
-        base = mix(base, base * vec3(0.88, 0.82, 0.92), cloudRim * 0.34);
+        // Ghibli / Dordogne sculpted billowing cumulus cloudbanks (lower-mid horizon band; zero repetitive diagonal stripes)
+        vec2 dome = d.xy / max(0.18, d.z + 0.22) + vec2(uTime * 0.0038, uTime * 0.0018);
+        vec2 warp = vec2(noise2(dome * 0.85 + vec2(3.1, 1.4)), noise2(dome * 0.85 - vec2(2.2, 4.1))) - 0.5;
+        vec2 wDome = dome + warp * 0.42;
+        float c0 = noise2(wDome * 1.05 + vec2(1.7, -0.9));
+        float c1 = noise2(wDome * 2.35 + vec2(-2.4, 1.6));
+        float c2 = noise2(wDome * 4.60 + vec2(0.8, 3.1));
+        float cumulusVal = c0 * 0.56 + c1 * 0.30 + c2 * 0.14;
+        float cumulusBand = smoothstep(0.025, 0.13, d.z) * (1.0 - smoothstep(0.28, 0.46, d.z));
+        float cumulusMask = smoothstep(0.46, 0.72, cumulusVal) * cumulusBand;
+        float cumulusRim = smoothstep(0.43, 0.51, cumulusVal) * (1.0 - smoothstep(0.51, 0.62, cumulusVal)) * cumulusBand;
 
-        // Subtle cold-press sky-paper grain
+        // Night Sky: Delicate 2-tier twinkling pinpoint stars & luminous crescent moon with watery indigo-pearl halo
+        float starMask = smoothstep(0.22, 0.82, uNight) * smoothstep(0.05, 0.26, d.z) * (1.0 - cumulusMask * 0.92);
+        if (starMask > 0.002) {
+          vec2 skyUv = d.xy / max(0.22, d.z + 0.28);
+          // Tier 1: Fine scattered starfield pinpoints
+          vec2 sg1 = skyUv * 96.0;
+          vec2 sid1 = floor(sg1);
+          vec2 sf1 = fract(sg1) - 0.5;
+          float rnd1 = hash2(sid1);
+          if (rnd1 > 0.968) {
+            vec2 j1 = (vec2(hash2(sid1 + vec2(11.3, 4.7)), hash2(sid1 + vec2(3.9, 17.1))) - 0.5) * 0.54;
+            float tw1 = 0.72 + 0.28 * sin(uTime * 1.9 + rnd1 * 43.1);
+            float pt1 = smoothstep(0.14, 0.02, length(sf1 - j1));
+            vec3 starCol1 = mix(vec3(0.96, 0.94, 0.86), vec3(0.82, 0.91, 1.06), fract(rnd1 * 19.7));
+            base += starCol1 * pt1 * starMask * tw1 * 0.68;
+          }
+          // Tier 2: Rare crisp hero stars with delicate 4-point sparkle
+          vec2 sg2 = skyUv * 38.0;
+          vec2 sid2 = floor(sg2);
+          vec2 sf2 = fract(sg2) - 0.5;
+          float rnd2 = hash2(sid2 + vec2(29.4, 13.7));
+          if (rnd2 > 0.982) {
+            vec2 j2 = (vec2(hash2(sid2 + vec2(5.1, 21.3)), hash2(sid2 + vec2(19.7, 7.2))) - 0.5) * 0.50;
+            vec2 p2 = sf2 - j2;
+            float tw2 = 0.76 + 0.24 * sin(uTime * 2.6 + rnd2 * 61.3);
+            float core2 = smoothstep(0.09, 0.014, length(p2));
+            float rays2 = (exp(-abs(p2.x) * 44.0) * exp(-abs(p2.y) * 15.0) +
+                           exp(-abs(p2.y) * 44.0) * exp(-abs(p2.x) * 15.0)) * 0.36;
+            vec3 starCol2 = mix(vec3(1.02, 0.98, 0.88), vec3(0.86, 0.94, 1.12), fract(rnd2 * 23.1));
+            base += starCol2 * clamp(core2 + rays2, 0.0, 1.15) * starMask * tw2 * 1.12;
+          }
+        }
+        float mDot = dot(d, mDir);
+        float moonVis = smoothstep(0.20, 0.80, uNight) * smoothstep(-0.04, 0.14, d.z) * (1.0 - cumulusMask * 0.65);
+        if (moonVis > 0.002 && mDot > 0.40) {
+          vec3 mRight = cross(mDir, vec3(0.0, 0.0, 1.0));
+          mRight = mRight / max(length(mRight), 0.0001);
+          vec3 mUp = cross(mRight, mDir);
+          vec2 mProj = vec2(dot(d, mRight), dot(d, mUp));
+          float outerDisc = 1.0 - smoothstep(0.039, 0.044, length(mProj));
+          float innerCut = 1.0 - smoothstep(0.030, 0.035, length(mProj - vec2(0.016, 0.010)));
+          float crescent = clamp(outerDisc - innerCut, 0.0, 1.0);
+          float wateryHalo = pow(max(mDot, 0.0001), 34.0) * 0.56 + pow(max(mDot, 0.0001), 9.5) * 0.20;
+          base += vec3(0.50, 0.66, 0.96) * wateryHalo * moonVis;
+          base = mix(base, vec3(1.06, 1.01, 0.90), crescent * 0.96 * moonVis);
+        }
+
+        // Sunlit warm cream/apricot cumulus tops, peach-rose midtones, cool periwinkle undersides
+        float puffTop = smoothstep(0.24, 0.80, c0 - c1 * 0.20 + d.z * 0.38 + sDot * 0.24);
+        vec3 cloudMid = mix(uCloudShadowColor, vec3(0.96, 0.78, 0.78), 0.36 * uSunset * (1.0 - uNight));
+        vec3 dayCloud = mix(uCloudShadowColor, cloudMid, smoothstep(0.18, 0.55, puffTop));
+        dayCloud = mix(dayCloud, uCloudTopColor, smoothstep(0.48, 0.90, puffTop));
+        vec3 nightCloud = mix(vec3(0.08, 0.13, 0.26), vec3(0.26, 0.36, 0.56), puffTop);
+        vec3 cloudCol = mix(dayCloud, nightCloud, smoothstep(0.20, 0.85, uNight));
+        base = mix(base, cloudCol, cumulusMask * mix(0.84, 0.50, uNight));
+        base = mix(base, mix(cloudCol * 1.06, vec3(0.99, 0.94, 0.86), 0.35 * (1.0 - uNight)), cumulusRim * 0.34);
+
+        // Cold-press sky-paper grain
         vec2 skyUv = d.xy / max(0.35, d.z + 0.45);
         vec3 skyPaper = texture2D(uPaper, skyUv * 1.4).rgb;
-        float skyTooth = (skyPaper.r - 0.5) * 0.08 + (skyPaper.b - 0.5) * 0.06 + (noise2(skyUv * 26.0) - 0.5) * 0.035;
+        float skyTooth = (skyPaper.r - 0.5) * 0.08 + (skyPaper.b - 0.5) * 0.06 + (noise2(skyUv * 26.0) - 0.5) * 0.032;
         base *= 1.0 + skyTooth;
 
         gl_FragColor = vec4(base, 1.0);
@@ -497,15 +601,20 @@ function createPaperPostPipeline(renderer, paperMap = null) {
       uTanHalfFov: { value: Math.tan(THREE.MathUtils.degToRad(61.9) * 0.5) },
       uAspect: { value: 16 / 9 },
       uSunDir: { value: new THREE.Vector3(0.42, -0.87, 0.26).normalize() },
+      uNight: { value: 0.0 },
       uWarmHaze: { value: new THREE.Color(0xffd798) },
       uCoolHaze: { value: new THREE.Color(0xb6cae6) },
+      uGradeShadow: { value: new THREE.Color(0x555686) },
+      uGradeHighlight: { value: new THREE.Color(0xffdfa8) },
+      uSunBeam: { value: 0.34 },
+      uVignette: { value: 0.20 },
     },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `
       uniform sampler2D tDiffuse, tDepth, tPaper;
-      uniform float hasDepth, camNear, camFar, uTanHalfFov, uAspect;
+      uniform float hasDepth, camNear, camFar, uTanHalfFov, uAspect, uNight, uSunBeam, uVignette;
       uniform vec2 texel, resolution;
-      uniform vec3 uCamForward, uCamRight, uCamUp, uSunDir, uWarmHaze, uCoolHaze;
+      uniform vec3 uCamForward, uCamRight, uCamUp, uSunDir, uWarmHaze, uCoolHaze, uGradeShadow, uGradeHighlight;
       varying vec2 vUv;
 
       float linDepth(vec2 uv) {
@@ -525,7 +634,7 @@ function createPaperPostPipeline(renderer, paperMap = null) {
         vec3 cW = texture2D(tDiffuse, clamp(vUv - vec2(texel.x, 0.0), vec2(0.0), vec2(1.0))).rgb;
         float lumaGrad = length(cN - cS) + length(cE - cW);
         float backrun = smoothstep(0.11, 0.46, lumaGrad) * (1.0 - isSky * 0.72);
-        col = mix(col, col * vec3(0.68, 0.56, 0.68), backrun * 0.27);
+        col = mix(col, col * vec3(0.68, 0.56, 0.68), backrun * 0.25 * (1.0 - uNight * 0.35));
 
         if (hasDepth > 0.5 && isSky < 0.95 && dC < 84.0) {
           float dR = linDepth(vUv + vec2(texel.x, 0.0));
@@ -534,33 +643,55 @@ function createPaperPostPipeline(renderer, paperMap = null) {
           float dD = linDepth(vUv - vec2(0.0, texel.y));
           float dGrad = abs(dR - dL) + abs(dU - dD);
           float distFade = 1.0 - smoothstep(20.0, 82.0, dC);
-          float sepiaEdge = smoothstep(0.75, 2.40, dGrad / max(dC * 0.068, 0.068)) * 0.26 * distFade * (1.0 - isSky);
-          col = mix(col, col * vec3(0.35, 0.24, 0.29), sepiaEdge);
+          float sepiaEdge = smoothstep(0.75, 2.40, dGrad / max(dC * 0.068, 0.068)) * 0.24 * distFade * (1.0 - isSky);
+          col = mix(col, col * vec3(0.35, 0.24, 0.29), sepiaEdge * (1.0 - uNight * 0.40));
         }
 
-        // 2. Fast analytical sunlit golden paper haze (no raymarching)
+        // 2. Analytical atmospheric haze + soft sunlit atmospheric scattering (suppressed cleanly at Night)
+        vec2 ndc = vUv * 2.0 - 1.0;
+        vec3 rayUnnorm = uCamForward + uCamRight * (ndc.x * uTanHalfFov * uAspect) + uCamUp * (ndc.y * uTanHalfFov);
+        vec3 worldDir = rayUnnorm / max(length(rayUnnorm), 0.0001);
+        vec3 sDir = uSunDir / max(length(uSunDir), 0.0001);
+        float mie = pow(max(dot(worldDir, sDir), 0.0001), 3.2);
+
         if (hasDepth > 0.5 && isSky < 0.99) {
-          vec2 ndc = vUv * 2.0 - 1.0;
-          vec3 rayUnnorm = uCamForward + uCamRight * (ndc.x * uTanHalfFov * uAspect) + uCamUp * (ndc.y * uTanHalfFov);
-          vec3 worldDir = rayUnnorm / max(length(rayUnnorm), 0.0001);
-          vec3 sDir = uSunDir / max(length(uSunDir), 0.0001);
-          float mie = pow(max(dot(worldDir, sDir), 0.0001), 3.2);
-          float distHaze = (1.0 - exp(-max(0.0, dC - 22.0) * 0.0044)) * 0.60 * (1.0 - isSky);
-          vec3 hazeCol = mix(uCoolHaze, uWarmHaze, clamp(mie * 0.88 + 0.18, 0.0, 1.0));
+          float distHaze = (1.0 - exp(-max(0.0, dC - 22.0) * 0.0044)) * mix(0.58, 0.44, uNight) * (1.0 - isSky);
+          vec3 hazeCol = mix(uCoolHaze, uWarmHaze, clamp(mie * (0.88 - 0.55 * uNight) + 0.16 * (1.0 - uNight), 0.0, 1.0));
           col = mix(col, hazeCol, clamp(distHaze, 0.0, 0.65));
         }
 
-        // Airy watercolor-on-white-paper midtone & shadow lift
-        col += (1.0 - col) * col * (0.16 * (1.0 - isSky * 0.68));
+        float sunBeam = pow(max(dot(worldDir, sDir), 0.0001), 6.0) * uSunBeam * (1.0 - uNight * 0.92);
+        col += uWarmHaze * sunBeam * mix(0.28, 0.14, isSky);
 
-        // 3. Visibly woven 300gsm Arches cold-press cotton-rag tooth + micro-emboss across whole painting
-        vec3 paper = texture2D(tPaper, (vUv * resolution) / 340.0).rgb;
+        // Airy watercolor-on-white-paper midtone lift (disabled at Night so Prussian shadows stay deep)
+        col += (1.0 - col) * col * (0.15 * (1.0 - isSky * 0.68) * (1.0 - uNight * 0.88));
+
+        // 3. Filmic highlight roll-off + TOD Split-Tone Shadow/Highlight Grading
+        vec3 rolled = (col * (1.0 + col * 0.14)) / (1.0 + col * 0.88);
+        col = mix(col, rolled, 0.45);
+
         float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        float surfaceMask = (1.0 - isSky * 0.40) * (0.54 + 0.46 * smoothstep(0.04, 0.30, luma));
-        float tooth = (paper.r - 0.5) * 0.18 + (paper.g - 0.5) * 0.11 + (paper.b - 0.5) * 0.22;
+        float shWeight = smoothstep(0.52, 0.04, luma);
+        float hiWeight = smoothstep(0.40, 0.92, luma);
+        vec3 shNorm = uGradeShadow / max(dot(uGradeShadow, vec3(0.3333)), 0.001);
+        vec3 hiNorm = uGradeHighlight / max(dot(uGradeHighlight, vec3(0.3333)), 0.001);
+        // Preserve and enrich warm lantern glow at night in highlights
+        float warmGlow = clamp((col.r - col.b) * 1.45, 0.0, 1.0) * uNight;
+        col *= mix(vec3(1.0), shNorm, shWeight * mix(0.32, 0.40, uNight) * (1.0 - warmGlow));
+        col *= mix(vec3(1.0), hiNorm, hiWeight * mix(0.28, 0.14, uNight) * (1.0 - warmGlow * 0.88));
+        col += vec3(0.055, 0.024, 0.002) * warmGlow * (0.35 + 0.65 * hiWeight);
+
+        // 4. Visibly woven 300gsm Arches cold-press tooth + TOD-faithful paper tint & delicate vignette
+        vec3 paper = texture2D(tPaper, (vUv * resolution) / 340.0).rgb;
+        float surfaceMask = (1.0 - isSky * 0.40) * (0.52 + 0.48 * smoothstep(0.04, 0.30, luma));
+        float tooth = (paper.r - 0.5) * 0.17 + (paper.g - 0.5) * 0.10 + (paper.b - 0.5) * 0.21;
         col *= 1.0 + tooth * surfaceMask;
-        // Warm 300gsm Arches cotton-rag paper tint
-        col *= mix(vec3(1.0), vec3(1.02, 0.99, 0.93), 0.52);
+        vec3 dayPaperTint = mix(vec3(0.99, 1.00, 1.01), clamp(hiNorm, vec3(0.88), vec3(1.12)), 0.45);
+        col *= mix(vec3(1.0), mix(dayPaperTint, vec3(0.94, 0.97, 1.05), uNight), 0.46);
+
+        vec2 vc = vUv - 0.5;
+        float vig = smoothstep(0.22, 0.72, dot(vc, vc) * 1.9) * uVignette;
+        col *= mix(vec3(1.0), mix(vec3(0.78, 0.72, 0.76), vec3(0.58, 0.64, 0.82), uNight), vig);
 
         gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         #include <colorspace_fragment>
@@ -576,7 +707,14 @@ function createPaperPostPipeline(renderer, paperMap = null) {
   const right = new THREE.Vector3();
   const up = new THREE.Vector3();
 
-  function render(scene, camera, time = 0, sunDir = null) {
+  function setColorUniform(u, val) {
+    if (!u || val == null) return;
+    if (typeof val === 'number') u.setHex(val);
+    else if (val.isColor) u.copy(val);
+    else if (Array.isArray(val) && val.length >= 3) u.setRGB(val[0], val[1], val[2]);
+  }
+
+  function render(scene, camera, time = 0, sunDir = null, gradeOpts = null) {
     if (renderer && typeof renderer.getDrawingBufferSize === 'function') {
       renderer.getDrawingBufferSize(sizeVec);
     } else if (renderer && renderer.domElement) {
@@ -607,6 +745,16 @@ function createPaperPostPipeline(renderer, paperMap = null) {
     if (sunDir) {
       if (Array.isArray(sunDir)) cu.uSunDir.value.set(sunDir[0], sunDir[1], sunDir[2]).normalize();
       else cu.uSunDir.value.copy(sunDir).normalize();
+    }
+
+    if (gradeOpts && typeof gradeOpts === 'object') {
+      if (Number.isFinite(gradeOpts.night)) cu.uNight.value = Math.max(0, Math.min(1, gradeOpts.night));
+      if (Number.isFinite(gradeOpts.sunBeam)) cu.uSunBeam.value = gradeOpts.sunBeam;
+      if (Number.isFinite(gradeOpts.vignette)) cu.uVignette.value = gradeOpts.vignette;
+      setColorUniform(cu.uWarmHaze.value, gradeOpts.warmHaze);
+      setColorUniform(cu.uCoolHaze.value, gradeOpts.coolHaze);
+      setColorUniform(cu.uGradeShadow.value, gradeOpts.gradeShadow);
+      setColorUniform(cu.uGradeHighlight.value, gradeOpts.gradeHighlight);
     }
 
     renderer.setRenderTarget(sceneRT);
