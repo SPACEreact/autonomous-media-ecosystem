@@ -468,7 +468,9 @@ function createFilmDirector(ctx) {
       }
       dustGeo.attributes.position.needsUpdate = true; dustGeo.attributes.aAge.needsUpdate = true;
     }
-    return { grp, scatter, impact, update };
+    // sculpted clods from Blender (farm-props.mjs) replace the procedural ones once loaded
+    function useClodGeometry(g) { if (g && clods.geometry !== g) { clods.geometry = g; fly.geometry = g; } }
+    return { grp, scatter, impact, update, useClodGeometry };
   })();
 
   // ------------------------------------------------------------------------------------------
@@ -1158,6 +1160,7 @@ function createFilmDirector(ctx) {
     });
     // macro detail around the work area
     const work = F.marks.strip || resolveMark(script.actors[0].start);
+    detail.useClodGeometry(window.__kesarganjFarmProps?.clodGeo);
     detail.scatter(F.nav, work[0], work[1], 4.5); detail.grp.visible = true;
     if (dream?.S) { dream.S.palette = script.palette || dream.S.palette; dream.S.weather = script.weather || 'clear'; if (!dream.S.on) dream.setOn(true); }
     F.savedNear = camera.near; F.savedFar = camera.far;

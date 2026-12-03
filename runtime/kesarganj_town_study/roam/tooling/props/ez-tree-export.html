@@ -1,0 +1,15 @@
+<!doctype html><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { Tree } from './node_modules/@dgreenheck/ez-tree/build/ez-tree.es.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+window.make = async (preset, seed) => {
+  const t = new Tree(); t.loadPreset(preset); t.options.seed = seed; t.generate();
+  let tris = 0; t.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  const box = new THREE.Box3().setFromObject(t); const size = box.getSize(new THREE.Vector3());
+  const glb = await new GLTFExporter().parseAsync(t, { binary: true, maxTextureSize: 512 });
+  const b = new Uint8Array(glb); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return { tris, size: size.toArray(), b64: btoa(s) };
+};
+window.ready = true;
+</script>

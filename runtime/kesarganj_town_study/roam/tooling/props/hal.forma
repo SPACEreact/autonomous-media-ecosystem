@@ -1,0 +1,7 @@
+# hal (desi wooden plough): beam, sole with iron share, handle (hatha)
+beam = tube([(0,0,0.35),(1.0,0,0.62),(2.3,0,0.78)], r=0.045) | mat("wood", color=(0.47,0.33,0.2), roughness=0.85) | smooth(40)
+sole = box(0.62, 0.09, 0.09, at=(0.05,0,0.06)) | bevel(all, 0.015) | rot(0,-12,0) | mat("wood", color=(0.47,0.33,0.2), roughness=0.85)
+share = cone(0.04, 0.005, 0.32, segs=8, axis=x) | move(0.33,0,0.02) | rot(0,6,0) | mat("iron", color=(0.22,0.21,0.2), metallic=0.8, roughness=0.6)
+post = box(0.07, 0.07, 0.42, at=(0.02,0,0.25)) | rot(0,-8,0) | mat("wood", color=(0.47,0.33,0.2), roughness=0.85)
+hatha = tube([(-0.05,0,0.4),(-0.35,0,0.75),(-0.48,0,0.95)], r=0.03) | mat("wood", color=(0.47,0.33,0.2), roughness=0.85) | smooth(40)
+grip = cyl(0.025, 0.18, segs=10, axis=y, at=(-0.48,0,0.95)) | mat("wood", color=(0.40,0.27,0.16), roughness=0.85)

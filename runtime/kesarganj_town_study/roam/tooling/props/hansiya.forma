@@ -1,0 +1,3 @@
+# hansiya (sickle): wooden grip along -Z, crescent blade
+grip = cone(0.017, 0.015, 0.13, segs=10, z0=-0.13) | mat("babool", color=(0.45,0.3,0.17), roughness=0.8) | smooth(40)
+blade = sweep([(-0.002,-0.02),(-0.0005,0.022),(0.0005,0.022),(0.002,-0.02)], bezier([(0,0,0),(0.0,0,0.17),(0.24,0,0.2),(0.26,0,0.05)], segs=20), scale_end=0.25) | mat("steel", color=(0.42,0.41,0.39), metallic=0.9, roughness=0.4)

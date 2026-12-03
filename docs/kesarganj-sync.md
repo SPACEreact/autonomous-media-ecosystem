@@ -200,3 +200,18 @@ another voice engine or silence.
 - Shot scripts drive actors on a nav grid baked from scene triangles (A* through door gaps). The farmer's walk speed is matched to the measured stride, the hoe is keyed and fitted to both palms with arm, leg and finger IK, and the face rig carries expressions. The camera uses physical lenses (Super 35 gate, f-stop, focus, rack), cuts on action, and a line-of-sight solver. The film post adds depth-of-field bokeh, anamorphic squeeze and streaks, halation, ACES, a print grade and grain.
 - Use the 🎬 Shoot button in the Look drawer, or open the page with `?film=farmer-returns`.
 - Fixed the cast archetype lookup: pool entries carry `meta.id`, so `farmer` and `river_man` were never matched and a random rig was used.
+
+## 2026-12-03 — Founder reference screenshots (standing instruction)
+
+The founder shares screenshots of tools, repos and techniques. For each one, decide what it can do for Kesarganj, try it here, and use it if it holds up. Record the result below.
+
+| Reference | Result |
+|---|---|
+| Forma (pure-Rust headless modeller) | **Used.** Built and modelled the kudal, hansiya, hal, bullock cart and well. Sources are in `roam/tooling/props/`. |
+| Headless Blender (`bpy` 5.3) | **Used.** Cleans the Forma props (smoothing, bevels, names) and sculpts the soil clods used in film macro shots. Also renders Cycles check images. |
+| Mixamo | **Pending.** Needs an Adobe login. The founder uploads FBX files (hoeing, digging, kneeling, wiping the brow), then Blender retargets them to the Quaternius rigs. |
+| ez-tree (MIT) | **Tried.** Exports work, but each tree is 2.2–2.8 MB, so none ship yet. Next step: smaller textures for film hero trees. |
+| takram three-atmosphere (MIT) | **Rejected for now.** It needs 24 MB of precomputed scattering data and the postprocessing stack, which is too heavy for phones. |
+| Poly Haven / ambientCG (CC0) | **Blocked.** The environment's network policy does not allow these hosts. |
+| Spline-driven road shader; PCG scatter rules | **Queued.** Applies to village paths and plant scatter. |
+| SmartImposters (WebGPU), Megascans, Unity Asset Store, Sketchfab, Amazon Berkeley Objects, ocean generator, koerye/foliage (non-commercial), BlenderGIS | **Not applicable.** They need a different engine or licence, or are off-theme. |
