@@ -79,7 +79,7 @@ const FILM_SCRIPTS = {
       { dur: 6.5, name: 'telephoto walk', lens: 'cooke', mm: 85, fstop: 2.8,
         from: { actor: 'farmer', offset: [2.0, -11.5, 1.5] }, look: { actor: 'farmer', bone: 'chest' }, focus: { actor: 'farmer', bone: 'head' }, follow: 0.6 },
       { until: [4, 3.2], name: 'low follow', lens: 'cooke', mm: 24, fstop: 4,
-        from: { actor: 'farmer', offset: [-2.1, -0.7, 0.32] }, look: { actor: 'farmer', bone: 'head', offset: [3, 0, -0.3] }, focus: { actor: 'farmer', bone: 'chest' }, follow: 0.45 },
+        from: { actor: 'farmer', offset: [-2.1, -0.7, 0.32] }, look: { actor: 'farmer', bone: 'head', offset: [3, 0, 0.35] }, focus: { actor: 'farmer', bone: 'chest' }, follow: 0.45 },
       { until: [4, 0.6], name: 'arrive at the field', lens: 'cooke', mm: 50, fstop: 2.8,
         from: { at: [75.4, 174.06, 2.8] }, to: { at: [75.0, 174.02, 2.5] }, look: { actor: 'farmer', bone: 'chest' }, focus: { actor: 'farmer', bone: 'head' }, follow: 0.5 },
       { dur: 3.6, name: 'hands on the handle', lens: 'cooke', mm: 40, fstop: 4, focusSnap: true,
@@ -1222,7 +1222,9 @@ function createFilmDirector(ctx) {
       postMat.blendSrcAlpha = THREE.OneFactor; postMat.blendDstAlpha = THREE.OneFactor;
       renderer.setRenderTarget(accRT);
       if (cap.sub === 0) { const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setClearColor(cc, ca); }
+      const ac = renderer.autoClear; renderer.autoClear = false;   // sub-frames add up in accRT
       renderer.render(postScene, postCam);
+      renderer.autoClear = ac;
       renderer.setRenderTarget(null);
       renderer.render(blitScene, postCam);
     } else {
