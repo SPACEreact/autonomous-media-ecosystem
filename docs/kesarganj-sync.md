@@ -215,3 +215,5 @@ The founder shares screenshots of tools, repos and techniques. For each one, dec
 | Poly Haven / ambientCG (CC0) | **Blocked.** The environment's network policy does not allow these hosts. |
 | Spline-driven road shader; PCG scatter rules | **Queued.** Applies to village paths and plant scatter. |
 | SmartImposters (WebGPU), Megascans, Unity Asset Store, Sketchfab, Amazon Berkeley Objects, ocean generator, koerye/foliage (non-commercial), BlenderGIS | **Not applicable.** They need a different engine or licence, or are off-theme. |
+- **Spline paths (done):** `roam/spline-paths.mjs` bakes curve control points into a 0.1 m distance texture. The ground shader paints the dirt track from it (worn centre, cart ruts, pebbles, broken grassy edge), and grass and flowers on the track are flattened in their vertex shader. Film navigation prefers the tracks, and string-pulling keeps walkers on them. Paths so far: the cart track from the cart round the farmhouse to the field, and the footpath to the well.
+- **Founder instruction (2026-12-03):** every push also goes to `main` and the live gh-pages site.

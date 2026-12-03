@@ -213,6 +213,10 @@ function createFilmDirector(ctx) {
     }
     // clearance: distance (m) to nearest blocked cell, capped at 1.2 m (two-pass chamfer)
     const clr = new Float32Array(N).fill(1.2);
+    // spline paths (spline-paths.mjs) are cheaper to walk, so routes follow the dirt tracks
+    const pathK = new Float32Array(N).fill(1);
+    const SPL = typeof window !== 'undefined' ? window.__kesarganjPaths : null;
+    if (SPL) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const t = SPL.at(x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell); pathK[j * W + i] = t < 0.7 ? 0.55 : t < 1.0 ? 0.75 : 1; }
     for (let k = 0; k < N; k++) if (block[k]) clr[k] = 0;
     const D1 = cell, D2 = cell * Math.SQRT2;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -239,10 +243,12 @@ function createFilmDirector(ctx) {
     }
     function los(ax, ay, bx, by) {
       const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / (cell * 0.5)));
+      const ka = cj(ay) * W + ci(ax), onPath = pathK[ka] < 1 && pathK[cj(by) * W + ci(bx)] < 1;
       for (let s = 0; s <= n; s++) {
         const t = s / n, i = ci(ax + (bx - ax) * t), j = cj(ay + (by - ay) * t);
         if (i < 0 || j < 0 || i >= W || j >= H) return false;
         const k = j * W + i; if (clr[k] < RADIUS + 0.12 || ground[k] < -1e8) return false;
+        if (onPath && pathK[k] === 1) return false;     // shortcuts stay on the dirt track
       }
       return true;
     }
@@ -253,7 +259,7 @@ function createFilmDirector(ctx) {
       const heap = [], hk = [];
       const push = (k, f) => { heap.push(k); hk.push(f); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= hk[i]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; [hk[p], hk[i]] = [hk[i], hk[p]]; i = p; } };
       const pop = () => { const top = heap[0]; const lk = heap.pop(), lf = hk.pop(); if (heap.length) { heap[0] = lk; hk[0] = lf; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && hk[l] < hk[m]) m = l; if (r < heap.length && hk[r] < hk[m]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; [hk[m], hk[i]] = [hk[i], hk[m]]; i = m; } } return top; };
-      const hz = (k) => { const i = k % W, j = (k / W) | 0, dx = Math.abs(i - ti), dy = Math.abs(j - tj); return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * cell; };
+      const hz = (k) => { const i = k % W, j = (k / W) | 0, dx = Math.abs(i - ti), dy = Math.abs(j - tj); return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * cell * 0.55; };
       gS[S] = 0; push(S, hz(S));
       const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
       let found = false, guard = 0;
@@ -267,7 +273,7 @@ function createFilmDirector(ctx) {
           if (di && dj && (!free(j * W + ii) || !free(jj * W + i))) continue;
           const wallCost = 1 + 2.2 * Math.max(0, (0.95 - clr[nk]) / 0.95);
           const slope = Math.abs(ground[nk] - ground[k]) / (cell * w);
-          const ng = gS[k] + w * cell * wallCost * (1 + slope * 2);
+          const ng = gS[k] + w * cell * wallCost * (1 + slope * 2) * pathK[nk];
           if (ng < gS[nk]) { gS[nk] = ng; from[nk] = k; push(nk, ng + hz(nk)); }
         }
       }

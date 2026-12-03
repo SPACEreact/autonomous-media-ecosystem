@@ -633,6 +633,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   dream?.init();
   // Film director: scripted actors, cinema camera and film post for in-game shoots (?film=<script>).
   if (typeof createFarmProps === 'function') createFarmProps({ scene });
+  if (typeof createSplinePaths === 'function') createSplinePaths({ scene });
   const film = typeof createFilmDirector === 'function' && dream ? createFilmDirector({ renderer, scene, camera, dream }) : null;
 
   const direction = new THREE.Vector3();
