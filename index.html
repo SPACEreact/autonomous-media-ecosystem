@@ -26,8 +26,9 @@ try {
   const patches=await response.json();
   const pieces=[];
   let cursor=0;
-  for(const [start,before,after] of patches){
-    if(start<cursor||html.slice(start,start+before.length)!==before)throw new Error('Farm update did not match the world');
+  for(const [,before,after] of patches){
+    const start=html.indexOf(before,cursor);
+    if(start===-1)throw new Error('Farm update did not match the world');
     pieces.push(html.slice(cursor,start),after);
     cursor=start+before.length;
   }
