@@ -1263,6 +1263,7 @@ function createFilmDirector(ctx) {
       get active() { return F.active; }, get t() { return F.t; }, get duration() { return totalDur(); }, get done() { return Boolean(F.done); },
       get events() { return F.events; }, get nav() { return F.nav; }, get actors() { return F.actors; },
       get ready() { return Boolean(window.__kesarganjActorKit); },
+      get scene() { return scene; }, get camera() { return camera; },   // for exports (Blender hand-off)
     };
   }
   const want = qs.get('film');
