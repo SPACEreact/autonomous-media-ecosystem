@@ -17,9 +17,9 @@ button.primary{background:#d6ad6c;color:#182920;border-color:#f3d298}
 #help{font-size:11px;color:var(--muted)}
 option{color:var(--ivory)}
 @media (max-height:570px){h1{font-size:26px}header p{display:none}footer{padding-top:16px}button{min-height:35px;padding:5px 8px}#menu{margin-top:8px}}
-#movement:not(:empty){display:flex;gap:6px;pointer-events:auto;margin:7px 0 8px}
-#movement button{min-width:47px;min-height:44px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
-#movement button:active{background:#d6ad6c;color:#182920}
+#movement{position:fixed;z-index:5;left:75px;top:65%;width:104px;height:104px;transform:translate(-50%,-50%);border:2px solid #f1e4c988;border-radius:50%;background:#14251c88;pointer-events:none;opacity:0;transition:opacity .14s}
+#movement.active{opacity:1}
+#movement:after{content:'';position:absolute;left:33px;top:33px;width:34px;height:34px;background:#e4bb79cc;border-radius:50%;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
 #compass{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));right:clamp(12px,3vw,29px);width:112px;height:80px;border-radius:9px;border:1px solid #b5ab7f77;pointer-events:none}
 #camera{position:fixed;z-index:3;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 88px)}
 .filming header,.filming footer,.filming #compass{visibility:hidden}
@@ -35,6 +35,10 @@ option{color:var(--ivory)}
 @media(prefers-reduced-motion:reduce){#phone-glitch.signal-lost{animation:none}}
 #tod-bar{position:fixed;z-index:3;top:max(12px,env(safe-area-inset-top));right:calc(clamp(12px,3vw,29px) + 124px)}
 #tod-options{display:flex;gap:4px;padding:4px;border-radius:9px;background:#14221de8;border:1px solid #f1e4c938}
+.day-control{display:flex;align-items:center;gap:8px;margin-top:5px;padding:5px 8px;border-radius:9px;background:#14221de8;border:1px solid #f1e4c938;pointer-events:auto;min-width:235px}
+.day-clock{font:600 12px system-ui;min-width:40px;color:#ffe2a5}
+.day-control input{width:100%;accent-color:#e4bb79;touch-action:auto}
+.day-play{min-width:30px;min-height:28px;padding:2px 5px;font-size:13px}
 .tod-pill{min-height:32px;padding:4px 8px;font-size:11px}
 .tod-pill.active,.tod-toggle[aria-expanded="true"]{background:#d98236;color:#151c19;border-color:#ffd98a}
 .tod-toggle{display:none}
@@ -45,6 +49,7 @@ option{color:var(--ivory)}
   header p{display:none}
   .kicker{display:block;max-width:100%;line-height:1.4}
   #tod-bar{right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 180px)}
+  .day-control{min-width:190px;max-width:220px;margin-left:auto}
   .tod-toggle{display:block;margin-left:auto;min-width:80px}
   #tod-options{display:none;margin-top:4px}
   #tod-bar.open #tod-options{display:grid}

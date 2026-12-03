@@ -29,7 +29,7 @@ function createProximityAudio(world,opts={}){
   const AudioCtx=hasBrowser?(window.AudioContext||window.webkitAudioContext||null):null;
   const canFetch=hasBrowser&&typeof fetch==='function'&&(typeof location==='undefined'||location.protocol!=='file:'||Boolean(opts.baseUrl));
 
-  let ctx=null,masterGain=null,outdoorFilter=null,stepBus=null;
+  let ctx=null,masterGain=null,outdoorFilter=null,stepBus=null,cricketGain=null;
   let unlocked=false,muted=Boolean(opts.muted),volume=Number.isFinite(opts.volume)?clamp(opts.volume,0,1):0.72;
   let started=false,loadingStarted=false;
   let stepDist=0,bellTimer=2.5,stepsTriggered=0,bellsTriggered=0;
@@ -92,6 +92,13 @@ function createProximityAudio(world,opts={}){
       stepBus=ctx.createGain();
       stepBus.gain.value=0.45;
       stepBus.connect(masterGain);
+
+      // Quiet twin-tone cricket pulse; generated locally so night has its own sound bed.
+      cricketGain=ctx.createGain();cricketGain.gain.value=0;cricketGain.connect(outdoorFilter);
+      for(const frequency of [3750,3824]){
+        const osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=frequency;
+        osc.connect(cricketGain);osc.start();
+      }
 
       for(const key of Object.keys(channels)){
         const g=ctx.createGain();
@@ -302,6 +309,10 @@ function createProximityAudio(world,opts={}){
     if(!Array.isArray(pose)||pose.length<3||!pose.every(Number.isFinite))return;
     const stepDt=Number.isFinite(dt)?clamp(dt,0,0.25):1/60;
     const nightAmt=clamp(Number(night)||0,0,1);
+    if(cricketGain&&ctx){
+      const pulse=Math.pow(Math.max(0,Math.sin(ctx.currentTime*17)),8);
+      cricketGain.gain.setTargetAtTime((muted?0:1)*nightAmt*pulse*(insideInterior?0.007:0.018),ctx.currentTime,0.025);
+    }
 
     let moveSpeed=Number.isFinite(speed)?speed:0;
     if(!Number.isFinite(speed)&&prevPose&&stepDt>0.001){

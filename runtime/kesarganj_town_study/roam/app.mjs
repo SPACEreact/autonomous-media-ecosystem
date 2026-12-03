@@ -17,7 +17,8 @@ for(const id of eastQueue)for(const {to} of roam.edges(id))if(!eastStops.has(to)
 const motion=elm('movement'),help=elm('help');
 const held=new Set(),pointerHeld=new Map();
 const keys=['KeyW','KeyS','KeyA','KeyD'];
-function clearMotion(){held.clear();pointerHeld.clear();}
+let joystickX=0,joystickY=0,joystickId=null;
+function clearMotion(){held.clear();pointerHeld.clear();joystickX=joystickY=0;joystickId=null;motion?.classList.remove('active');}
 let manual=false,walkPose=null,near=null,transfer=null,lastNear=null,lastManual=false;
 const menu=elm('menu'),status=elm('status'),locationLabel=elm('location'),mode=elm('mode');
 const view=elm('view');
@@ -185,19 +186,7 @@ function sync(force=false){
     lastStoryAction=storyAction;lastStoryStage=story.stage;lastPilot=pilot.state;lastBerth=berth;
     lastNode=roam.node;lastLeg=roam.leg;lastSpeed=fast;lastPaused=paused;
     menu.replaceChildren();
-    if(!manual||roam.leg||transfer){
-      if(motion.children.length)motion.replaceChildren();
-    }else if(!motion.children.length){
-      for(const [key,arrow,title] of [['KeyA','←','Walk left'],['KeyW','↑','Walk forward'],['KeyS','↓','Walk back'],['KeyD','→','Walk right']]){
-        const b=document.createElement('button');b.type='button';b.textContent=arrow;b.setAttribute('aria-label',title);
-        b.addEventListener('pointerdown',e=>{e.preventDefault();pointerHeld.set(e.pointerId,key);b.setPointerCapture?.(e.pointerId);});
-        const up=e=>pointerHeld.delete(e.pointerId);
-        for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,up);
-        b.addEventListener('click',e=>{if(!e.detail&&!pointerHeld.size)walkFrame(.10,new Set([key]));});
-        motion.append(b);
-      }
-    }
-    help.textContent=pilot.state?'W or ↑ to row · S or ↓ to reverse · A/D or side buttons to steer':manual?'Hold the controls or use WASD. Drag to look around.':'Drag to look around · E to board · Space to pause';
+    help.textContent=pilot.state?'W/S to row · A/D to steer · touch left to steer':manual?'Touch left to walk · touch right to look · pinch or scroll to zoom · WASD on keyboard':'Drag to look around · E to board · Space to pause';
     if(pilot.state){
       if(berth)button('Dock and step ashore',action,true);
     }else if(roam.leg){
@@ -249,10 +238,40 @@ function sync(force=false){
   }
 }
 function bindLook(){
-  activeView.addEventListener('pointerdown',e=>{px=[e.clientX,e.clientY];activeView.setPointerCapture?.(e.pointerId);});
-  activeView.addEventListener('pointermove',e=>{if(!px)return;look-=(e.clientX-px[0])*.006;tilt=Math.min(1.25,Math.max(-1.25,tilt+(e.clientY-px[1])*.004));px=[e.clientX,e.clientY];});
-  const stop=()=>{px=null;};
+  const touches=new Map();let lookId=null,pinchDistance=0;
+  activeView.addEventListener('pointerdown',e=>{
+    activeView.setPointerCapture?.(e.pointerId);
+    if(e.pointerType==='touch'){
+      touches.set(e.pointerId,[e.clientX,e.clientY]);
+      if(e.clientX<innerWidth*.48&&joystickId===null&&(manual||pilot.state)){
+        joystickId=e.pointerId;motion.style.left=e.clientX+'px';motion.style.top=e.clientY+'px';motion.classList.add('active');
+      }else if(lookId===null){lookId=e.pointerId;px=[e.clientX,e.clientY];}
+      return;
+    }
+    lookId=e.pointerId;px=[e.clientX,e.clientY];
+  });
+  activeView.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'&&touches.has(e.pointerId)){
+      touches.set(e.pointerId,[e.clientX,e.clientY]);
+      if(touches.size===2){
+        const [a,b]=[...touches.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+        if(pinchDistance>0)window.__kesarganjDream?.setZoom(window.__kesarganjDream.zoom-(d-pinchDistance)*.004);
+        pinchDistance=d;px=[e.clientX,e.clientY];return;
+      }
+      pinchDistance=0;
+      if(e.pointerId===joystickId){
+        const radius=53;joystickX=Math.max(-1,Math.min(1,(e.clientX-parseFloat(motion.style.left))/radius));
+        joystickY=Math.max(-1,Math.min(1,(parseFloat(motion.style.top)-e.clientY)/radius));
+        const length=Math.max(1,Math.hypot(joystickX,joystickY));joystickX/=length;joystickY/=length;
+        motion.style.setProperty('--stick-x',joystickX*34+'px');motion.style.setProperty('--stick-y',-joystickY*34+'px');return;
+      }
+    }
+    if(e.pointerId!==lookId||!px)return;
+    look-=(e.clientX-px[0])*.006;tilt=Math.min(1.25,Math.max(-1.25,tilt+(e.clientY-px[1])*.004));px=[e.clientX,e.clientY];
+  });
+  const stop=e=>{touches.delete(e.pointerId);pinchDistance=0;if(e.pointerId===joystickId){joystickId=null;joystickX=joystickY=0;motion.classList.remove('active');}if(e.pointerId===lookId){lookId=null;px=null;}};
   activeView.addEventListener('pointerup',stop);activeView.addEventListener('pointercancel',stop);
+  activeView.addEventListener('wheel',e=>{e.preventDefault();const dream=window.__kesarganjDream;dream?.setZoom(dream.zoom+e.deltaY*.001);},{passive:false});
 }
 bindLook();
 function freeWalkStep(p,dx,dy,dt){
@@ -276,7 +295,7 @@ function freeWalkStep(p,dx,dy,dt){
 }
 function walkFrame(dt,k){
   if(!manual||transfer||roam.leg||pilot.state||story.stage==='ending')return;
-  const a=Number(k.has('KeyW'))-Number(k.has('KeyS')), b=Number(k.has('KeyD'))-Number(k.has('KeyA'));
+  const a=Number(k.has('KeyW'))-Number(k.has('KeyS'))+joystickY, b=Number(k.has('KeyD'))-Number(k.has('KeyA'))+joystickX;
   if(!a&&!b)return;
   const is3D=viewMode==='3D';
   const ang=is3D?heading+look:Math.PI/2;
@@ -376,6 +395,20 @@ if(viewMode==='3D'&&typeof document!=='undefined'&&typeof document.body?.append=
     }
   });
   todBar.append(todToggle,todOptions);
+  const dayControl=document.createElement('label');dayControl.className='day-control';
+  const clock=document.createElement('span');clock.className='day-clock';
+  const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='24';slider.step='0.05';
+  slider.value=String(cycleTod);slider.setAttribute('aria-label','Hour of day');
+  const updateClock=()=>{const hour=((cycleTod%24)+24)%24;clock.textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.floor((hour%1)*60)).padStart(2,'0')}`;slider.value=String(hour);};
+  slider.addEventListener('input',()=>{cycleTod=Number(slider.value)%24;cycleSpeed=0;window.__kesarganjEnv?.setTod?.(cycleTod);updateClock();});
+  const playDay=document.createElement('button');playDay.type='button';playDay.className='day-play';
+  playDay.setAttribute('aria-label','Play or pause day cycle');
+  const syncDayPlay=()=>{playDay.textContent=cycleSpeed===0?'▶':'Ⅱ';playDay.title=cycleSpeed===0?'Play day cycle':'Pause day cycle';};
+  playDay.addEventListener('click',()=>{cycleSpeed=cycleSpeed===0?.06:0;syncDayPlay();});
+  dayControl.append(clock,slider,playDay);todBar.append(dayControl);
+  window.__kesarganjClock=updateClock;
+  window.__kesarganjDayPlay=syncDayPlay;
+  syncDayPlay();updateClock();
   const todBtns=[];
   const syncTodPills=()=>{
     let best=0,bestD=1e9;
@@ -449,8 +482,8 @@ let time=performance.now(),lastSave=time,lastAudioPose=null;
 function stepSimulation(dt,elapsedSec){
   if(pilot.state){
     const k=new Set([...held,...pointerHeld.values()]);
-    const id=pilot.update(dt,Number(k.has('KeyW'))-Number(k.has('KeyS')),
-                             Number(k.has('KeyA'))-Number(k.has('KeyD')));
+    const id=pilot.update(dt,Number(k.has('KeyW'))-Number(k.has('KeyS'))+joystickY,
+                             Number(k.has('KeyA'))-Number(k.has('KeyD'))-joystickX);
     heading+=angle(heading,pilot.boat.yaw)*Math.min(1,dt*7);
     if(id){
       roam.node=id;roam.ferryDock=id;roam.pose=roam.positionAtNode(id);
@@ -492,12 +525,16 @@ function stepSimulation(dt,elapsedSec){
     compassTick=Math.floor(elapsedSec*10);paintCompass(pilot.state?pilot.camera:walkPose,heading+look);
   }
   if(cycleSpeed!==0)cycleTod=((cycleTod+dt*cycleSpeed)%24+24)%24;
+  if(Math.floor(elapsedSec*4)!==Math.floor((elapsedSec-dt)*4))window.__kesarganjClock?.();
+  if(Math.floor(elapsedSec)!==Math.floor(elapsedSec-dt))window.__kesarganjDayPlay?.();
   const pose=pilot.state?pilot.camera:walkPose;
   const nightVal=Math.max(story.night,cycleNightFactor(cycleTod));
   if(!gpuLost&&draw){
-    draw(manual&&!roam.leg?{pose,visited:roam.visited,leg:null}:roam,heading+look,tilt,elapsedSec,
+    const movingView=manual&&!roam.leg?{pose,visited:roam.visited,leg:null}:roam;
+    const onLand=!pilot.state&&!transfer&&roam.leg?.mode!=='ferry'&&story.stage!=='ending';
+    draw(movingView,heading+look,tilt,elapsedSec,
       pilot.state?pilot.boat:roam.ferryPose(),story.shot(),nightVal,
-      {tod:cycleTod,fog:cycleFog,camOverride:cycleCamOverride});
+      {tod:cycleTod,fog:cycleFog,camOverride:cycleCamOverride,walkerPose:onLand?movingView.pose:null});
   }
   if(audio){
     const listenerPose=cycleCamOverride?.pose??(pilot.state?pilot.camera:(manual&&!roam.leg?walkPose:roam.pose));
@@ -530,6 +567,7 @@ if(typeof window!=='undefined'){
       if(window.__kesarganjEnv?.setTod&&Math.abs((window.__kesarganjEnv.tod??cycleTod)-cycleTod)>1e-4){
         window.__kesarganjEnv.setTod(cycleTod);
       }
+      window.__kesarganjClock?.();window.__kesarganjDayPlay?.();
       return window.__kesarganjCycle.getState();
     },
     setSpeed:(hrsPerSec)=>{if(Number.isFinite(Number(hrsPerSec)))cycleSpeed=Number(hrsPerSec);return window.__kesarganjCycle.getState();},

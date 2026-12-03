@@ -280,10 +280,10 @@ function createDreamLook(renderer, scene, camera, refs) {
     uniforms: {
       tDiffuse: { value: rt.texture }, uRes: { value: new THREE.Vector2(2, 2) }, uBlur: { value: S.blur }, uFocus: { value: S.focus },
       uBand: { value: 0.23 }, uHal: { value: 0.30 }, uHalTh: { value: 1.25 }, uHalCol: { value: C('#FFD9A0') },
-      uGrain: { value: S.grain }, uVig: { value: 0.22 }, uVigCol: { value: C('#5A3E33') }, uTime: U.uDrTime, uTilt: { value: 1 },
+      uGrain: { value: S.grain }, uVig: { value: 0.22 }, uVigCol: { value: C('#5A3E33') }, uTime: U.uDrTime, uTilt: { value: 1 }, uDawn: {value:0},
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uBlur, uFocus, uBand, uHal, uHalTh, uGrain, uVig, uTime, uTilt;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uBlur, uFocus, uBand, uHal, uHalTh, uGrain, uVig, uTime, uTilt, uDawn;
       uniform vec3 uHalCol, uVigCol; varying vec2 vUv;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -307,6 +307,7 @@ function createDreamLook(renderer, scene, camera, refs) {
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, clamp(gl_FragColor.rgb * vec3(1.14,0.84,0.74) + vec3(0.05,0.012,0.002),0.0,1.0),uDawn);
         vec2 g = vUv * uRes / 3.0;
         float paper = vn(g * 0.35) * 0.55 + vn(g * 1.7 + 11.0) * 0.30 + h21(floor(g * 2.0)) * 0.15;
         gl_FragColor.rgb *= 1.0 + (paper - 0.5) * 2.0 * uGrain;                            // paper tooth
@@ -325,28 +326,26 @@ function createDreamLook(renderer, scene, camera, refs) {
   //     both with damped (Steadicam) motion.
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
   let camInit = false, fovNow = camera.fov;
+  let zoom = S.camera === 'diorama' ? 1 : 0;
+  let zoomTarget = zoom;
+  const setZoom = value => { zoomTarget = THREE.MathUtils.clamp(value, 0, 1); S.camera = zoomTarget > 0.5 ? 'diorama' : 'explore'; save(); };
   function placeCamera(eye, heading, pitch, dt, free) {
     if (!S.on || !free) { camInit = false; U.uDrMistK.value = 1; return false; }
     const k = (rate) => 1 - Math.exp(-rate * dt);
-    let fov;
-    if (S.camera === 'diorama') {
-      const el = THREE.MathUtils.degToRad(40), distK = Math.min(1.9, Math.max(1, 1.25 / Math.max(camera.aspect, 0.3))), dist = 46 * distK;
-      U.uDrMistK.value = distK;   // portrait: pull back to keep the diorama width
-      const fx = Math.cos(heading), fy = Math.sin(heading);
-      tmp.set(eye[0] - fx * Math.cos(el) * dist, eye[1] - fy * Math.cos(el) * dist, eye[2] - 1.0 + Math.sin(el) * dist);
-      fov = 26;
-      if (!camInit) { camPos.copy(tmp); camLook.set(eye[0], eye[1], eye[2] - 1.0); }
-      camPos.lerp(tmp, k(3.2));
-      camLook.lerp(tmp.set(eye[0], eye[1], eye[2] - 1.0), k(4.0));
-    } else {
-      fov = 48;
-      U.uDrMistK.value = 1;
-      tmp.fromArray(eye);
-      if (!camInit) camPos.copy(tmp);
-      camPos.lerp(tmp, k(14));
-      const d = tmp.set(Math.cos(heading) * Math.cos(pitch), Math.sin(heading) * Math.cos(pitch), Math.sin(pitch));
-      camLook.copy(camPos).add(d);
-    }
+    zoom += (zoomTarget - zoom) * k(2.5);
+    const blend = zoom * zoom * (3 - 2 * zoom);
+    const el = THREE.MathUtils.degToRad(40), distK = Math.min(1.9, Math.max(1, 1.25 / Math.max(camera.aspect, 0.3))), dist = 46 * distK;
+    U.uDrMistK.value = THREE.MathUtils.lerp(1, distK, blend);
+    const fx = Math.cos(heading), fy = Math.sin(heading);
+    const explore = tmp.fromArray(eye).clone();
+    const overhead = new THREE.Vector3(eye[0] - fx * Math.cos(el) * dist, eye[1] - fy * Math.cos(el) * dist, eye[2] - 1.0 + Math.sin(el) * dist);
+    const targetPos = explore.lerp(overhead, blend);
+    const lookAhead = new THREE.Vector3(eye[0] + fx * Math.cos(pitch), eye[1] + fy * Math.cos(pitch), eye[2] + Math.sin(pitch));
+    lookAhead.lerp(tmp.set(eye[0], eye[1], eye[2] - 1.0), blend);
+    const fov = THREE.MathUtils.lerp(48, 26, blend);
+    if (!camInit) { camPos.copy(targetPos); camLook.copy(lookAhead); }
+    camPos.lerp(targetPos, k(5));
+    camLook.lerp(lookAhead, k(5));
     camInit = true;
     fovNow += (fov - fovNow) * k(4);
     if (Math.abs(camera.fov - fovNow) > 0.01) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
@@ -383,28 +382,55 @@ function createDreamLook(renderer, scene, camera, refs) {
     postMat.uniforms.uVigCol.value.copy(P.shadow).lerp(C('#6b4a3a'), 0.5);
   }
   resolvePalette();
+  const dawnSky=C('#819fbe'),dawnHorizon=C('#f5a16b'),dawnMid=C('#d69c9a');
+  const dawnCloud=C('#ffd7b4'),dawnCloudShade=C('#9c849a');
+  const nightSky=C('#101c36'),nightHorizon=C('#263550'),nightMid=C('#1d2b49');
+  const moonFill=C('#879abd'),nightShadow=C('#192a42'),nightLit=C('#8c9db7');
+  const morningSun=C('#ffc78b'),nightFog=C('#202d43');
 
   function applyPalette(st) {
     if (!S.on) return st;
     const p = PALETTES[S.palette];
     const L = refs;
-    if (scene.fog) { scene.fog.color.copy(P.glue); scene.fog.density = p.fogDensity * (st.fogMult || 1) / U.uDrMistK.value; }
-    L.ambient.color.copy(P.skyTop).lerp(P.glue, 0.55);
-    L.ambient.groundColor.copy(P.shadowGlued);
-    L.ambient.intensity = p.hemiIntensity;
-    L.sun.color.copy(P.sun); L.sun.intensity = p.sunIntensity * (1 - st.night * 0.6);
-    L.bounce.color.copy(P.bounce).lerp(P.glue, GLUE); L.bounce.intensity = p.bounceIntensity;
-    if (L.cloudTop) L.cloudTop.value.copy(P.cloudTop);
-    if (L.cloudShadow) L.cloudShadow.value.copy(P.cloudShadow);
-    L.skyTop.value.copy(P.skyTop); L.skyHor.value.copy(P.glue); L.skyMid.value.copy(P.skyMid); L.skyGlow.value.copy(P.sunGlow);
-    L.shadowTint.value.copy(P.shadowGlued); L.warmLift.value.copy(P.litTint);
-    const night = Math.max(st.night, p.night);
+    const hour=((st.tod??12)%24+24)%24;
+    const night=THREE.MathUtils.clamp(st.night||0,0,1);
+    const dawn=Math.max(0,1-Math.abs(hour-6.55)/2.0)*(1-night);
+    const dusk=Math.max(0,1-Math.abs(hour-17.55)/1.8)*(1-night);
+    if (scene.fog) {
+      scene.fog.color.lerp(dawnHorizon,dawn*.68).lerp(nightFog,night*.88);
+      scene.fog.density=(scene.fog.density*(1+dawn*.34)) / U.uDrMistK.value;
+    }
+    L.ambient.color.lerp(P.skyTop,.12).lerp(dawnHorizon,dawn*.27).lerp(moonFill,night*.85);
+    L.ambient.groundColor.lerp(P.shadowGlued,.1).lerp(nightShadow,night*.9);
+    L.ambient.intensity=THREE.MathUtils.lerp(L.ambient.intensity*(.87+dawn*.12),.24,night);
+    L.sun.color.lerp(morningSun,dawn*.8).lerp(moonFill,night*.95);
+    L.sun.intensity=THREE.MathUtils.lerp(L.sun.intensity*(.82+dawn*.03),.12,night);
+    L.bounce.color.lerp(P.bounce,.22).lerp(moonFill,night*.9);
+    L.bounce.intensity=THREE.MathUtils.lerp(L.bounce.intensity*.9,.11,night);
+    if (L.cloudTop) L.cloudTop.value.lerp(P.cloudTop,.12).lerp(dawnCloud,dawn*.88).lerp(nightMid,night*.9);
+    if (L.cloudShadow) L.cloudShadow.value.lerp(P.cloudShadow,.15).lerp(dawnCloudShade,dawn*.8).lerp(nightSky,night*.85);
+    L.skyTop.value.lerp(P.skyTop,.12).lerp(dawnSky,dawn*.8).lerp(nightSky,night);
+    L.skyHor.value.lerp(P.glue,.13).lerp(dawnHorizon,dawn*.88).lerp(nightHorizon,night);
+    L.skyMid.value.lerp(P.skyMid,.13).lerp(dawnMid,dawn*.75).lerp(nightMid,night);
+    L.skyGlow.value.lerp(morningSun,dawn*.7).lerp(moonFill,night*.9);
+    if(L.skySunset)L.skySunset.value=Math.max(L.skySunset.value,dawn*.98);
+    L.shadowTint.value.lerp(P.shadowGlued,.12).lerp(nightShadow,night*.8);
+    L.warmLift.value.lerp(morningSun,dawn*.35).lerp(moonFill,night*.85);
     L.night.value = night; if (L.skyNight) L.skyNight.value = night;
-    L.glow.value = Math.max(st.glow, p.glow);
-    if (L.windowMat) L.windowMat.color.copy(P.accent1).lerp(C('#ffffff'), S.palette === 'golden' ? 0.15 : 0);
-    if (L.lampMat) L.lampMat.color.copy(S.palette === 'golden' ? P.accent1 : P.accent0);
+    L.glow.value = Math.max(st.glow,night*.95);
+    if (L.windowMat) L.windowMat.color.copy(P.accent1).multiplyScalar(.48+night*.52);
+    if (L.lampMat) L.lampMat.color.copy(P.accent1).multiplyScalar(.55+night*.45);
+    U.uDrShadowCol.value.copy(P.shadowGlued).lerp(nightShadow,night*.9);
+    U.uDrLitCol.value.copy(P.litTint).lerp(morningSun,dawn*.75).lerp(nightLit,night);
+    U.uDrRimCol.value.copy(P.rim).lerp(moonFill,night*.86);
+    U.uDrLightGain.value=THREE.MathUtils.lerp(1,.24,night);
+    U.uDrFloor.value=THREE.MathUtils.lerp(.30,.05,night);
+    U.uDrMistCol.value.copy(P.glue).lerp(dawnCloud,dawn*.75).lerp(nightFog,night);
+    U.uDrMistAmt.value=.27+dawn*.43+dusk*.10-night*.10;
     U.uDrSun.value.copy(L.sunDir.value);
-    renderer.toneMappingExposure = p.exposure;
+    renderer.toneMappingExposure=THREE.MathUtils.lerp(p.exposure*(.94+dawn*.02),.52,night);
+    postMat.uniforms.uVig.value=.18+night*.21;
+    postMat.uniforms.uDawn.value=dawn*.82+dusk*.16;
     return { night, glow: L.glow.value };
   }
 
@@ -522,7 +548,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     };
     sel('Look', 'on', [['true', 'Dream diorama'], ['false', 'Original']], () => { setOn(S.on === true || S.on === 'true'); document.body.classList.toggle('dream', S.on); });
     sel('Palette', 'palette', Object.entries(PALETTES).map(([k, p]) => [k, p.label]), resolvePalette);
-    sel('Camera', 'camera', [['diorama', 'Diorama'], ['explore', 'Explore']]);
+    sel('Camera', 'camera', [['diorama', 'Diorama'], ['explore', 'Explore']], () => setZoom(S.camera === 'diorama' ? 1 : 0));
     sel('Weather', 'weather', [['clear', 'Clear'], ['fireflies', 'Fireflies'], ['rain', 'Rain'], ['snow', 'Snow']]);
     rng('Blur', 'blur', 0, 2, 0.05, (v) => { postMat.uniforms.uBlur.value = v; });
     rng('Focus band', 'focus', 0.3, 0.7, 0.01, (v) => { postMat.uniforms.uFocus.value = v; });
@@ -534,7 +560,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     document.body.append(tog, dr);
   }
 
-  if (typeof window !== 'undefined') window.__kesarganjDream = { S, stats, PALETTES, ROLE_GRADE, setOn, resolvePalette, U, roleU, postMat, renderer, refs, glowMat };
+  if (typeof window !== 'undefined') window.__kesarganjDream = { S, stats, PALETTES, ROLE_GRADE, setOn, resolvePalette, setZoom, get zoom() { return zoomTarget; }, U, roleU, postMat, renderer, refs, glowMat };
   const castBudget = { count: 1, dist: 40 };
-  return { init, applyPalette, placeCamera, render, get on() { return S.on; }, stats, castBudget };
+  return { init, applyPalette, placeCamera, render, get on() { return S.on; }, get weather() { return S.weather; }, get isDiorama() { return S.on && zoom > 0.5; }, stats, castBudget };
 }

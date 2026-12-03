@@ -529,6 +529,56 @@ function kp_buildFoldedPaperFanGeo() {
   return geo;
 }
 
+function kp_buildMeadowRibbonClump() {
+  const positions = [];
+  const colors = [];
+  const sways = [];
+  const indices = [];
+  const seed = kp_makeRng(188731);
+  const root = new THREE.Color(0x48562a);
+  const leaf = new THREE.Color(0x879744);
+  const tip = new THREE.Color(0xc2cd86);
+  const color = new THREE.Color();
+
+  for (let i = 0; i < 10; i++) {
+    const angle = i * 2.39996 + seed() * 0.55;
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    const px = dx * (0.025 + seed() * 0.105), py = dy * (0.025 + seed() * 0.105);
+    const height = 0.59 + seed() * 0.43;
+    const lean = 0.12 + seed() * 0.28;
+    const width = 0.013 + seed() * 0.014;
+    const tint = 0.85 + seed() * 0.24;
+    const start = positions.length / 3;
+
+    for (const [h, taper] of [[0, 0.52], [0.36, 1.0], [0.72, 0.70], [1, 0]]) {
+      color.copy(h <= 0.36 ? root : leaf)
+        .lerp(h <= 0.36 ? leaf : tip, h <= 0.36 ? h / 0.36 : (h - 0.36) / 0.64)
+        .multiplyScalar(tint);
+      const reach = lean * h * h;
+      for (const side of taper > 0 ? [-1, 1] : [0]) {
+        positions.push(
+          px + dx * reach - dy * width * taper * side,
+          py + dy * reach + dx * width * taper * side,
+          h * height
+        );
+        colors.push(color.r, color.g, color.b);
+        sways.push(h);
+      }
+    }
+    indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3,
+      start + 2, start + 4, start + 3, start + 3, start + 4, start + 5,
+      start + 4, start + 6, start + 5);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setAttribute('aSway', new THREE.Float32BufferAttribute(sways, 1));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function kp_mergeNonIndexed(parts) {
   const expanded = [];
   let totalVerts = 0;
@@ -1541,12 +1591,69 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     }
   }
 
-  function makeBotanicalBatch(name, items, windStrength) {
+  const fieldRandom = kp_makeRng(202612031);
+  const grassPatches = [
+    [59.2, 170.3, 3.5, 4.5, 115],
+    [49.7, 172.0, 2.6, 3.0, 83],
+    [58.7, 155.2, 2.9, 4.1, 88],
+    [44.1, 136.2, 3.2, 4.2, 105],
+    [33.6, 121.0, 2.3, 3.1, 70],
+  ];
+  for (const [cx, cy, rx, ry, count] of grassPatches) {
+    for (let i = 0; i < count; i++) {
+      const angle = fieldRandom() * Math.PI * 2;
+      const radius = Math.sqrt(fieldRandom());
+      const x = cx + Math.cos(angle) * rx * radius;
+      const y = cy + Math.sin(angle) * ry * radius;
+      if (!sampler.isSafeGround(x, y, 0.48)) continue;
+      const z = sampler.sampleGroundZ(x, y);
+      const tall = (0.72 + fieldRandom() * 0.86) * (1.0 - 0.13 * radius);
+      grassFernItems.push({
+        x, y, z: z - 0.035, tileIdx: 0,
+        sx: 0.43 + fieldRandom() * 0.35, sy: 0.62, sz: tall,
+        yaw: fieldRandom() * Math.PI * 2,
+        tint: fieldRandom() < 0.55 ? 0xd0d394 : 0xa6bd78,
+      });
+    }
+  }
+
+  const millSite = [74.6, 166.0];
+  const wheatItems = [];
+  const furrowPositions = [];
+  const furrowColors = [];
+  // Two plots separated by a bare strip, with small gaps along the outer rows.
+  for (const [x0, x1, y0, y1] of [[68.6, 81.7, 167.9, 172.7], [69.4, 81.7, 174.0, 178.8]]) {
+    for (let row = y0; row <= y1; row += 0.51) {
+      const taper = Math.abs(row - (y0 + y1) * 0.5) / (y1 - y0);
+      for (let col = x0 + taper * 1.5; col <= x1 - taper; col += 0.43) {
+        const x = col + (fieldRandom() - 0.5) * 0.27;
+        const y = row + (fieldRandom() - 0.5) * 0.25 + (col - x0) * 0.11;
+        if (!sampler.isSafeGround(x, y, 0.55) || Math.hypot(x - millSite[0], y - millSite[1]) < 3.1
+            || trunkFlares.some(t => Math.hypot(x - t.x, y - t.y) < 1.3)) continue;
+        const z = sampler.sampleGroundZ(x, y);
+        const colY = row + (col - x0) * 0.11;
+        const soil = color.setHex(Math.round((row-y0)/0.51) % 2 === 0 ? 0xab844e : 0x96734b, THREE.SRGBColorSpace);
+        for (const [dx, dy] of [[-0.215,-0.19],[0.215,-0.14],[0.215,0.24],[-0.215,-0.19],[0.215,0.24],[-0.215,0.19]]) {
+          const vx = col + dx, vy = colY + dy;
+          furrowPositions.push(vx, vy, sampler.sampleGroundZ(vx, vy, z) + 0.032);
+          furrowColors.push(soil.r, soil.g, soil.b);
+        }
+        if (fieldRandom() < 0.035) continue;
+        wheatItems.push({
+          x, y, z: z - 0.035, sx: 0.40 + fieldRandom() * 0.21, sy: 0.48,
+          sz: 0.79 + fieldRandom() * 0.46, yaw: fieldRandom() * Math.PI * 2,
+          tint: fieldRandom() < 0.58 ? 0xffedb0 : 0xe4b973,
+        });
+      }
+    }
+  }
+
+  function makeBotanicalBatch(name, items, windStrength, wheatMap = null) {
     const geo = kp_buildFoldedPaperFanGeo();
     const mat = kp_makeMaterial({
       role: 'botanical',
-      washMap: paperTex ? paperTex.paperBotanicalAtlas : null,
-      paperMap: paperMap,
+      washMap: wheatMap ?? paperTex?.paperBotanicalAtlas ?? null,
+      paperMap,
       vertexColors: false,
       doubleSide: true,
       alphaTest: 0.40,
@@ -1577,7 +1684,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       mesh.setMatrixAt(i, dummy.matrix);
       color.setHex(it.tint || 0xffffff, THREE.SRGBColorSpace);
       mesh.setColorAt(i, color);
-      const t = kp_getBotanicalTileUV(paperTex, it.tileIdx);
+      const t = wheatMap ? { uMin: 0, vMin: 0, uMax: 1, vMax: 1 } : kp_getBotanicalTileUV(paperTex, it.tileIdx);
       uvRects[i * 4] = t.uMin;
       uvRects[i * 4 + 1] = t.vMin;
       uvRects[i * 4 + 2] = t.uMax;
@@ -1593,8 +1700,271 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   }
 
   const grassFernMesh = makeBotanicalBatch('paper-grass-and-ferns', grassFernItems, 0.28);
+  const meadowWalker = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const meadowBend = { value: new THREE.Vector4(1.10, 0.24, 0.13, 0) };
+  function applyMeadowParting(grassMaterial, detailScale = 1) {
+    const compileGrass = grassMaterial.onBeforeCompile;
+    const grassProgram = grassMaterial.customProgramCacheKey();
+    grassMaterial.customProgramCacheKey = () => grassProgram + ':walk-parting:' + detailScale;
+    grassMaterial.onBeforeCompile = function (shader, renderer) {
+      compileGrass.call(this, shader, renderer);
+      shader.uniforms.uMeadowWalker = meadowWalker;
+      shader.uniforms.uMeadowBend = meadowBend;
+      const swayDeclaration = shader.vertexShader.includes('attribute float aSway;')
+        ? '' : 'attribute float aSway;\n';
+      shader.vertexShader = swayDeclaration + 'uniform vec4 uMeadowWalker;\nuniform vec4 uMeadowBend;\n' + shader.vertexShader.replace(
+        '#include <project_vertex>', `
+        #ifdef USE_INSTANCING
+        if (uMeadowWalker.w > 0.0) {
+          vec3 fromWalker = (modelMatrix * instanceMatrix[3]).xyz - uMeadowWalker.xyz;
+          float distSq = dot(fromWalker.xy, fromWalker.xy);
+          float groundMatch = 1.0 - smoothstep(0.25, 0.75, abs(fromWalker.z));
+          if (uMeadowBend.w > 0.0 && distSq < 64.0) {
+            // Tilt-shift framing makes the small cutout tips hard to read from above.
+            float detail = ${detailScale.toFixed(3)} * uMeadowBend.w * (1.0 - smoothstep(9.0, 64.0, distSq)) * groundMatch;
+            transformed.xy *= 1.0 + detail * aSway;
+            transformed.z += max(0.0, transformed.z) * detail;
+          }
+          if (distSq < uMeadowBend.x && groundMatch > 0.0) {
+            float bend = (1.0 - smoothstep(0.04, uMeadowBend.x, distSq))
+                       * groundMatch * aSway * aSway;
+            #ifdef USE_INSTANCING_COLOR
+            vColor.rgb *= mix(vec3(1.0), vec3(1.45, 1.38, 1.12), bend * min(1.0, uMeadowBend.w));
+            #endif
+            vec2 away = fromWalker.xy * inversesqrt(max(distSq, 0.01));
+            vec3 offset = vec3(away * uMeadowBend.y, -uMeadowBend.z) * bend;
+            // The instance basis is orthogonal but includes per-plant scale.
+            mat3 meadowBasis = mat3(modelMatrix) * mat3(instanceMatrix);
+            vec3 axisX = meadowBasis[0], axisY = meadowBasis[1], axisZ = meadowBasis[2];
+            transformed += vec3(
+              dot(offset, axisX) / dot(axisX, axisX),
+              dot(offset, axisY) / dot(axisY, axisY),
+              dot(offset, axisZ) / dot(axisZ, axisZ)
+            );
+          }
+        }
+        #endif
+        #include <project_vertex>`);
+    };
+  }
+  applyMeadowParting(grassFernMesh.material);
   const flowerVineMesh = makeBotanicalBatch('paper-flowers-and-vines', flowerVineItems, 0.22);
   group.add(grassFernMesh, flowerVineMesh);
+
+  // Let the tall grass connect across the shoulders in this stretch. Open
+  // glades, cottage doors and the worn center of the lane keep their own shapes.
+  const meadowRandom = kp_makeRng(678052);
+  const meadowClumps = [];
+  for (const [cx, cy, rx, ry, rowStep] of [[61.1, 167.7, 6.5, 10.0, 0.26],
+                                           [55.1, 177.2, 3.8, 5.9, 0.28],
+                                           [49.4, 171.5, 4.0, 5.9, 0.26],
+                                           [61.35, 154.7, 5.0, 5.2, 0.31],
+                                           [37, 155, 9, 14, 0.70], [31, 126, 11, 16, 0.72],
+                                           [56, 116, 12, 15, 0.73], [84, 142, 10, 16, 0.75],
+                                           [106, 109, 12, 18, 0.79], [130, 93, 13, 16, 0.81],
+                                           [89, 181, 9, 8, 0.67]]) {
+    for (let gy = -ry; gy <= ry; gy += rowStep) {
+      for (let gx = -rx; gx <= rx; gx += rowStep) {
+        const ox = gx + (meadowRandom() - 0.5) * 0.32;
+        const oy = gy + (meadowRandom() - 0.5) * 0.32;
+        const edge = Math.hypot(ox / rx, oy / ry);
+        if (edge >= 1.0 || meadowRandom() < Math.max(0, edge - 0.72) * 2.5) continue;
+        const x = cx + ox, y = cy + oy;
+        if (!sampler.isSafeGround(x, y, 0.20) || sampler.sampleTurnoff(x, y).wallDist < 0.64) continue;
+        if(Math.abs(x-64)<2.65&&Math.abs(y-161)<2.5)continue;
+        if (trunkFlares.some(tree => Math.abs(tree.x-x) < 0.65 && Math.abs(tree.y-y) < 0.65)) continue;
+        if (x > 67.5 && x < 83.0 && y > 167.0 && y < 181.0) continue; // leave planted wheat rows legible
+        // More short blades near the road, with longer drifts farther back.
+        const road = sampler.sampleTurnoff(x, y).roadDist;
+        const edgeHeight = 0.42 + 0.58 * kp_clamp((-road - 0.19) / 0.68, 0, 1);
+        const drift = 0.83 + 0.23 * Math.sin(x * 0.83 + y * 0.47);
+        meadowClumps.push({
+          x, y, z: sampler.sampleGroundZ(x, y) - 0.035,
+          height: (0.72 + meadowRandom() * 0.78) * edgeHeight * drift,
+          phase: meadowRandom(), width: 0.80 + meadowRandom() * 0.55,
+          yaw: meadowRandom() * Math.PI * 2,
+        });
+      }
+    }
+  }
+  const meadowGeo = kp_buildMeadowRibbonClump();
+  const meadowMat = sliceMat({
+    role: 'botanical', vertexColors: true, doubleSide: true, wind,
+    windOpts: {
+      cacheKey: 'meadow-ribbons', instanced: true, heightAttr: 'aSway', phaseAttr: 'aPhase',
+      strength: 0.98, stiffness: 0.16, flutter: 0.13, gustScale: 0.25,
+    },
+  });
+  applyMeadowParting(meadowMat, 0.11);
+  const meadowMesh = new THREE.InstancedMesh(meadowGeo, meadowMat, meadowClumps.length);
+  meadowMesh.name = 'turnoff-meadow-ribbons';
+  const meadowPhases = new Float32Array(meadowClumps.length);
+  for (let i = 0; i < meadowClumps.length; i++) {
+    const clump = meadowClumps[i];
+    dummy.position.set(clump.x, clump.y, clump.z);
+    dummy.rotation.set(0, 0, clump.yaw);
+    dummy.scale.set(clump.width, clump.width, clump.height);
+    dummy.updateMatrix();
+    meadowMesh.setMatrixAt(i, dummy.matrix);
+    meadowMesh.setColorAt(i, color.setHex(clump.phase < 0.40 ? 0xe5ecc2 : 0xfff9db, THREE.SRGBColorSpace));
+    meadowPhases[i] = clump.phase;
+  }
+  meadowGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(meadowPhases, 1));
+  meadowMesh.computeBoundingSphere();
+  meadowMesh.boundingSphere.radius += 1.2;
+  group.add(meadowMesh);
+
+  // A small field house faces the windmill. Its eastern window is physically open:
+  // the mill stays in the sightline from inside after the lamps come on.
+  const homeSite=[64.0,161.0];
+  const homeZ=sampler.sampleGroundZ(...homeSite);
+  const farmHome=new THREE.Group();farmHome.name='windmill-view-farmhouse';
+  farmHome.position.set(homeSite[0],homeSite[1],homeZ);group.add(farmHome);
+  const homePlaster=new THREE.MeshStandardMaterial({color:0xd4b99b,roughness:1,side:THREE.DoubleSide});
+  const homeWood=new THREE.MeshStandardMaterial({color:0x624939,roughness:1});
+  const homeRoof=new THREE.MeshStandardMaterial({color:0x986349,roughness:1});
+  const homeBox=(w,d,h,x,y,z,mat)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),mat);mesh.position.set(x,y,z);farmHome.add(mesh);};
+  homeBox(4.6,4.2,.18,0,0,.08,homeWood);
+  homeBox(4.6,.16,3.15,0,2.1,1.68,homePlaster);
+  homeBox(4.6,.16,.65,0,-2.1,2.90,homePlaster);
+  homeBox(1.55,.16,2.50,-1.53,-2.1,1.33,homePlaster);
+  homeBox(1.55,.16,2.50,1.53,-2.1,1.33,homePlaster);
+  homeBox(.18,4.2,3.15,-2.3,0,1.68,homePlaster);
+  const winY=0,winHalf=1.18;
+  homeBox(.18,2.1-winHalf,3.15,2.3,-(2.1+winHalf)/2,1.68,homePlaster);
+  homeBox(.18,2.1-winHalf,3.15,2.3,(2.1+winHalf)/2,1.68,homePlaster);
+  homeBox(.18,2*winHalf,.80,2.3,winY,.48,homePlaster);
+  homeBox(.18,2*winHalf,.32,2.3,winY,3.09,homePlaster);
+  homeBox(.25,2.55,.12,2.43,winY,.93,homeWood);
+  homeBox(.25,2.55,.12,2.43,winY,2.88,homeWood);
+  for(const side of [-1,1])homeBox(.25,.10,1.95,2.43,winY+side*winHalf,1.92,homeWood);
+  homeBox(4.85,4.5,.30,0,0,3.40,homeRoof);
+  homeBox(4.6,4.2,.24,0,0,3.67,homeRoof);
+  const windowLamp=new THREE.PointLight(0xffaa64,0,7,2);
+  windowLamp.position.set(2.12,.25,2.0);farmHome.add(windowLamp);
+
+  // Frost collects slowly on open ground and in shaded tree pockets during prolonged snow.
+  const frostCanvas = document.createElement('canvas');frostCanvas.width=frostCanvas.height=64;
+  const frostInk=frostCanvas.getContext('2d');
+  const frostFade=frostInk.createRadialGradient(32,32,3,32,32,32);
+  frostFade.addColorStop(0,'rgba(215,235,239,0.82)');frostFade.addColorStop(.55,'rgba(202,226,234,0.57)');frostFade.addColorStop(1,'rgba(205,230,239,0)');
+  frostInk.fillStyle=frostFade;frostInk.fillRect(0,0,64,64);
+  const frostMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(frostCanvas),transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:0,polygonOffset:true,polygonOffsetFactor:-1});
+  const frostGeo=new THREE.PlaneGeometry(1,1);
+  const frostLocations=[];
+  const frostRandom=kp_makeRng(88413);
+  for(const [cx,cy,rx,ry] of [[55,166,24,19],[36,125,17,23],[96,137,23,27],[129,96,15,19],[80,182,17,10]]){
+    for(let n=0;n<220;n++){
+      const x=cx+(frostRandom()*2-1)*rx,y=cy+(frostRandom()*2-1)*ry;
+      if(!sampler.isSafeGround(x,y,0.20)||sampler.sampleTurnoff(x,y).wallDist<0.4||Math.abs(x-64)<2.65&&Math.abs(y-161)<2.5)continue;
+      if(x>68&&x<82&&y>168&&y<181)continue;
+      frostLocations.push([x,y]);
+    }
+  }
+  for(let n=0;n<260;n++){
+    const x=47+frostRandom()*18,y=150+frostRandom()*30;
+    const site=sampler.sampleTurnoff(x,y);
+    if(!sampler.insideHouse(x,y)&&site.roadDist>-.12&&site.wallDist>.9)frostLocations.push([x,y]);
+  }
+  const frostMesh=new THREE.InstancedMesh(frostGeo,frostMat,frostLocations.length);
+  frostMesh.name='slow-accumulating-frost';
+  for(let i=0;i<frostLocations.length;i++){
+    const [x,y]=frostLocations[i],size=.50+frostRandom()*1.25;
+    dummy.position.set(x,y,sampler.sampleGroundZ(x,y)+.045);
+    dummy.rotation.set(0,0,frostRandom()*Math.PI);dummy.scale.set(size,size,1);dummy.updateMatrix();frostMesh.setMatrixAt(i,dummy.matrix);
+  }
+  frostMesh.computeBoundingSphere();frostMesh.visible=false;group.add(frostMesh);
+  let snowDuration=0,frostAmount=0;
+
+  // Golden ears and dark stem brushwork share a single cutout and instanced draw.
+  const wheatCanvas = document.createElement('canvas');
+  wheatCanvas.width = 128;
+  wheatCanvas.height = 256;
+  const wheatInk = wheatCanvas.getContext('2d');
+  wheatInk.lineCap = 'round';
+  for (const [base, tip, top] of [[20, 12, 70], [38, 32, 42], [57, 63, 21], [71, 78, 55], [92, 105, 32], [109, 119, 70]]) {
+    const stem = wheatInk.createLinearGradient(0, top, 0, 254);
+    stem.addColorStop(0, '#d9aa51');
+    stem.addColorStop(1, '#75613a');
+    wheatInk.strokeStyle = stem;
+    wheatInk.lineWidth = 3.5;
+    wheatInk.beginPath();
+    wheatInk.moveTo(base, 254);
+    wheatInk.quadraticCurveTo(base - 6, 164, tip, top);
+    wheatInk.stroke();
+    for (let i = 0; i < 5; i++) {
+      for (const side of [-1, 1]) {
+        wheatInk.fillStyle = i % 2 ? '#d29542' : '#f0c877';
+        wheatInk.beginPath();
+        wheatInk.ellipse(tip + side * 3, top + 5 + i * 6, 2.7, 5.8, side * 0.52, 0, Math.PI * 2);
+        wheatInk.fill();
+      }
+    }
+    wheatInk.strokeStyle = '#aa7832';
+    wheatInk.lineWidth = 1;
+    wheatInk.beginPath();
+    wheatInk.moveTo(tip, top + 7);
+    wheatInk.lineTo(tip + 1.4, top - 9);
+    wheatInk.stroke();
+  }
+  const wheatMap = new THREE.CanvasTexture(wheatCanvas);
+  wheatMap.colorSpace = THREE.SRGBColorSpace;
+  group.add(makeBotanicalBatch('paper-wheat-fields', wheatItems, 0.37, wheatMap));
+  const furrows = new THREE.BufferGeometry();
+  furrows.setAttribute('position', new THREE.Float32BufferAttribute(furrowPositions, 3));
+  furrows.setAttribute('color', new THREE.Float32BufferAttribute(furrowColors, 3));
+  furrows.computeVertexNormals();
+  const farmSoil = new THREE.Mesh(furrows, sliceMat({ role: 'prop', vertexColors: true }));
+  farmSoil.name = 'wheat-field-furrows';
+  group.add(farmSoil);
+
+  const mill = new THREE.Group();
+  mill.name = 'turnoff-windmill';
+  mill.position.set(...millSite, sampler.sampleGroundZ(...millSite));
+  mill.rotation.z = -1.86;
+  group.add(mill);
+  const millRotor = new THREE.Group();
+  millRotor.name = 'windmill-sails';
+  millRotor.position.set(0, -2.34, 5.3);
+  mill.add(millRotor);
+  const millPaint = sliceMat({ role: 'prop', vertexColors: true });
+  const makeMillPiece = (parts, geometry, tint, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(rx, ry, rz);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    parts.push({ geometry, color: new THREE.Color(tint), matrix: dummy.matrix.clone() });
+  };
+  const millBody = [];
+  const millSails = [];
+  const box = (parts, w, d, h, tint, x, y, z) => {
+    makeMillPiece(parts, new THREE.BoxGeometry(w, d, h), tint, x, y, z);
+  };
+  makeMillPiece(millBody, new THREE.CylinderGeometry(2.15, 2.46, 1.05, 9), 0x7a7162, 0, 0, -0.17, Math.PI / 2);
+  makeMillPiece(millBody, new THREE.CylinderGeometry(1.58, 2.16, 6.05, 9), 0xd7b892, 0, 0, 3.0, Math.PI / 2);
+  makeMillPiece(millBody, new THREE.CylinderGeometry(1.72, 1.76, 0.27, 9), 0x946c50, 0, 0, 6.04, Math.PI / 2);
+  makeMillPiece(millBody, new THREE.ConeGeometry(1.98, 2.1, 9), 0x92563d, 0, 0, 7.13, Math.PI / 2);
+  box(millBody, 0.96, 0.27, 1.68, 0x795139, 0, -1.99, 0.94);
+  box(millBody, 1.13, 0.16, 0.20, 0xb68859, 0, -2.12, 1.81);
+  box(millBody, 0.48, 0.18, 0.48, 0x604c44, -0.85, -1.63, 3.23);
+  box(millBody, 0.66, 0.19, 0.11, 0xaf805a, -0.85, -1.69, 2.97);
+  box(millBody, 0.62, 1.42, 0.64, 0x815238, 0, -1.76, 5.3);
+  makeMillPiece(millSails, new THREE.CylinderGeometry(0.40, 0.47, 0.28, 9), 0x92603e, 0, -0.10, 0);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI * 0.5;
+    const sail = (w, d, h, tint, x, z) => {
+      makeMillPiece(millSails, new THREE.BoxGeometry(w, d, h), tint,
+        x * Math.cos(a) + z * Math.sin(a), -0.12, -x * Math.sin(a) + z * Math.cos(a), 0, a, 0);
+    };
+    sail(0.16, 0.22, 4.35, 0x62432c, 0, 2.13);
+    sail(0.80, 0.08, 2.46, 0xf2e4c4, 0.49, 2.90);
+    sail(0.08, 0.10, 2.48, 0x8b613e, 0.91, 2.90);
+    for (let j = 0; j < 6; j++) sail(0.91, 0.14, 0.075, 0x986b46, 0.46, 1.68 + j * 0.49);
+  }
+  for (const [parent, parts] of [[mill, millBody], [millRotor, millSails]]) {
+    parent.add(new THREE.Mesh(kp_mergeNonIndexed(parts), millPaint));
+    parts.forEach(({ geometry }) => geometry.dispose());
+  }
 
   // ---------------------------------------------------------------------------
   // 3. Handcrafted Paper-Craft Storytelling Props (6 draw calls total)
@@ -2319,8 +2689,24 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   }
 
   function update(time, eye, dt, todState = null) {
+    snowDuration=todState?.weather==='snow'?Math.min(240,snowDuration+Math.max(0,dt)):Math.max(0,snowDuration-Math.max(0,dt)*2);
+    const frostTarget=kp_clamp((snowDuration-15)/65,0,0.78);
+    frostAmount+= (frostTarget-frostAmount)*(1-Math.exp(-Math.max(0,dt)*.5));
+    frostMat.opacity=frostAmount;frostMesh.visible=frostAmount>.008;
+    windowLamp.intensity=(todState?.night||0)*.85;
+    const walkerPose = todState?.walkerPose;
+    if (walkerPose) meadowWalker.value.set(walkerPose[0], walkerPose[1], walkerPose[2], 1);
+    else meadowWalker.value.w = 0;
+    // Bend a wider patch so the response reads from the elevated camera.
+    if (todState?.diorama) meadowBend.value.set(25.0, 0.95, 0.19, 1.10);
+    else meadowBend.value.set(1.10, 0.24, 0.13, 0);
+
     const t = Number.isFinite(time) ? time : 0;
     const stepDt = Number.isFinite(dt) ? Math.min(0.05, Math.max(0.001, dt)) : 0.016;
+    const millWind = wind?.uniforms;
+    const sailRate = 0.20 + (millWind?.uWindStrength.value ?? 0.3) * 0.65
+                           + (millWind?.uWindGust.value ?? 0.2) * 0.22;
+    millRotor.rotation.y += sailRate * stepDt;
     const ex = eye ? (Array.isArray(eye) ? eye[0] : eye.x) : 52.0;
     const ey = eye ? (Array.isArray(eye) ? eye[1] : eye.y) : 174.0;
     const { night, lanternGlow, glow } = deriveTodFactor(todState);
@@ -2444,7 +2830,9 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   }
 
   const stats = {
-    drawCalls: 14,
+    drawCalls: 19,
+    meadowBladeInstances: meadowClumps.length * 10,
+    wheatInstances: wheatItems.length,
     canopyCores: canopyLobes.length,
     canopyRosettes: canopyRosettes.length,
     rootCollars: trunkFlares.length,

@@ -384,6 +384,26 @@ function createCastPopulation(scene, index, world, helpers = {}) {
 
   function spawnHumans(humanPool) {
     if (!humanPool.length) return;
+    // Camera-direction independent actor for reproducible in-world farm story shots.
+    const farmerArch=humanPool.find(a=>a.id==='farmer')||humanPool[0];
+    const filmFarmer=createRiggedActor(farmerArch,{
+      targetHeightM:farmerArch.meta?.heightM||DEFAULT_HEIGHTS.human,
+      instanceScale:1, tintHex:0xb88d51, clipPrefs:[farmerArch.meta?.walkClip],
+      clipFallbacks:['walk','idle'],castShadow:true,groundZ:5.5,
+    });
+    filmFarmer.holder.visible=false;
+    const hoe=new THREE.Group();hoe.visible=false;
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.043,1.32,7),new THREE.MeshStandardMaterial({color:0x855c35,roughness:1}));
+    handle.rotation.x=Math.PI/2;hoe.add(handle);
+    const blade=new THREE.Mesh(new THREE.BoxGeometry(.56,.08,.16),new THREE.MeshStandardMaterial({color:0x646d69,roughness:.88}));
+    blade.position.z=-.64;hoe.add(blade);
+    hoe.position.set(.35,-.20,.84);filmFarmer.holder.add(hoe);
+    window.__kesarganjFilmActor={
+      move(x,y,z,yaw){filmFarmer.holder.visible=true;filmFarmer.holder.position.set(x,y,z);filmFarmer.holder.rotation.z=yaw;},
+      work(t){hoe.visible=true;hoe.rotation.y=.35+Math.sin(t*12)*.48;filmFarmer.yawPivot.rotation.x=.12+Math.sin(t*12)*.12;},
+      hide(){filmFarmer.holder.visible=false;hoe.visible=false;filmFarmer.yawPivot.rotation.x=0;},
+      walk(){hoe.visible=false;filmFarmer.yawPivot.rotation.x=0;},
+    };
     const streetPool = humanPool.filter((a) => a.id !== 'river_man');
     const mainPool = streetPool.length ? streetPool : humanPool;
     let hIdx = 0;

@@ -624,7 +624,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const dream = typeof createDreamLook === 'function'
     ? createDreamLook(renderer, scene, camera, {
         ambient, sun, bounce, sunDir: sunDirUniform, timeUniform, night: nightUniform, glow: glowUniform,
-        skyTop: skyTopU, skyHor: skyHorU, skyMid: skyMidU, skyGlow: skySunGlowU, skyNight: skyNightU,
+        skyTop: skyTopU, skyHor: skyHorU, skyMid: skyMidU, skyGlow: skySunGlowU, skyNight: skyNightU, skySunset: skySunsetU,
         cloudTop: skyCloudTopU, cloudShadow: skyCloudShadowU,
         shadowTint: shadowTintUniform, warmLift: warmLiftUniform, windowMat: warmWindowMat, lampMat: emissiveLampMat,
         lanterns: typeof getSharedWatercolorLanterns === 'function' ? getSharedWatercolorLanterns() : [],
@@ -825,11 +825,18 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       emissiveLampMat.color.copy(cLampDay).lerp(cLampNight, glowDrive).lerp(cLampEvening, eveningFactor * (1.0 - effNight));
     }
 
-    const dreamState = dream?.applyPalette({ night: effNight, glow: glowDrive, fogMult });
+    const dreamState = dream?.applyPalette({ tod, night: effNight, glow: glowDrive, fogMult });
     const sliceGlow = dreamState ? dreamState.glow : glowDrive;
     timeUniform.value = time;
     wind?.update(time, dt);
-    slice?.update(time, eye, dt, { tod, night: dreamState ? dreamState.night : effNight, lanternGlow: sliceGlow });
+    slice?.update(time, eye, dt, {
+      tod,
+      night: dreamState ? dreamState.night : effNight,
+      lanternGlow: sliceGlow,
+      walkerPose: env?.walkerPose,
+      diorama: dream?.isDiorama,
+      weather: dream?.weather,
+    });
 
     placeNear(deck, ferry?.pose, ferry?.yaw, 0, eye);
     placeNear(witness, shot?.actor, shot?.yaw, 0, eye);
