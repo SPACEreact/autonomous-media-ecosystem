@@ -631,6 +631,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       })
     : null;
   dream?.init();
+  // Film director: scripted actors, cinema camera and film post for in-game shoots (?film=<script>).
+  const film = typeof createFilmDirector === 'function' && dream ? createFilmDirector({ renderer, scene, camera, dream }) : null;
 
   const direction = new THREE.Vector3();
   const todScratch = {
@@ -731,7 +733,8 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     const p = roam.pose;
     const shotCamera = shot?.camera;
     eyeHeight = eyeHeight === null ? p[2] : THREE.MathUtils.damp(eyeHeight, p[2], 19, dt);
-    const eye = camOverride
+    const filmEye = film?.active ? film.eye : null;
+    const eye = filmEye ? filmEye : camOverride
       ? camOverride.pose
       : shotCamera
         ? [shotCamera.pose[0], shotCamera.pose[1], shotCamera.pose[2] + shotCamera.eyeHeight]
@@ -747,7 +750,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     direction.set(Math.cos(heading) * Math.cos(pitch), Math.sin(heading) * Math.cos(pitch), Math.sin(pitch));
     camera.lookAt(direction.add(camera.position));
     if (sky) sky.position.copy(camera.position);
-    if (dream?.placeCamera(eye, heading, pitch, dt, !camOverride && !shotCamera) && sky) sky.position.copy(camera.position);
+    if (dream?.placeCamera(eye, heading, pitch, dt, !camOverride && !shotCamera && !film?.active) && sky) sky.position.copy(camera.position);
 
     const hasExplicitTod = env && Number.isFinite(env.tod);
     const tod = hasExplicitTod ? env.tod : (envConfig ? envConfig.tod : 17.0);
@@ -848,7 +851,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     castFrustum.setFromProjectionMatrix(projScreenMatrix);
 
     const activeCast = [];
-    const castBudget = dream?.on ? dream.castBudget : null;   // dream look: nearest N people at full detail
+    const castBudget = dream?.on && !film?.active ? dream.castBudget : null;   // dream look: nearest N people at full detail
     const maxCastDistSq = castBudget ? castBudget.dist * castBudget.dist : 105 * 105;
     const nearRadiusSq = 28 * 28;
     for (const hObj of castHolders) {
@@ -891,9 +894,11 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
 
     charLook?.update(time, dt, eye, effNight);
     faceRig?.update(time, dt, eye);
+    film?.update(dt);
 
     renderer.info.reset();
-    if (dream?.on) dream.render(scene, camera, dt, time, sliceGlow, eye);
+    if (film?.active) film.render(scene, dt, time, sliceGlow);
+    else if (dream?.on) dream.render(scene, camera, dt, time, sliceGlow, eye);
     else renderer.render(scene, camera);
 
     perf?.tick();

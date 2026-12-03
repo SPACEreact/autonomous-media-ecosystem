@@ -385,7 +385,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
   function spawnHumans(humanPool) {
     if (!humanPool.length) return;
     // Camera-direction independent actor for reproducible in-world farm story shots.
-    const farmerArch=humanPool.find(a=>a.id==='farmer')||humanPool[0];
+    const farmerArch=humanPool.find(a=>(a.meta?.id??a.id)==='farmer')||humanPool[0];
     const filmFarmer=createRiggedActor(farmerArch,{
       targetHeightM:farmerArch.meta?.heightM||DEFAULT_HEIGHTS.human,
       instanceScale:1, tintHex:0xb88d51, clipPrefs:[farmerArch.meta?.walkClip],
@@ -404,11 +404,13 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       hide(){filmFarmer.holder.visible=false;hoe.visible=false;filmFarmer.yawPivot.rotation.x=0;},
       walk(){hoe.visible=false;filmFarmer.yawPivot.rotation.x=0;},
     };
-    const streetPool = humanPool.filter((a) => a.id !== 'river_man');
+    // Film director builds its own scripted actors from the same archetypes and look pipeline.
+    if (typeof window !== 'undefined') window.__kesarganjActorKit = { humanPool, createRiggedActor };
+    const streetPool = humanPool.filter((a) => (a.meta?.id ?? a.id) !== 'river_man');
     const mainPool = streetPool.length ? streetPool : humanPool;
     let hIdx = 0;
     const nextArch = () => mainPool[(hIdx++) % mainPool.length];
-    const byId = (id) => humanPool.find((a) => a.id === id) || nextArch();
+    const byId = (id) => humanPool.find((a) => (a.meta?.id ?? a.id) === id) || nextArch();
     const nextTint = (k) => HUMAN_PALETTE[k % HUMAN_PALETTE.length];
 
     // 1. 11 Walking Villagers patrolling real world.routes segments

@@ -1,0 +1,1260 @@
+// Kesarganj Film Director: shot-scripted cinematography for in-game video.
+// Plain script module (no import/export), packed after dream-look.mjs. World is Z-up, metres.
+//
+//  * Actors walk on a navigation grid baked from the real scene geometry, so they leave a house
+//    through its door and walk around walls, trees and the windmill instead of through them.
+//  * Walk speed is matched to the measured stride of the walk clip (no foot sliding); starts,
+//    stops and turns accelerate; head looks ahead along the path.
+//  * Work actions are solved in world space on the skeleton: two-bone arm and leg IK, distributed
+//    spine bend, fingers curled around the tool, the tool fitted to the actual palms every frame.
+//  * Face: expression layer (brows, lids, mouth) on the existing painted face rig.
+//  * Camera: physical lenses (focal length on a Super 35 gate, f-stop, focus distance), moves
+//    (dolly, crane, track, orbit, handheld), rack focus, cuts on one continuous performance.
+//  * Post: depth-of-field bokeh from the depth buffer, anamorphic streaks, halation, lens
+//    distortion, chromatic aberration, film grade (CDL + split tone + print contrast), grain,
+//    gate letterbox; optional sub-frame accumulation for 180-degree shutter motion blur.
+
+const FILM_SENSOR_W_MM = 24.89;   // Super 35
+
+const FILM_LENSES = {
+  // spherical, warm, gentle falloff
+  cooke: { squeeze: 1, ca: 0.6, distort: 0.012, vig: 0.28, streak: 0, hal: 0.22, bokehCat: 0.0, gate: 0 },
+  // anamorphic: oval bokeh, blue streak flares, barrel distortion, 2.39 gate
+  anamorphic: { squeeze: 0.6, ca: 1.1, distort: 0.045, vig: 0.38, streak: 0.55, hal: 0.3, bokehCat: 0.25, gate: 2.39 },
+  // vintage Soviet look: swirly cat-eye bokeh, strong CA and vignette
+  helios: { squeeze: 1, ca: 1.8, distort: 0.02, vig: 0.5, streak: 0, hal: 0.35, bokehCat: 0.7, gate: 0 },
+  // macro: clean, tiny depth of field, slight CA
+  macro: { squeeze: 1, ca: 0.4, distort: 0.004, vig: 0.22, streak: 0, hal: 0.18, bokehCat: 0.1, gate: 0 },
+  clean: { squeeze: 1, ca: 0.2, distort: 0, vig: 0.15, streak: 0, hal: 0.12, bokehCat: 0, gate: 0 },
+};
+
+const FILM_GRADES = {
+  // print-film emulation: warm highlights, teal shadows, rolled-off contrast
+  // clean morning: neutralises the golden palette's yellow, teal shade, warm skin
+  morning: { exposure: 1.1, slope: [0.96, 1.0, 1.07], offset: [-0.006, 0.0, 0.012], power: [1.02, 1.0, 0.98], sat: 1.04, contrast: 0.3, shadow: [0.3, 0.46, 0.55], high: [0.95, 0.8, 0.62], split: 0.14, grain: 0.035, black: 0.015 },
+  kodak2383: { exposure: 1.08, slope: [1.02, 1.0, 0.96], offset: [0.004, -0.004, -0.012], power: [1.0, 1.02, 1.06], sat: 1.06, contrast: 0.32, shadow: [0.32, 0.46, 0.52], high: [1.0, 0.82, 0.6], split: 0.16, grain: 0.05, black: 0.018 },
+  golden: { exposure: 1.06, slope: [1.08, 1.0, 0.86], offset: [0.01, 0.0, -0.016], power: [0.96, 1.0, 1.08], sat: 1.1, contrast: 0.26, shadow: [0.36, 0.4, 0.5], high: [1.0, 0.78, 0.5], split: 0.2, grain: 0.045, black: 0.02 },
+  monsoon: { exposure: 0.95, slope: [0.94, 1.02, 1.04], offset: [-0.01, 0.0, 0.01], power: [1.06, 1.0, 0.98], sat: 0.9, contrast: 0.3, shadow: [0.24, 0.42, 0.46], high: [0.92, 0.96, 1.0], split: 0.18, grain: 0.06, black: 0.02 },
+  bleach: { exposure: 1.0, slope: [1.0, 1.0, 1.0], offset: [0, 0, 0], power: [1.05, 1.05, 1.05], sat: 0.62, contrast: 0.55, shadow: [0.4, 0.44, 0.48], high: [1.0, 0.96, 0.9], split: 0.1, grain: 0.07, black: 0.01 },
+  night: { exposure: 1.1, slope: [0.86, 0.96, 1.1], offset: [-0.005, 0.0, 0.015], power: [1.08, 1.02, 0.96], sat: 0.85, contrast: 0.35, shadow: [0.16, 0.26, 0.44], high: [1.0, 0.8, 0.55], split: 0.25, grain: 0.08, black: 0.012 },
+  neutral: { exposure: 1.0, slope: [1, 1, 1], offset: [0, 0, 0], power: [1, 1, 1], sat: 1, contrast: 0.15, shadow: [0.5, 0.5, 0.5], high: [0.5, 0.5, 0.5], split: 0, grain: 0.03, black: 0.0 },
+};
+
+// -------------------------------------------------------------------------------------------
+// Shot scripts. One continuous performance (actors' timeline) covered by camera setups (shots)
+// that cut on the same clock, so continuity is exact across cuts.
+const FILM_SCRIPTS = {
+  'farmer-returns': {
+    title: 'The Farmer Returns',
+    tod: [7.4, 8.1], weather: 'clear', palette: 'golden', grade: 'morning',
+    marks: {
+      inside: [64.15, 161.55], porch: [64.0, 156.9],
+      // the bare strip between the plots runs at y = 173.5 + 0.11 (x - 70.3)
+      strip: [70.3, 173.5], strip2: [71.25, 173.6], stripEast: [75.4, 174.06], mill: [74.6, 166.0, 6.5],
+    },
+    actors: [{
+      id: 'farmer', arch: 'farmer', tint: 0xb88d51, start: 'inside', yaw: -Math.PI / 2, prop: 'hoe', propMode: 'shoulder',
+      timeline: [
+        { do: 'idle', dur: 1.6, face: 'calm' },
+        { do: 'walk', to: 'porch', speed: 1.05, face: 'calm' },
+        { do: 'look', at: 'mill', dur: 1.4, face: 'content' },
+        { do: 'walk', to: 'strip', speed: 1.2, face: 'calm', faceYaw: 0.11 },
+        { do: 'ready', dur: 1.1, face: 'focused' },
+        { do: 'hoe', strokes: 4, face: 'focused' },
+        { do: 'wipeBrow', dur: 2.6, face: 'tired' },
+        { do: 'hoe', strokes: 2, face: 'focused' },
+        { do: 'step', to: 'strip2', faceYaw: 0.11 },
+        { do: 'hoe', strokes: 2, face: 'focused' },
+        { do: 'inspectSoil', dur: 5.2, face: 'content' },
+        { do: 'look', at: 'mill', dur: 4.0, face: 'smile' },
+      ],
+    }],
+    // Cameras on the work strip stay between the wheat plots; the solver rotates/lifts any setup
+    // whose line of sight is blocked and clears crop near the lens.
+    shots: [
+      { dur: 4.2, name: 'establishing crane', lens: 'anamorphic', mm: 24, fstop: 5.6,
+        from: { at: [63.0, 147.0, 4.2] }, to: { at: [63.5, 149.8, 2.4] }, look: { at: [64.0, 159.5, 2.2] }, lookTo: { at: [64.6, 159.5, 1.5] }, focus: { at: [64.0, 159.0, 1.5] } },
+      { until: [2, 1.0], name: 'out the door', lens: 'cooke', mm: 35, fstop: 2.8, handheld: 0.25,
+        from: { at: [62.4, 153.9, 1.7] }, to: { at: [62.7, 154.3, 1.7] }, look: { actor: 'farmer', bone: 'chest' }, focus: { actor: 'farmer', bone: 'head' }, follow: 0.35 },
+      { dur: 6.5, name: 'telephoto walk', lens: 'cooke', mm: 85, fstop: 2.8,
+        from: { actor: 'farmer', offset: [2.0, -11.5, 1.5] }, look: { actor: 'farmer', bone: 'chest' }, focus: { actor: 'farmer', bone: 'head' }, follow: 0.6 },
+      { until: [4, 3.2], name: 'low follow', lens: 'cooke', mm: 24, fstop: 4,
+        from: { actor: 'farmer', offset: [-2.1, -0.7, 0.32] }, look: { actor: 'farmer', bone: 'head', offset: [3, 0, -0.3] }, focus: { actor: 'farmer', bone: 'chest' }, follow: 0.45 },
+      { until: [4, 0.6], name: 'arrive at the field', lens: 'cooke', mm: 50, fstop: 2.8,
+        from: { at: [75.4, 174.06, 2.8] }, to: { at: [75.0, 174.02, 2.5] }, look: { actor: 'farmer', bone: 'chest' }, focus: { actor: 'farmer', bone: 'head' }, follow: 0.5 },
+      { dur: 3.6, name: 'hands on the handle', lens: 'cooke', mm: 40, fstop: 4, focusSnap: true,
+        from: { actor: 'farmer', offset: [2.1, 0.5, 1.25] }, look: { actor: 'farmer', bone: 'hands' }, focus: { actor: 'farmer', bone: 'hands' }, follow: 0.3 },
+      { until: [6, 0], name: 'macro blade', lens: 'macro', mm: 40, fstop: 8, focusSnap: true, clear: 0.9,
+        from: { actor: 'farmer', offset: [1.9, 0.3, 0.5] }, look: { actor: 'farmer', at: [0.85, 0.0, 0.08] }, focus: { actor: 'farmer', at: [0.85, 0.0, 0.08] }, follow: 0.35 },
+      { until: [7, 0.5], name: 'close-up wipe', lens: 'cooke', mm: 65, fstop: 2.8, handheld: 0.35, focusSnap: true,
+        from: { actor: 'farmer', offset: [2.3, 0.5, 1.5] }, look: { actor: 'farmer', bone: 'face' }, focus: { actor: 'farmer', bone: 'face' }, follow: 0.3 },
+      { until: [10, 0.15], name: 'slow orbit', lens: 'anamorphic', mm: 35, fstop: 2.8,
+        orbit: { actor: 'farmer', radius: 3.5, height: 1.6, fromDeg: 25, degPerSec: 5 }, look: { actor: 'farmer', bone: 'chest' }, focus: { actor: 'farmer', bone: 'chest' } },
+      { until: [11, 0.6], name: 'soil in hand', lens: 'macro', mm: 40, fstop: 5.6, focusSnap: true,
+        from: { actor: 'farmer', offset: [2.3, -0.3, 1.0] }, look: { actor: 'farmer', bone: 'chest' }, focus: { actor: 'farmer', bone: 'handR' }, follow: 0.3,
+        rack: { to: { actor: 'farmer', bone: 'face' }, after: 3.4, dur: 0.9 } },
+      { dur: 6.0, name: 'toward the mill', lens: 'anamorphic', mm: 32, fstop: 4,
+        from: { at: [70.25, 175.9, 1.9] }, to: { at: [69.9, 176.6, 2.5] }, look: { actor: 'farmer', bone: 'head' }, lookTo: { at: [71.8, 172.4, 1.9] }, focus: { actor: 'farmer', bone: 'head' }, follow: 0.6, fadeOut: 1.4 },
+    ],
+  },
+};
+
+// -------------------------------------------------------------------------------------------
+function createFilmDirector(ctx) {
+  const { renderer, scene, camera, dream } = ctx;
+  const V3 = THREE.Vector3, Q = THREE.Quaternion;
+  const clamp = THREE.MathUtils.clamp;
+  const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const smoother = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+  const easeIn3 = (t) => { t = clamp(t, 0, 1); return t * t * t; };
+  const easeOut2 = (t) => { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const qs = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+
+  const F = {
+    active: false, script: null, t: 0, shotIdx: -1, actors: [], marks: {}, nav: null, events: [],
+    capture: null, savedNear: camera.near, savedFar: camera.far, ready: false, pendingName: null,
+  };
+
+  // ------------------------------------------------------------------------------------------
+  // Navigation grid baked from scene triangles.
+  const WALK_RE = /^paper-static-(ground|road|ridge)|wheat-field-furrows/;
+  const SOLID_RE = /^paper-static-(plaster|stone|roof|bark|prop|warm_window|emissive_lamp)|windmill|farmhouse|trunk|root|boulder|fence|curb|matka|clothesline|lantern|post|well|cart|wall|hut|house|shop|tree/i;
+  const SOFT_RE = /grass|meadow|wheat(?!-field)|flower|botanical|blade|leaf|leaves|canopy|rosette|frost|firefl|smoke|glow|weather|sky|cloud|water|river|fog|mist|petal|sparkle|dust|film-/i;
+
+  function forEachTri(root, cb, filter) {
+    const a = new V3(), b = new V3(), c = new V3(), m = new THREE.Matrix4(), im = new THREE.Matrix4();
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return;
+      const kind = filter(o);
+      if (!kind) return;
+      const g = o.geometry, pos = g.attributes.position; if (!pos) return;
+      const idx = g.index; const n = idx ? idx.count : pos.count;
+      const count = o.isInstancedMesh ? o.count : 1;
+      for (let k = 0; k < count; k++) {
+        if (o.isInstancedMesh) { o.getMatrixAt(k, im); m.multiplyMatrices(o.matrixWorld, im); } else m.copy(o.matrixWorld);
+        for (let i = 0; i + 2 < n; i += 3) {
+          const ia = idx ? idx.getX(i) : i, ib = idx ? idx.getX(i + 1) : i + 1, ic = idx ? idx.getX(i + 2) : i + 2;
+          a.fromBufferAttribute(pos, ia).applyMatrix4(m); b.fromBufferAttribute(pos, ib).applyMatrix4(m); c.fromBufferAttribute(pos, ic).applyMatrix4(m);
+          cb(a, b, c, kind);
+        }
+      }
+    });
+  }
+
+  function buildNav(x0, y0, x1, y1, cell = 0.2) {
+    const W = Math.ceil((x1 - x0) / cell), H = Math.ceil((y1 - y0) / cell), N = W * H;
+    const ground = new Float32Array(N).fill(-1e9), block = new Uint8Array(N);
+    const ci = (x) => Math.floor((x - x0) / cell), cj = (y) => Math.floor((y - y0) / cell);
+    const e1 = new V3(), e2 = new V3(), nrm = new V3();
+    function fillTri(a, b, c, fn) {
+      const minX = Math.max(0, ci(Math.min(a.x, b.x, c.x))), maxX = Math.min(W - 1, ci(Math.max(a.x, b.x, c.x)));
+      const minY = Math.max(0, cj(Math.min(a.y, b.y, c.y))), maxY = Math.min(H - 1, cj(Math.max(a.y, b.y, c.y)));
+      if (minX > maxX || minY > maxY) return;
+      const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+      if (Math.abs(d) < 1e-9) return;
+      for (let j = minY; j <= maxY; j++) for (let i = minX; i <= maxX; i++) {
+        const px = x0 + (i + 0.5) * cell, py = y0 + (j + 0.5) * cell;
+        const l1 = ((b.y - c.y) * (px - c.x) + (c.x - b.x) * (py - c.y)) / d;
+        const l2 = ((c.y - a.y) * (px - c.x) + (a.x - c.x) * (py - c.y)) / d;
+        const l3 = 1 - l1 - l2;
+        if (l1 < -0.02 || l2 < -0.02 || l3 < -0.02) continue;
+        fn(j * W + i, l1 * a.z + l2 * b.z + l3 * c.z);
+      }
+    }
+    function lineCells(p, q, fn) {
+      const L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(1, Math.ceil(L / (cell * 0.5)));
+      for (let s = 0; s <= n; s++) {
+        const t = s / n, x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t;
+        const i = ci(x), j = cj(y); if (i >= 0 && j >= 0 && i < W && j < H) fn(j * W + i);
+      }
+    }
+    const inBox = (a, b, c) => Math.max(a.x, b.x, c.x) >= x0 && Math.min(a.x, b.x, c.x) <= x1 && Math.max(a.y, b.y, c.y) >= y0 && Math.min(a.y, b.y, c.y) <= y1;
+    // pass 1: terrain surfaces
+    forEachTri(scene, (a, b, c) => {
+      if (!inBox(a, b, c)) return;
+      e1.subVectors(b, a); e2.subVectors(c, a); nrm.crossVectors(e1, e2).normalize();
+      if (Math.abs(nrm.z) < 0.55) return;
+      fillTri(a, b, c, (k, z) => { if (z > ground[k]) ground[k] = z; });
+    }, (o) => (WALK_RE.test(o.name || '') ? 1 : 0));
+    // fill holes in terrain from neighbours
+    for (let pass = 0; pass < 6; pass++) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i; if (ground[k] > -1e8) continue;
+      let s = 0, n = 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const g = ground[jj * W + ii]; if (g > -1e8) { s += g; n++; } }
+      if (n) ground[k] = s / n;
+    }
+    const g0 = ground.slice();
+    // pass 2: solids. Low horizontal faces become floors/steps; everything between ankle and head blocks.
+    const named = (o) => {
+      let n = o.name || '', p = o.parent;
+      for (let d = 0; d < 3 && p; d++, p = p.parent) n += ' ' + (p.name || '');
+      if (SOFT_RE.test(n) && !/farmhouse|windmill|trunk|root|boulder|fence/i.test(n)) return 0;
+      return SOLID_RE.test(n) ? 2 : 0;
+    };
+    forEachTri(scene, (a, b, c) => {
+      if (!inBox(a, b, c)) return;
+      const cx = (a.x + b.x + c.x) / 3, cy = (a.y + b.y + c.y) / 3;
+      const i = ci(cx), j = cj(cy); if (i < 0 || j < 0 || i >= W || j >= H) return;
+      const g = g0[j * W + i]; if (g < -1e8) return;
+      const zmin = Math.min(a.z, b.z, c.z), zmax = Math.max(a.z, b.z, c.z);
+      e1.subVectors(b, a); e2.subVectors(c, a); nrm.crossVectors(e1, e2); const area = nrm.length(); nrm.normalize();
+      if (nrm.z > 0.7 && zmax < g + 0.45) { fillTri(a, b, c, (k, z) => { if (z > ground[k] && z < g0[k] + 0.45) ground[k] = z; }); return; }
+      if (zmax < g + 0.18 || zmin > g + 1.85) return;
+      if (area < 1e-6 || Math.abs(nrm.z) < 0.2) { lineCells(a, b, (k) => { block[k] = 1; }); lineCells(b, c, (k) => { block[k] = 1; }); lineCells(c, a, (k) => { block[k] = 1; }); }
+      else fillTri(a, b, c, (k) => { block[k] = 1; });
+    }, named);
+    // water / steep drops are not walkable
+    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+      const k = j * W + i;
+      if (Math.abs(ground[k + 1] - ground[k - 1]) > 0.9 || Math.abs(ground[k + W] - ground[k - W]) > 0.9) block[k] = 1;
+    }
+    // clearance: distance (m) to nearest blocked cell, capped at 1.2 m (two-pass chamfer)
+    const clr = new Float32Array(N).fill(1.2);
+    for (let k = 0; k < N; k++) if (block[k]) clr[k] = 0;
+    const D1 = cell, D2 = cell * Math.SQRT2;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i; let v = clr[k];
+      if (i > 0) v = Math.min(v, clr[k - 1] + D1); if (j > 0) v = Math.min(v, clr[k - W] + D1);
+      if (i > 0 && j > 0) v = Math.min(v, clr[k - W - 1] + D2); if (i < W - 1 && j > 0) v = Math.min(v, clr[k - W + 1] + D2);
+      clr[k] = v;
+    }
+    for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) {
+      const k = j * W + i; let v = clr[k];
+      if (i < W - 1) v = Math.min(v, clr[k + 1] + D1); if (j < H - 1) v = Math.min(v, clr[k + W] + D1);
+      if (i < W - 1 && j < H - 1) v = Math.min(v, clr[k + W + 1] + D2); if (i > 0 && j < H - 1) v = Math.min(v, clr[k + W - 1] + D2);
+      clr[k] = v;
+    }
+    const RADIUS = 0.3;
+    const free = (k) => clr[k] >= RADIUS && ground[k] > -1e8;
+    function nearestFree(i, j) {
+      for (let r = 0; r < 40; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+        if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+        const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+        if (free(jj * W + ii)) return [ii, jj];
+      }
+      return [i, j];
+    }
+    function los(ax, ay, bx, by) {
+      const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / (cell * 0.5)));
+      for (let s = 0; s <= n; s++) {
+        const t = s / n, i = ci(ax + (bx - ax) * t), j = cj(ay + (by - ay) * t);
+        if (i < 0 || j < 0 || i >= W || j >= H) return false;
+        const k = j * W + i; if (clr[k] < RADIUS + 0.12 || ground[k] < -1e8) return false;
+      }
+      return true;
+    }
+    function path(ax, ay, bx, by) {
+      let [si, sj] = nearestFree(ci(ax), cj(ay)); let [ti, tj] = nearestFree(ci(bx), cj(by));
+      const S = sj * W + si, T = tj * W + ti;
+      const gS = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+      const heap = [], hk = [];
+      const push = (k, f) => { heap.push(k); hk.push(f); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= hk[i]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; [hk[p], hk[i]] = [hk[i], hk[p]]; i = p; } };
+      const pop = () => { const top = heap[0]; const lk = heap.pop(), lf = hk.pop(); if (heap.length) { heap[0] = lk; hk[0] = lf; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && hk[l] < hk[m]) m = l; if (r < heap.length && hk[r] < hk[m]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; [hk[m], hk[i]] = [hk[i], hk[m]]; i = m; } } return top; };
+      const hz = (k) => { const i = k % W, j = (k / W) | 0, dx = Math.abs(i - ti), dy = Math.abs(j - tj); return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * cell; };
+      gS[S] = 0; push(S, hz(S));
+      const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+      let found = false, guard = 0;
+      while (heap.length && guard++ < 400000) {
+        const k = pop(); if (closed[k]) continue; closed[k] = 1;
+        if (k === T) { found = true; break; }
+        const i = k % W, j = (k / W) | 0;
+        for (const [di, dj, w] of NB) {
+          const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+          const nk = jj * W + ii; if (closed[nk] || !free(nk)) continue;
+          if (di && dj && (!free(j * W + ii) || !free(jj * W + i))) continue;
+          const wallCost = 1 + 2.2 * Math.max(0, (0.95 - clr[nk]) / 0.95);
+          const slope = Math.abs(ground[nk] - ground[k]) / (cell * w);
+          const ng = gS[k] + w * cell * wallCost * (1 + slope * 2);
+          if (ng < gS[nk]) { gS[nk] = ng; from[nk] = k; push(nk, ng + hz(nk)); }
+        }
+      }
+      const cellPts = [];
+      if (found) { for (let k = T; k !== -1; k = from[k]) cellPts.push([x0 + ((k % W) + 0.5) * cell, y0 + (((k / W) | 0) + 0.5) * cell]); cellPts.reverse(); }
+      else cellPts.push([ax, ay], [bx, by]);
+      cellPts[0] = [ax, ay]; cellPts.push([bx, by]);
+      // string-pull
+      const out = [cellPts[0]]; let anchor = 0;
+      for (let i = 2; i < cellPts.length; i++) {
+        if (!los(cellPts[anchor][0], cellPts[anchor][1], cellPts[i][0], cellPts[i][1])) { out.push(cellPts[i - 1]); anchor = i - 1; }
+      }
+      out.push(cellPts[cellPts.length - 1]);
+      return { pts: out, found };
+    }
+    function groundAt(x, y) {
+      const fx = (x - x0) / cell - 0.5, fy = (y - y0) / cell - 0.5;
+      const i = clamp(Math.floor(fx), 0, W - 2), j = clamp(Math.floor(fy), 0, H - 2), u = clamp(fx - i, 0, 1), v = clamp(fy - j, 0, 1);
+      const g = (ii, jj) => { const z = ground[jj * W + ii]; return z > -1e8 ? z : 0; };
+      return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v;
+    }
+    let blocked = 0; for (let k = 0; k < N; k++) blocked += block[k];
+    return { path, groundAt, los, W, H, cell, x0, y0, block, clr, blocked };
+  }
+
+  // Centripetal Catmull-Rom resample of a polyline (keeps corners rounded like a person walks).
+  function smoothPath(pts, step = 0.1) {
+    if (pts.length < 2) return pts.map((p) => [p[0], p[1]]);
+    const P = [pts[0], ...pts, pts[pts.length - 1]];
+    const out = [];
+    for (let i = 1; i < P.length - 2; i++) {
+      const p0 = P[i - 1], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2];
+      const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), n = Math.max(2, Math.ceil(L / step));
+      for (let s = 0; s < n; s++) {
+        const t = s / n, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    out.push([pts[pts.length - 1][0], pts[pts.length - 1][1]]);
+    const cum = [0]; for (let i = 1; i < out.length; i++) cum.push(cum[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+    return { pts: out, cum, len: cum[cum.length - 1] };
+  }
+  function samplePath(P, s) {
+    s = clamp(s, 0, P.len);
+    let lo = 0, hi = P.cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P.cum[m] <= s) lo = m; else hi = m; }
+    const seg = Math.max(1e-6, P.cum[hi] - P.cum[lo]), t = (s - P.cum[lo]) / seg;
+    return [P.pts[lo][0] + (P.pts[hi][0] - P.pts[lo][0]) * t, P.pts[lo][1] + (P.pts[hi][1] - P.pts[lo][1]) * t];
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Skeleton helpers (world space, axis-agnostic).
+  const _q1 = new Q(), _q2 = new Q(), _v1 = new V3(), _v2 = new V3(), _v3 = new V3(), _v4 = new V3();
+  function boneWorldPos(b, out) { return b.getWorldPosition(out); }
+  function setBoneWorldQuat(bone, qw) {
+    bone.parent.getWorldQuaternion(_q1);
+    bone.quaternion.copy(_q1.invert().multiply(qw));
+    bone.updateMatrixWorld(true);
+  }
+  function rotateBoneWorld(bone, axis, ang) {
+    if (!bone || Math.abs(ang) < 1e-6) return;
+    bone.getWorldQuaternion(_q2);
+    const r = new Q().setFromAxisAngle(axis, ang);
+    setBoneWorldQuat(bone, r.multiply(_q2));
+  }
+  // rotate bone so that (childWorld - boneWorld) points toward target (shortest arc), weighted
+  function aimBone(bone, childWorld, target, w = 1) {
+    const o = boneWorldPos(bone, new V3());
+    const from = childWorld.clone().sub(o).normalize(), to = target.clone().sub(o).normalize();
+    if (from.lengthSq() < 1e-8 || to.lengthSq() < 1e-8) return;
+    const r = new Q().setFromUnitVectors(from, to);
+    if (w < 1) r.slerp(new Q(), 1 - w);
+    bone.getWorldQuaternion(_q2);
+    setBoneWorldQuat(bone, r.multiply(_q2));
+  }
+  function twoBoneIK(upper, lower, end, target, pole, w = 1) {
+    if (!upper || !lower || !end || w <= 0) return;
+    const a0 = boneWorldPos(upper, new V3()), b0 = boneWorldPos(lower, new V3()), c0 = boneWorldPos(end, new V3());
+    const la = a0.distanceTo(b0), lb = b0.distanceTo(c0);
+    const tgt = c0.clone().lerp(target, w);
+    const dir = tgt.clone().sub(a0); const d = clamp(dir.length(), Math.abs(la - lb) + 1e-3, la + lb - 1e-3); dir.normalize();
+    const pv = pole.clone().sub(a0); pv.sub(dir.clone().multiplyScalar(pv.dot(dir)));
+    if (pv.lengthSq() < 1e-8) pv.set(0, 0, 1).cross(dir);
+    pv.normalize();
+    const cosA = clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+    const elbow = a0.clone().addScaledVector(dir, la * cosA).addScaledVector(pv, la * sinA);
+    aimBone(upper, b0, elbow);
+    aimBone(lower, boneWorldPos(end, new V3()), a0.clone().addScaledVector(dir, d));
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Props
+  function makeHoe() {
+    const g = new THREE.Group(); g.name = 'film-hoe';
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8a6239, roughness: 0.92 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x5d6461, roughness: 0.55, metalness: 0.35 });
+    // handle along local +Y from 0 (top end) to 1.32 (socket end); slightly tapered, ash-like grain via vertex colours
+    const hg = new THREE.CylinderGeometry(0.0165, 0.0185, 1.32, 10, 12);
+    hg.translate(0, 0.66, 0);
+    const col = []; const pp = hg.attributes.position;
+    for (let i = 0; i < pp.count; i++) { const y = pp.getY(i), a = Math.atan2(pp.getZ(i), pp.getX(i)); const k = 0.86 + 0.14 * Math.sin(y * 37 + Math.sin(a * 3) * 2.0) * Math.sin(y * 5.3 + 1.7); col.push(k, k * 0.97, k * 0.92); }
+    hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); wood.vertexColors = true;
+    g.add(new THREE.Mesh(hg, wood));
+    // forged neck + socket ring
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.021, 0.09, 10), steel); sock.position.set(0, 1.30, 0); g.add(sock);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.11, 6), steel); neck.position.set(0, 1.36, 0.045); neck.rotation.x = 1.1; g.add(neck);
+    // trapezoid blade (sharpened edge thinner), perpendicular to the handle
+    const sh = new THREE.Shape(); sh.moveTo(-0.075, 0); sh.lineTo(0.075, 0); sh.lineTo(0.095, -0.15); sh.lineTo(-0.095, -0.15); sh.closePath();
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.002, bevelSegments: 1 });
+    bg.translate(0, 0, -0.0025);
+    const blade = new THREE.Mesh(bg, steel); blade.position.set(0, 1.40, 0.085); blade.rotation.x = -Math.PI / 2 + 0.25; g.add(blade);
+    const tip = new THREE.Object3D(); tip.position.set(0, 1.40, 0.22); g.add(tip);    // cutting edge centre
+    g.userData.tip = tip;
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return g;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Macro detail: soil clods, pebbles, straw, ballistic soil and dust on impact (film only).
+  const detail = (() => {
+    const grp = new THREE.Group(); grp.name = 'film-detail'; grp.visible = false; scene.add(grp);
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: false, roughness: 1 });
+    const clodGeo = new THREE.IcosahedronGeometry(1, 1);
+    { const p = clodGeo.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.72 + 0.5 * Math.abs(Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3) * Math.cos(p.getZ(i) * 6.7)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k * 0.62); } clodGeo.computeVertexNormals(); }
+    const N_CLOD = 1400, N_PEB = 260, N_STRAW = 700;
+    const clods = new THREE.InstancedMesh(clodGeo, soilMat, N_CLOD); clods.name = 'film-detail-clods';
+    const pebMat = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.8 });
+    const pebbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), pebMat, N_PEB); pebbles.name = 'film-detail-pebbles';
+    const strawMat = new THREE.MeshStandardMaterial({ color: 0xd8b56a, roughness: 0.9, side: THREE.DoubleSide });
+    const straw = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.06, 0.02), strawMat, N_STRAW); straw.name = 'film-detail-straw';
+    for (const m of [clods, pebbles, straw]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; grp.add(m); }
+    const N_FLY = 220;
+    const fly = new THREE.InstancedMesh(clodGeo, soilMat, N_FLY); fly.name = 'film-detail-thrown'; fly.frustumCulled = false; fly.castShadow = true; grp.add(fly);
+    const flyState = Array.from({ length: N_FLY }, () => ({ life: 0, p: new V3(), v: new V3(), s: 0.01, r: 0 }));
+    let flyNext = 0;
+    const dustGeo = new THREE.BufferGeometry(); const N_DUST = 600;
+    const dPos = new Float32Array(N_DUST * 3), dAge = new Float32Array(N_DUST).fill(9);
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dustGeo.setAttribute('aAge', new THREE.BufferAttribute(dAge, 1));
+    const dustMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uScale: { value: 400 }, uCol: { value: new THREE.Color(0xc7a77c) } },
+      vertexShader: 'attribute float aAge; varying float vA; uniform float uScale; void main(){ vA = aAge; vec4 mv = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mv; gl_PointSize = uScale * (0.03 + aAge * 0.05) / -mv.z; }',
+      fragmentShader: 'varying float vA; uniform vec3 uCol; void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d,d); if (r > .25) discard; float a = (1. - r * 4.) * clamp(1.4 - vA, 0., 1.) * .35; gl_FragColor = vec4(uCol, a); }',
+    });
+    const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; dust.name = 'film-detail-dust'; grp.add(dust);
+    const dVel = new Float32Array(N_DUST * 3); let dNext = 0;
+    const m4 = new THREE.Matrix4(), qq = new Q(), sc = new V3(), pp = new V3(), eul = new THREE.Euler();
+    let rng = 1234567; const rnd = () => { rng = (rng * 16807) % 2147483647; return rng / 2147483647; };
+    const soilA = new THREE.Color(0x8a6a45), soilB = new THREE.Color(0x5e4630), tmpC = new THREE.Color();
+    function scatter(nav, cx, cy, R) {
+      rng = 1234567;
+      for (let i = 0; i < N_CLOD; i++) {
+        const a = rnd() * 6.283, r = Math.sqrt(rnd()) * R, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        const s = 0.008 + Math.pow(rnd(), 2.2) * 0.05;
+        pp.set(x, y, nav.groundAt(x, y) + s * 0.25); eul.set(rnd() * 6, rnd() * 6, rnd() * 6); qq.setFromEuler(eul); sc.set(s, s * (0.7 + rnd() * 0.6), s);
+        clods.setMatrixAt(i, m4.compose(pp, qq, sc)); clods.setColorAt(i, tmpC.copy(soilA).lerp(soilB, rnd()));
+      }
+      for (let i = 0; i < N_PEB; i++) {
+        const a = rnd() * 6.283, r = Math.sqrt(rnd()) * R * 1.2, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, s = 0.006 + rnd() * 0.02;
+        pp.set(x, y, nav.groundAt(x, y) + s * 0.2); eul.set(rnd() * 6, rnd() * 6, rnd() * 6); qq.setFromEuler(eul); sc.set(s, s * 0.8, s * 0.55);
+        pebbles.setMatrixAt(i, m4.compose(pp, qq, sc));
+      }
+      for (let i = 0; i < N_STRAW; i++) {
+        const a = rnd() * 6.283, r = Math.sqrt(rnd()) * R * 1.3, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, s = 0.03 + rnd() * 0.09;
+        pp.set(x, y, nav.groundAt(x, y) + 0.004); eul.set((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, rnd() * 6.28); qq.setFromEuler(eul); sc.set(s, 1, 1);
+        straw.setMatrixAt(i, m4.compose(pp, qq, sc));
+      }
+      for (const m of [clods, pebbles, straw]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      for (let i = 0; i < N_FLY; i++) { fly.setMatrixAt(i, m4.makeScale(0, 0, 0)); fly.setColorAt(i, tmpC.copy(soilA).lerp(soilB, rnd())); }
+      fly.instanceMatrix.needsUpdate = true; if (fly.instanceColor) fly.instanceColor.needsUpdate = true;
+    }
+    function impact(p, dir, strength = 1) {
+      for (let n = 0; n < 14 * strength; n++) {
+        const f = flyState[flyNext]; flyNext = (flyNext + 1) % N_FLY;
+        f.life = 0.9 + rnd() * 0.5; f.p.copy(p).add(_v1.set((rnd() - .5) * .08, (rnd() - .5) * .08, 0.01));
+        f.v.set(dir.x * (0.4 + rnd() * 0.9) + (rnd() - .5) * 0.9, dir.y * (0.4 + rnd() * 0.9) + (rnd() - .5) * 0.9, 0.9 + rnd() * 1.6); f.s = 0.006 + rnd() * 0.02; f.r = rnd() * 6;
+      }
+      for (let n = 0; n < 70 * strength; n++) {
+        const i = dNext; dNext = (dNext + 1) % N_DUST;
+        dPos[i * 3] = p.x + (rnd() - .5) * .1; dPos[i * 3 + 1] = p.y + (rnd() - .5) * .1; dPos[i * 3 + 2] = p.z + rnd() * 0.05; dAge[i] = 0;
+        dVel[i * 3] = (rnd() - .5) * 0.7 + dir.x * 0.3; dVel[i * 3 + 1] = (rnd() - .5) * 0.7 + dir.y * 0.3; dVel[i * 3 + 2] = 0.15 + rnd() * 0.55;
+      }
+    }
+    function update(dt, nav, height) {
+      dustMat.uniforms.uScale.value = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      for (let i = 0; i < N_FLY; i++) {
+        const f = flyState[i]; if (f.life <= 0) continue;
+        f.life -= dt; f.v.z -= 9.81 * dt; f.p.addScaledVector(f.v, dt); f.r += dt * 9;
+        const gz = nav ? nav.groundAt(f.p.x, f.p.y) : 0;
+        if (f.p.z < gz + f.s * 0.3) { f.p.z = gz + f.s * 0.3; f.v.multiplyScalar(0.25); f.v.z = Math.abs(f.v.z) * 0.2; }
+        eul.set(f.r, f.r * 0.7, 0); qq.setFromEuler(eul); sc.setScalar(f.life > 0 ? f.s : 0);
+        fly.setMatrixAt(i, m4.compose(f.p, qq, sc));
+      }
+      fly.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < N_DUST; i++) {
+        if (dAge[i] > 2) continue; dAge[i] += dt;
+        dVel[i * 3 + 2] -= 0.25 * dt; for (let k = 0; k < 3; k++) { dVel[i * 3 + k] *= 1 - dt * 1.6; dPos[i * 3 + k] += dVel[i * 3 + k] * dt; }
+      }
+      dustGeo.attributes.position.needsUpdate = true; dustGeo.attributes.aAge.needsUpdate = true;
+    }
+    return { grp, scatter, impact, update };
+  })();
+
+  // ------------------------------------------------------------------------------------------
+  // Actors
+  const EXPR = {
+    calm: { brow: 0, smile: 0.1, squint: 0.05 }, content: { brow: 0.15, smile: 0.45, squint: 0.15 },
+    smile: { brow: 0.25, smile: 0.9, squint: 0.3 }, focused: { brow: -0.55, smile: -0.1, squint: 0.3 },
+    tired: { brow: 0.35, smile: -0.35, squint: 0.4, open: 0.35 }, worried: { brow: 0.7, smile: -0.5, squint: 0.1 },
+  };
+
+  function makeActor(spec, kit) {
+    const arch = kit.humanPool.find((a) => (a.meta?.id ?? a.id) === spec.arch) || kit.humanPool[0];
+    const entry = kit.createRiggedActor(arch, {
+      targetHeightM: arch.meta?.heightM || 1.7, instanceScale: 1, tintHex: spec.tint ?? null,
+      clipPrefs: [arch.meta?.walkClip], clipFallbacks: ['walk', 'idle'], castShadow: true, groundZ: 0,
+    });
+    if (entry.mixer) { entry.mixer.stopAllAction(); entry.mixer = null; }       // the film owns this actor's animation
+    const holder = entry.holder; holder.name = 'film-actor-' + spec.id;
+    const root = entry.yawPivot.children[0]?.children[0] || entry.yawPivot;
+    const bones = {};
+    const rest = [];
+    root.traverse((o) => { if (o.isBone) { bones[norm(o.name)] = o; rest.push([o, o.quaternion.clone(), o.position.clone()]); } });
+    const B = (...names) => { for (const n of names) { const b = bones[norm(n)]; if (b) return b; } return null; };
+    const sk = {
+      hips: B('Hips'), abdomen: B('Abdomen'), torso: B('Torso'), chest: B('Chest', 'Torso'), neck: B('Neck'), head: B('Head'),
+      shR: B('Shoulder.R'), uaR: B('UpperArm.R'), laR: B('LowerArm.R'), hR: B('Wrist.R', 'Palm.R'),
+      shL: B('Shoulder.L'), uaL: B('UpperArm.L'), laL: B('LowerArm.L'), hL: B('Wrist.L', 'Palm.L'),
+      ulL: B('UpperLeg.L'), llL: B('LowerLeg.L'), ftL: B('Foot.L'), ulR: B('UpperLeg.R'), llR: B('LowerLeg.R'), ftR: B('Foot.R'),
+      fingersR: ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => [1, 2, 3].map((k) => B(f + k + '.R')).filter(Boolean)),
+      fingersL: ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => [1, 2, 3].map((k) => B(f + k + '.L')).filter(Boolean)),
+      thumbR: [1, 2, 3].map((k) => B('Thumb' + k + '.R')).filter(Boolean), thumbL: [1, 2, 3].map((k) => B('Thumb' + k + '.L')).filter(Boolean),
+      midR: B('Middle1.R', 'Fingers.R', 'MiddleHand.R'), midL: B('Middle1.L', 'Fingers.L', 'MiddleHand.L'),
+      idxR: B('Index1.R'), pkyR: B('Pinky1.R'), idxL: B('Index1.L'), pkyL: B('Pinky1.L'),
+    };
+    const mixer = new THREE.AnimationMixer(root);
+    const clips = arch.gltf.animations || [];
+    const clip = (re) => clips.find((c) => re.test(c.name));
+    const acts = {};
+    for (const [k, re] of [['idle', /idle/i], ['walk', /walk/i], ['wave', /wave/i]]) {
+      const c = clip(re); if (!c) continue;
+      const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); acts[k] = a;
+    }
+    // Measure the walk: distance per cycle from foot travel, and foot-contact phases.
+    let stride = 1.3, contacts = [0, 0.5];
+    if (acts.walk && sk.ftL && sk.ftR) {
+      const dur = acts.walk.getClip().duration;
+      acts.idle?.setEffectiveWeight(0); acts.walk.setEffectiveWeight(1);
+      holder.position.set(0, 0, 0); holder.rotation.set(0, 0, 0);
+      const xs = [], zl = [], zr = [];
+      for (let s = 0; s < 40; s++) {
+        mixer.setTime((s / 40) * dur); holder.updateMatrixWorld(true);
+        const l = sk.ftL.getWorldPosition(new V3()), r = sk.ftR.getWorldPosition(new V3());
+        xs.push(l.x); zl.push(l.z); zr.push(r.z);
+      }
+      const range = Math.max(...xs) - Math.min(...xs);
+      if (range > 0.15 && range < 1.2) stride = range * 2;
+      const lo = (arr) => arr.indexOf(Math.min(...arr)) / 40;
+      contacts = [lo(zl), lo(zr)];
+      acts.walk.setEffectiveWeight(0); acts.idle?.setEffectiveWeight(1); mixer.setTime(0);
+    }
+    const prop = spec.prop === 'hoe' ? makeHoe() : null;
+    if (prop) {
+      scene.add(prop);
+      // the film's tool replaces any character-look hand prop (walking staff, kalash, basket)
+      holder.traverse((o) => { if (/^vibe-hand[RL]-/.test(o.name || '') && !/bangles/.test(o.name)) o.visible = false; });
+    }
+    const A = {
+      spec, entry, holder, root, sk, rest, mixer, acts, stride, contacts, prop,
+      pos: new V3(), yaw: spec.yaw ?? 0, speed: 0, queue: (spec.timeline || []).map((c) => ({ ...c })), cmd: null, cmdT: 0,
+      path: null, pathS: 0, walkPhase: 0, walkW: 0, propMode: spec.propMode || 'none', face: 'calm', faceCur: { ...EXPR.calm },
+      look: null, lookW: 0, stroke: 0, strokePhase: 0, lastContact: [0, 0], breath: Math.random() * 6, crouch: 0, impactSent: false,
+      layer: { spine: 0, hipsDrop: 0, hipsFwd: 0, headTilt: 0, armR: 0, armL: 0, legs: 0 },
+      handTargetR: null, handTargetL: null, grip: 0, soilInHand: null, cmdStarts: [],
+    };
+    return A;
+  }
+
+  function resolveMark(m) {
+    if (Array.isArray(m)) return m;
+    if (typeof m === 'string' && F.marks[m]) return F.marks[m];
+    return null;
+  }
+
+  function startCmd(A) {
+    A.cmd = A.queue.shift() || null; A.cmdT = 0; A.impactSent = false;
+    if (!A.cmd) return;
+    A.cmdIndex = (A.cmdIndex ?? -1) + 1; A.cmdStarts[A.cmdIndex] = F.t;
+    F.events.push({ t: F.t, type: 'cmd', actor: A.spec.id, i: A.cmdIndex, do: A.cmd.do });
+    if (A.cmd.face) A.face = A.cmd.face;
+    const c = A.cmd;
+    if (c.do === 'walk' || c.do === 'step') {
+      const to = resolveMark(c.to);
+      const r = F.nav.path(A.pos.x, A.pos.y, to[0], to[1]);
+      A.path = smoothPath(r.pts, 0.08); A.pathS = 0;
+      F.events.push({ t: F.t, type: 'path', actor: A.spec.id, found: r.found, pts: r.pts.map((p) => [+p[0].toFixed(2), +p[1].toFixed(2)]), len: +A.path.len.toFixed(2) });
+    }
+    if (c.do === 'hoe') { A.stroke = 0; A.strokePhase = 0; }
+  }
+
+  // Hoe stroke keyframes in actor space (x forward, y left, z up from the feet). T = right hand
+  // (top of the grip), B = blade cutting edge. Phases: raise, hang, strike, drag, settle.
+  const HOE_K = [
+    { p: 0.00, T: [0.30, -0.10, 0.86], B: [1.02, -0.06, 0.03] },
+    { p: 0.34, T: [0.14, -0.13, 1.42], B: [0.06, -0.08, 2.32] },
+    { p: 0.46, T: [0.08, -0.13, 1.46], B: [-0.12, -0.08, 2.26] },
+    { p: 0.60, T: [0.34, -0.10, 0.80], B: [1.06, -0.06, -0.02] },
+    { p: 0.82, T: [0.22, -0.11, 0.86], B: [0.80, -0.06, 0.01] },
+    { p: 1.00, T: [0.30, -0.10, 0.86], B: [1.02, -0.06, 0.03] },
+  ];
+  const HOE_EASE = [smoother, (t) => t, easeIn3, easeOut2, smooth];
+  const STROKE_SEC = 1.75;
+  function hoeKey(ph) {
+    let i = 0; while (i < HOE_K.length - 2 && ph > HOE_K[i + 1].p) i++;
+    const a = HOE_K[i], b = HOE_K[i + 1], t = HOE_EASE[i]((ph - a.p) / (b.p - a.p));
+    const T = a.T.map((v, k) => v + (b.T[k] - v) * t), Bv = a.B.map((v, k) => v + (b.B[k] - v) * t);
+    // spine flex (rad, + = forward), hips drop (m)
+    const flex = [0.3, -0.12, -0.16, 0.5, 0.42, 0.3]; const drop = [0.06, 0.0, 0.0, 0.13, 0.1, 0.06];
+    return { T, B: Bv, flex: flex[i] + (flex[i + 1] - flex[i]) * t, drop: drop[i] + (drop[i + 1] - drop[i]) * t, seg: i };
+  }
+
+  const fwd = new V3(), left = new V3(), up = new V3(0, 0, 1);
+  function toWorld(A, v, out = new V3()) {
+    return out.set(A.pos.x, A.pos.y, A.pos.z).addScaledVector(fwd.set(Math.cos(A.yaw), Math.sin(A.yaw), 0), v[0]).addScaledVector(left.set(-Math.sin(A.yaw), Math.cos(A.yaw), 0), v[1]).addScaledVector(up, v[2]);
+  }
+
+  function updateActor(A, dt) {
+    if (!A.cmd && A.queue.length) startCmd(A);
+    const c = A.cmd; A.cmdT += dt;
+    let targetSpeed = 0, wantYaw = null, mode = 'idle';
+    if (c) {
+      if (c.do === 'walk' || c.do === 'step') {
+        mode = 'walk';
+        const remain = A.path.len - A.pathS;
+        const vmax = c.do === 'step' ? 0.7 : (c.speed || 1.15);
+        targetSpeed = Math.min(vmax, Math.sqrt(2 * 1.1 * Math.max(0, remain)) + 0.05);
+        const ahead = samplePath(A.path, A.pathS + 0.45), here = samplePath(A.path, A.pathS);
+        if (Math.hypot(ahead[0] - here[0], ahead[1] - here[1]) > 0.05) wantYaw = Math.atan2(ahead[1] - here[1], ahead[0] - here[0]);
+        if (wantYaw !== null && Math.abs(wrap(wantYaw - A.yaw)) > 1.1) targetSpeed = 0.12;     // turn before striding off
+        if (remain < 0.04) {
+          if (c.faceYaw !== undefined) { wantYaw = c.faceYaw; if (Math.abs(wrap(c.faceYaw - A.yaw)) > 0.05) { targetSpeed = 0; mode = 'turn'; } else A.cmd = null; }
+          else A.cmd = null;
+        }
+      } else {
+        const dur = c.do === 'hoe' ? c.strokes * STROKE_SEC : c.dur || 1;
+        if (A.cmdT >= dur) A.cmd = null;
+        mode = c.do;
+      }
+    }
+    // locomotion
+    const acc = targetSpeed > A.speed ? 1.6 : 2.4;
+    A.speed += clamp(targetSpeed - A.speed, -acc * dt, acc * dt);
+    if (A.path && (mode === 'walk' || A.speed > 0.01)) {
+      A.pathS = Math.min(A.path.len, A.pathS + A.speed * dt);
+      const p = samplePath(A.path, A.pathS); A.pos.x = p[0]; A.pos.y = p[1];
+    }
+    if (wantYaw !== null) {
+      const turnRate = mode === 'turn' ? 2.2 : 3.0;
+      A.yaw += clamp(wrap(wantYaw - A.yaw), -turnRate * dt, turnRate * dt);
+    }
+    const gz = F.nav.groundAt(A.pos.x, A.pos.y);
+    A.pos.z = A.pos.z === 0 ? gz : A.pos.z + (gz - A.pos.z) * Math.min(1, dt * 12);
+    // clip weights: walk by speed (turning in place = slow stepping)
+    const walking = A.speed > 0.03 || mode === 'turn';
+    A.walkW += ((walking ? 1 : 0) - A.walkW) * Math.min(1, dt * 5);
+    const cycle = A.acts.walk ? A.acts.walk.getClip().duration : 1;
+    const rate = mode === 'turn' ? 0.55 : Math.max(0.35, A.speed / (A.stride / cycle));
+    if (A.acts.walk) { A.acts.walk.setEffectiveWeight(A.walkW); A.acts.walk.timeScale = rate; }
+    const waving = mode === 'wave';
+    if (A.acts.wave) A.acts.wave.setEffectiveWeight(waving ? 1 - A.walkW : 0);
+    if (A.acts.idle) A.acts.idle.setEffectiveWeight(Math.max(0, 1 - A.walkW - (waving ? 1 : 0)));
+    // bones the clips do not key (abdomen, fingers, ...) must start each frame from rest,
+    // or the procedural layers would accumulate frame over frame
+    for (const [b, q, p] of A.rest) { b.quaternion.copy(q); b.position.copy(p); }
+    A.mixer.update(dt);
+    // footstep events
+    if (A.acts.walk && A.walkW > 0.5) {
+      const ph = (A.acts.walk.time / cycle) % 1;
+      A.contacts.forEach((cp, i) => {
+        const prev = A.lastContact[i];
+        const crossed = prev <= ph ? (prev < cp && ph >= cp) : (cp > prev || cp <= ph);     // handles wrap-around
+        if (crossed) F.events.push({ t: F.t, type: 'step', actor: A.spec.id, surface: 'dirt' });
+        A.lastContact[i] = ph;
+      });
+    }
+    A.holder.position.copy(A.pos); A.holder.rotation.set(0, 0, A.yaw); A.holder.visible = true;
+    A.holder.updateMatrixWorld(true);
+    poseLayers(A, dt, mode, c);
+    faceLayer(A, dt);
+  }
+
+  // Procedural full-body layers solved on top of the clip.
+  function poseLayers(A, dt, mode, c) {
+    const sk = A.sk; if (!sk.hips || !sk.ftL || !sk.ftR || !sk.head) return;
+    fwd.set(Math.cos(A.yaw), Math.sin(A.yaw), 0); left.set(-Math.sin(A.yaw), Math.cos(A.yaw), 0);
+    const right = left.clone().negate();
+    const t = A.cmdT;
+    let flex = 0, drop = 0, handR = null, handL = null, handRW = 0, handLW = 0, lookP = null, gripR = 0, gripL = 0, kneel = 0;
+    A.breath += dt * (mode === 'wipeBrow' ? 2.4 : 1.6);
+    const breathe = Math.sin(A.breath) * (mode === 'wipeBrow' ? 0.035 : 0.015);
+    let propT = null, propB = null;           // world grip-top / blade targets for the tool
+    if (mode === 'hoe') {
+      const ph = (t / STROKE_SEC) % 1; const k = hoeKey(ph);
+      flex = k.flex; drop = k.drop;
+      propT = toWorld(A, k.T); propB = toWorld(A, k.B);
+      lookP = propB.clone().lerp(toWorld(A, [1.0, -0.05, 0]), k.seg <= 1 ? 0.7 : 0.1);
+      const strokeN = Math.floor(t / STROKE_SEC);
+      if (ph > 0.6 && A.stroke <= strokeN) { A.stroke = strokeN + 1; detail.impact(propB.clone().setZ(F.nav.groundAt(propB.x, propB.y)), fwd.clone().multiplyScalar(-1), 1); F.events.push({ t: F.t, type: 'impact', actor: A.spec.id }); }
+    } else if (mode === 'ready') {
+      const k = hoeKey(0), s = smoother(t / (c.dur || 1));
+      flex = 0.3 * s; drop = 0.06 * s;
+      const shT = toWorld(A, [0.12, -0.2, 1.34]), shB = toWorld(A, [-0.95, -0.24, 1.75]);
+      propT = shT.lerp(toWorld(A, k.T), s); propB = shB.lerp(toWorld(A, k.B), s);
+    } else if (mode === 'wipeBrow') {
+      const d = c.dur || 2.4, s = smooth(t / 0.6) * (1 - smooth((t - d + 0.6) / 0.6));
+      flex = 0.06 * s;
+      // hoe rests upright in the left hand
+      propT = toWorld(A, [0.28, 0.28, 1.12]); propB = toWorld(A, [0.36, 0.34, -0.02]);
+      sk.head.updateMatrixWorld(true);
+      const hp = sk.head.getWorldPosition(new V3());
+      const sweep = Math.sin(clamp((t - 0.5) / (d - 1.0), 0, 1) * Math.PI) * 0.09;
+      handR = hp.clone().addScaledVector(fwd, 0.12).addScaledVector(up, 0.07).addScaledVector(left, 0.05 - sweep * 2);
+      handRW = s; gripR = 0.25;
+      lookP = hp.clone().addScaledVector(fwd, 2).addScaledVector(up, -0.6 + 0.4 * s);
+    } else if (mode === 'inspectSoil') {
+      const d = c.dur || 5, down = smoother(t / 1.0) * (1 - smoother((t - d + 1.1) / 1.1));
+      kneel = down; flex = 0.55 * down; drop = 0.42 * down;
+      propT = toWorld(A, [-0.1, 0.42, 0.06]); propB = toWorld(A, [1.05, 0.62, 0.02]);     // hoe laid on the ground
+      const ground = toWorld(A, [0.55, -0.14, 0.02]);
+      const lift = smoother((t - 1.3) / 1.1) * (1 - smoother((t - d + 1.3) / 0.8));
+      handR = ground.clone().lerp(toWorld(A, [0.42, -0.06, 0.78 - 0.42 * down + 0.42]), lift).setZ(F.nav.groundAt(ground.x, ground.y) + 0.03 + lift * 0.62);
+      handRW = down; gripR = t > 1.0 && t < d - 1.0 ? 0.75 : 0.2;
+      A.soilInHand = t > 1.05 && t < d - 1.0;
+      handL = toWorld(A, [0.18, 0.2, 0.62 - 0.1 * down]); handLW = down * 0.8;
+      lookP = handR.clone();
+      if (t > 1.05 && !A.impactSent) { A.impactSent = true; detail.impact(ground, fwd.clone().multiplyScalar(-1), 0.35); }
+    } else if (mode === 'look') {
+      const at = resolveMark(c.at); lookP = new V3(at[0], at[1], F.nav.groundAt(at[0], at[1]) + (at[2] ?? 1.6));
+    } else if (A.propMode === 'shoulder' && A.prop) {
+      propT = toWorld(A, [0.12, -0.2, 1.34]); propB = toWorld(A, [-0.95, -0.24, 1.75]);
+    }
+    if (mode === 'walk' || mode === 'turn' || mode === 'idle' || mode === 'look') {
+      if (A.prop && (A.propMode === 'shoulder')) { propT = toWorld(A, [0.12, -0.2, 1.34]); propB = toWorld(A, [-0.95, -0.24, 1.75]); }
+      if (mode === 'walk' && A.path) { const a = samplePath(A.path, A.pathS + 2.0); lookP = new V3(a[0], a[1], A.pos.z + 1.45); }
+    }
+    if (c && (c.do === 'hoe' || c.do === 'ready' || c.do === 'wipeBrow' || c.do === 'inspectSoil' || c.do === 'step')) A.propMode = c.do === 'inspectSoil' ? 'ground' : 'hands';
+    // smooth layer values
+    const L = A.layer, k = Math.min(1, dt * 9);
+    L.spine += (flex - L.spine) * k; L.hipsDrop += (drop - L.hipsDrop) * k; L.kneel = (L.kneel || 0) + (kneel - (L.kneel || 0)) * k;
+    // 1. hips drop + legs IK (feet stay planted)
+    const footL = sk.ftL.getWorldPosition(new V3()), footR = sk.ftR.getWorldPosition(new V3());
+    if (L.hipsDrop > 0.002 && A.walkW < 0.5) {
+      A.entry.yawPivot.position.z = (A.entry.yawPivot.userData.baseZ ??= A.entry.yawPivot.position.z) - L.hipsDrop;
+      A.holder.updateMatrixWorld(true);
+      const poleF = fwd.clone().multiplyScalar(2);
+      const kneelBack = L.kneel * 0.32;
+      const tL = footL.clone(), tR = footR.clone().addScaledVector(fwd, -kneelBack);
+      tR.z = Math.max(F.nav.groundAt(tR.x, tR.y) + 0.06, tR.z - L.kneel * 0.06);
+      twoBoneIK(sk.ulL, sk.llL, sk.ftL, tL, sk.llL.getWorldPosition(new V3()).add(poleF), 1);
+      twoBoneIK(sk.ulR, sk.llR, sk.ftR, tR, sk.llR.getWorldPosition(new V3()).add(poleF).addScaledVector(up, -L.kneel * 1.5), 1);
+    } else if (A.entry.yawPivot.userData.baseZ !== undefined) { A.entry.yawPivot.position.z = A.entry.yawPivot.userData.baseZ; A.holder.updateMatrixWorld(true); }
+    // 2. spine: distributed forward bend about the actor's right axis + breathing
+    const sp = L.spine + breathe;
+    rotateBoneWorld(sk.abdomen, right, -sp * 0.35); rotateBoneWorld(sk.torso, right, -sp * 0.3); if (sk.chest !== sk.torso) rotateBoneWorld(sk.chest, right, -sp * 0.35);
+    // 3. head look (neck 40 %, head 60 %, clamped)
+    if (lookP && sk.head) {
+      A.lookP = A.lookP ? A.lookP.lerp(lookP, Math.min(1, dt * 4)) : lookP.clone();
+      const hp = sk.head.getWorldPosition(new V3());
+      const want = A.lookP.clone().sub(hp).normalize();
+      const cur = fwd.clone();
+      const yawErr = clamp(wrap(Math.atan2(want.y, want.x) - Math.atan2(cur.y, cur.x)), -1.1, 1.1);
+      const pitchErr = clamp(Math.asin(clamp(want.z, -1, 1)), -0.7, 0.5);
+      for (const [b, w] of [[sk.neck, 0.4], [sk.head, 0.6]]) { rotateBoneWorld(b, up, yawErr * w); rotateBoneWorld(b, right.clone().applyAxisAngle(up, yawErr * w), pitchErr * w); }
+    }
+    // 4. arms: tool grip (both hands on the handle) or free targets
+    const prop = A.prop;
+    if (prop && propT && propB && A.propMode !== 'shoulder-free') {
+      const dir = propB.clone().sub(propT).normalize();
+      if (A.propMode === 'ground') {
+        // tool lies on the ground; hands free
+      } else if (mode === 'wipeBrow') {
+        handL = propT.clone(); handLW = 1; gripL = 1;
+      } else if (A.propMode === 'shoulder' || (c && c.do === 'walk') || mode === 'turn' || mode === 'idle' || mode === 'look') {
+        handR = propT.clone(); handRW = 1; gripR = 1;
+      } else {
+        handR = propT.clone(); handRW = 1; gripR = 1;
+        handL = propT.clone().addScaledVector(dir, 0.42); handLW = 1; gripL = 1;
+      }
+    }
+    const poleR = sk.laR ? sk.laR.getWorldPosition(new V3()).addScaledVector(right, 0.5).addScaledVector(up, -0.6).addScaledVector(fwd, -0.2) : null;
+    const poleL = sk.laL ? sk.laL.getWorldPosition(new V3()).addScaledVector(left, 0.5).addScaledVector(up, -0.6).addScaledVector(fwd, -0.2) : null;
+    A.hRw = (A.hRw || 0) + (handRW - (A.hRw || 0)) * Math.min(1, dt * 10);
+    A.hLw = (A.hLw || 0) + (handLW - (A.hLw || 0)) * Math.min(1, dt * 10);
+    // the IK end effector is the palm centre (wrist -> middle knuckle), so aim targets by that offset
+    const palm = (h, mid) => h.getWorldPosition(new V3()).lerp(mid.getWorldPosition(new V3()), 0.55);
+    if (handR && sk.uaR && A.hRw > 0.01) {
+      const off = sk.hR.getWorldPosition(new V3()).sub(palm(sk.hR, sk.midR || sk.hR));
+      twoBoneIK(sk.uaR, sk.laR, sk.hR, handR.clone().add(off), poleR, A.hRw);
+      if (prop && gripR > 0.5 && propB) alignHand(sk.hR, sk.midR, propT, propB, right, A.hRw);
+    }
+    if (handL && sk.uaL && A.hLw > 0.01) {
+      const off = sk.hL.getWorldPosition(new V3()).sub(palm(sk.hL, sk.midL || sk.hL));
+      twoBoneIK(sk.uaL, sk.laL, sk.hL, handL.clone().add(off), poleL, A.hLw);
+      if (prop && gripL > 0.5 && propB) alignHand(sk.hL, sk.midL, propT, propB, left, A.hLw);
+    }
+    A.gR = (A.gR || 0) + (gripR * A.hRw - (A.gR || 0)) * Math.min(1, dt * 8);
+    A.gL = (A.gL || 0) + (gripL * A.hLw - (A.gL || 0)) * Math.min(1, dt * 8);
+    curlFingers(sk.fingersR, sk.thumbR, sk.idxR, sk.pkyR, sk.hR, sk.midR, A.gR, A, 'R');
+    curlFingers(sk.fingersL, sk.thumbL, sk.idxL, sk.pkyL, sk.hL, sk.midL, A.gL, A, 'L');
+    // 5. fit the tool to the actual palms (never floats or clips the hands)
+    if (prop) {
+      prop.visible = true;
+      let top, bot;
+      if (A.propMode === 'ground' || !propT) { top = propT; bot = propB; }
+      else {
+        const pr = palm(sk.hR, sk.midR || sk.hR);
+        if (handL && A.hLw > 0.5 && mode !== 'wipeBrow') { const pl = palm(sk.hL, sk.midL || sk.hL); const d = pl.clone().sub(pr).normalize(); top = pr.clone().addScaledVector(d, -0.07); bot = top.clone().addScaledVector(d, 1.36); }
+        else if (mode === 'wipeBrow') { const pl = palm(sk.hL, sk.midL || sk.hL); const d = propB.clone().sub(propT).normalize(); top = pl.clone().addScaledVector(d, -0.18); bot = top.clone().addScaledVector(d, 1.36); }
+        else { const d = propB.clone().sub(propT).normalize(); top = pr.clone().addScaledVector(d, -0.08); bot = top.clone().addScaledVector(d, 1.36); }
+      }
+      if (top && bot) placeHoe(prop, top, bot, fwd);
+    }
+    // soil in hand
+    if (A.soilInHand && sk.hR) {
+      if (!A.soilClump) { A.soilClump = new THREE.Group(); for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.012 + Math.random() * 0.012, 1), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x6b4f34 : 0x84643f, roughness: 1 })); m.position.set((Math.random() - .5) * 0.04, (Math.random() - .5) * 0.04, (Math.random() - .5) * 0.02); A.soilClump.add(m); } scene.add(A.soilClump); }
+      A.soilClump.visible = true; A.soilClump.position.copy(palm(sk.hR, sk.midR || sk.hR)).addScaledVector(up, 0.015);
+    } else if (A.soilClump) A.soilClump.visible = false;
+  }
+
+  // aim the hand so the knuckles wrap across the handle (palm faces the handle axis)
+  function alignHand(hand, mid, T, Bp, side, w) {
+    if (!hand || !mid) return;
+    const hp = hand.getWorldPosition(new V3()), mp = mid.getWorldPosition(new V3());
+    const axis = Bp.clone().sub(T).normalize();
+    const cur = mp.clone().sub(hp).normalize();
+    // knuckles point perpendicular to the handle, toward the body's forward-down side
+    let want = cur.clone().sub(axis.clone().multiplyScalar(cur.dot(axis))).normalize();
+    if (want.lengthSq() < 1e-6) return;
+    aimBone(hand, mp, hp.clone().add(want), w * 0.8);
+  }
+
+  // curl each finger joint about the hand's lateral axis; the curl direction is calibrated once
+  // per hand by checking which sign moves the fingertip toward the palm.
+  function curlFingers(fingers, thumb, idx, pky, hand, mid, g, A, side) {
+    if (!hand || !idx || !pky || g < 0.01) return;
+    const lat = pky.getWorldPosition(new V3()).sub(idx.getWorldPosition(new V3())).normalize();
+    const key = 'curlSign' + side;
+    if (A[key] === undefined) {
+      const f = fingers[1]; if (!f || f.length < 2) return;
+      const tip = (f[2] || f[1]);
+      const before = tip.getWorldPosition(new V3()).distanceTo(hand.getWorldPosition(new V3()));
+      const q0 = f[0].quaternion.clone();
+      rotateBoneWorld(f[0], lat, 0.6);
+      const after = tip.getWorldPosition(new V3()).distanceTo(hand.getWorldPosition(new V3()));
+      f[0].quaternion.copy(q0); f[0].updateMatrixWorld(true);
+      A[key] = after < before ? 1 : -1;
+    }
+    const s = A[key];
+    const ang = [1.15, 1.25, 0.9];
+    fingers.forEach((f, fi) => f.forEach((b, j) => rotateBoneWorld(b, lat, s * g * ang[j] * (1 + fi * 0.04))));
+    if (thumb.length) { const ax = mid.getWorldPosition(new V3()).sub(hand.getWorldPosition(new V3())).normalize(); thumb.forEach((b, j) => rotateBoneWorld(b, ax, s * g * (j === 0 ? 0.35 : 0.5))); }
+  }
+
+  const _m = new THREE.Matrix4();
+  function placeHoe(prop, top, bot, fwdV) {
+    const yAxis = bot.clone().sub(top).normalize();
+    // blade edge faces forward/down: z axis = component of the actor's forward perpendicular to the handle
+    let zAxis = fwdV.clone().sub(yAxis.clone().multiplyScalar(fwdV.dot(yAxis)));
+    if (zAxis.lengthSq() < 1e-6) zAxis.set(0, 0, 1);
+    zAxis.normalize();
+    const xAxis = new V3().crossVectors(yAxis, zAxis).normalize();
+    zAxis.crossVectors(xAxis, yAxis);
+    _m.makeBasis(xAxis, yAxis, zAxis); prop.quaternion.setFromRotationMatrix(_m); prop.position.copy(top);
+    prop.updateMatrixWorld(true);
+  }
+
+  function faceLayer(A, dt) {
+    const rig = A.holder.userData?.__faceRigHandle;
+    const want = EXPR[A.face] || EXPR.calm, cur = A.faceCur, k = Math.min(1, dt * 3);
+    for (const key of ['brow', 'smile', 'squint', 'open']) cur[key] = (cur[key] || 0) + ((want[key] || 0) - (cur[key] || 0)) * k;
+    if (!rig) return;
+    rig.isTalking = false;
+    if (rig.browL && rig.browR) {
+      rig.browL.position.y = rig.browBaseY + cur.brow * 0.0045;
+      rig.browR.position.y = rig.browBaseY + cur.brow * 0.0045;
+      rig.browL.rotation.z = cur.brow * 0.12 - Math.max(0, -cur.brow) * 0.32;
+      rig.browR.rotation.z = -(cur.brow * 0.12 - Math.max(0, -cur.brow) * 0.32);
+    }
+    const lidAdd = cur.squint * 0.28;
+    if (rig.currentBlink < 0.5) { rig.upperLidL.rotation.x += lidAdd; rig.upperLidR.rotation.x += lidAdd; rig.lowerLidL.rotation.x -= lidAdd * 0.5; rig.lowerLidR.rotation.x -= lidAdd * 0.5; }
+    const open = clamp(cur.open || 0, 0, 1) * (0.5 + 0.5 * Math.sin(A.breath));
+    rig.mouthCavity.visible = open > 0.08; rig.mouthCavity.scale.set(0.9, Math.max(0.05, open * 0.6), 1);
+    const w = 0.92 + cur.smile * 0.16;
+    rig.upperLip.scale.set(w, 1, 1); rig.lowerLip.scale.set(w, 1, 1);
+    rig.mouthGroup.position.y = rig.mouthBaseY + cur.smile * 0.0012 - open * 0.001;
+    rig.lowerLip.position.y = -open * 0.004 + cur.smile * 0.0006;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Cinema camera
+  const cam = { pos: new V3(), look: new V3(), focus: 5, init: false, vel: new V3(), lookVel: new V3() };
+  function evalTarget(spec, shot, u) {
+    if (!spec) return null;
+    if (spec.at && !spec.actor) return new V3(spec.at[0], spec.at[1], F.nav.groundAt(spec.at[0], spec.at[1]) + (spec.at[2] ?? 1.6));   // z = height above ground
+    const A = F.actors.find((a) => a.spec.id === spec.actor) || F.actors[0];
+    if (!A) return new V3();
+    if (spec.offset && !spec.bone) return toWorld(A, spec.offset);
+    if (spec.actor && Array.isArray(spec.at)) return toWorld(A, spec.at);
+    let p;
+    const sk = A.sk;
+    switch (spec.bone) {
+      case 'head': p = sk.head.getWorldPosition(new V3()).addScaledVector(up, 0.06); break;
+      case 'face': { const h = sk.head.getWorldPosition(new V3()); const f = (sk.neck ? h.clone().sub(sk.neck.getWorldPosition(new V3())) : up.clone()).normalize(); p = h.addScaledVector(up, 0.08).addScaledVector(fwd.set(Math.cos(A.yaw), Math.sin(A.yaw), 0), 0.09).addScaledVector(f, 0.0); break; }
+      case 'hands': p = sk.hR.getWorldPosition(new V3()).lerp(sk.hL.getWorldPosition(new V3()), 0.5); break;
+      case 'chest': p = (sk.chest || sk.torso).getWorldPosition(new V3()); break;
+      case 'handR': p = sk.hR.getWorldPosition(new V3()); break;
+      case 'handL': p = sk.hL.getWorldPosition(new V3()); break;
+      case 'blade': p = A.prop ? A.prop.userData.tip.getWorldPosition(new V3()) : toWorld(A, [1, 0, 0.05]); break;
+      default: p = A.pos.clone().addScaledVector(up, 1.0);
+    }
+    if (spec.offset) p.add(toWorld(A, spec.offset).sub(A.pos));
+    return p;
+  }
+  // Line-of-sight solver: at each cut, rotate (then lift) a blocked setup around its subject until
+  // nothing hard (walls, trunks, canopies, the mill) sits between lens and subject, and never put
+  // the lens inside an actor. Crop (grass, wheat, flowers) is cleared near the lens instead.
+  const ray = new THREE.Raycaster();
+  const CAM_SOFT_RE = /grass|meadow|wheat|flower|botanical|blade|petal|frost|firefl|smoke|glow|weather|sky|cloud|fog|mist|sparkle|dust|film-|rosette|river|water|marker|halo|lantern-glow|point/i;
+  let occluders = null;
+  function getOccluders() {
+    if (occluders) return occluders;
+    occluders = [];
+    scene.traverse((o) => {
+      if (!(o.isMesh || o.isInstancedMesh) || o.isSkinnedMesh) return;
+      let n = o.name || '', p = o.parent, actor = false;
+      while (p) { n += ' ' + (p.name || ''); if (/film-actor|cast|villager/i.test(p.name || '') || p.userData?.__faceRigAttached) actor = true; p = p.parent; }
+      if (actor || CAM_SOFT_RE.test(n) || /^face-|eyelid|brow|lip|mouth|teeth/i.test(o.name || '')) return;
+      if (o.material && (Array.isArray(o.material) ? o.material[0] : o.material).transparent) return;
+      occluders.push(o);
+    });
+    return occluders;
+  }
+  const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  function blocked(from, to, margin = 0.35) {
+    const d = to.clone().sub(from), L = d.length(); if (L < margin + 0.3) return false;
+    ray.set(from, d.multiplyScalar(1 / L)); ray.near = 0.05; ray.far = Math.max(0.1, L - margin);
+    const list = getOccluders().filter(shown);
+    return ray.intersectObjects(list, false).length > 0;
+  }
+  function insideActor(p) {
+    return F.actors.some((A) => Math.hypot(p.x - A.pos.x, p.y - A.pos.y) < 0.42 && p.z > A.pos.z - 0.1 && p.z < A.pos.z + 1.9);
+  }
+  function applyAdj(pos, look, adj) {
+    if (!adj || (!adj.deg && !adj.dz)) return pos;
+    const v = pos.clone().sub(look); v.applyAxisAngle(up, THREE.MathUtils.degToRad(adj.deg));
+    return v.add(look).setZ(pos.z + adj.dz);
+  }
+  function solveShot(i, shot, posAt, lookAt) {
+    // a world point we look at (a building, the mill) is a volume: stop the ray well before it
+    const margin = shot.look?.at && !shot.look.actor ? 3.5 : 0.35;
+    const tries = [[0, 0]];
+    for (let k = 1; k <= 8; k++) tries.push([k * 11, 0], [-k * 11, 0]);
+    for (const dz of (shot.look?.actor || shot.orbit ? [0.6] : [0.6, 1.5, 3.0, 5.0])) for (let k = 0; k <= 4; k++) tries.push([k * 15, dz], [-k * 15, dz]);
+    const t0 = performance.now(); let rays = 0;
+    for (const [deg, dz] of tries) {
+      if (performance.now() - t0 > 6000) break;
+      const adj = { deg, dz };
+      let ok = true;
+      for (const u of [0, 0.5, 1]) {
+        const p = applyAdj(posAt(u), lookAt(u), adj);
+        rays++;
+        if (insideActor(p) || blocked(p, lookAt(u), margin)) { ok = false; break; }
+      }
+      if (ok) { F.adj[i] = adj; F.events.push({ t: F.t, type: 'camera-solve', shot: i, deg, dz, rays, ms: Math.round(performance.now() - t0) }); return; }
+    }
+    F.adj[i] = { deg: 0, dz: 0 }; F.events.push({ t: F.t, type: 'camera-solve', shot: i, failed: true });
+  }
+
+  function shotCamera(shot, u, dt, cut, local = 0) {
+    let pos;
+    if (shot.orbit) {
+      const o = shot.orbit, A = F.actors.find((a) => a.spec.id === o.actor) || F.actors[0];
+      const deg = o.degPerSec !== undefined ? o.fromDeg + o.degPerSec * local : o.fromDeg + (o.toDeg - o.fromDeg) * smooth(u);
+      const ang = A.yaw + THREE.MathUtils.degToRad(deg);
+      pos = new V3(A.pos.x + Math.cos(ang) * o.radius, A.pos.y + Math.sin(ang) * o.radius, A.pos.z + o.height);
+    } else {
+      const a = evalTarget(shot.from, shot, u), b = shot.to ? evalTarget(shot.to, shot, u) : a;
+      pos = a.lerp(b, (shot.ease === 'linear' ? (x) => x : smoother)(u));
+    }
+    let look = evalTarget(shot.look, shot, u);
+    if (shot.lookTo) look.lerp(evalTarget(shot.lookTo, shot, u), smoother(u));
+    if (cut && F.adj[F.shotIdx] === undefined) {
+      // probe the static part of the move now; actor-relative setups are probed at the current pose
+      const st = (uu) => (shot.orbit || !shot.from?.at ? pos.clone() : evalTarget(shot.from, shot, uu).lerp(shot.to ? evalTarget(shot.to, shot, uu) : evalTarget(shot.from, shot, uu), smoother(uu)));
+      const lk = (uu) => { const l = evalTarget(shot.look, shot, uu); if (shot.lookTo) l.lerp(evalTarget(shot.lookTo, shot, uu), smoother(uu)); return l; };
+      solveShot(F.shotIdx, shot, st, shot.from?.at ? lk : () => look.clone());
+    }
+    pos = applyAdj(pos, look, F.adj[F.shotIdx]);
+    let focusP = evalTarget(shot.focus || shot.look, shot, u);
+    if (shot.rack) { const r = shot.rack; const v = smoother((local - r.after) / (r.dur || 0.8)); if (v > 0) focusP = focusP.lerp(evalTarget(r.to, shot, u), v); }
+    // operator: critically damped follow (snap on cuts)
+    const lag = shot.follow ?? 0.0;
+    if (cut || !cam.init || lag <= 0) { cam.pos.copy(pos); cam.look.copy(look); cam.vel.set(0, 0, 0); cam.lookVel.set(0, 0, 0); cam.init = true; }
+    else {
+      const w = 2 / lag;
+      const damp = (x, v, target) => { const ex = Math.exp(-w * dt); const d = x.clone().sub(target); const tmp = v.clone().addScaledVector(d, w).multiplyScalar(dt); v.sub(tmp.clone().multiplyScalar(w)).multiplyScalar(ex); x.copy(target).add(d.add(tmp).multiplyScalar(ex)); };
+      damp(cam.pos, cam.vel, pos); damp(cam.look, cam.lookVel, look);
+    }
+    const fd = cam.pos.distanceTo(focusP);
+    if (dream?.U?.uDrNearClear) dream.U.uDrNearClear.value = shot.clear ?? clamp(cam.pos.distanceTo(look) * 0.55, 0, 2.4);
+    cam.focus = cut || shot.focusSnap ? fd : cam.focus + (fd - cam.focus) * Math.min(1, dt * 6);
+    // physical lens
+    const lens = FILM_LENSES[shot.lens] || FILM_LENSES.cooke;
+    const aspect = camera.aspect;
+    const hfov = 2 * Math.atan(FILM_SENSOR_W_MM / (2 * shot.mm));
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / aspect));
+    camera.near = shot.mm >= 80 ? 0.02 : 0.05; camera.far = 900;
+    camera.updateProjectionMatrix();
+    camera.up.set(0, 0, 1);
+    camera.position.copy(cam.pos);
+    // handheld: layered deterministic noise (breathing + micro-jitter), in degrees
+    const hh = shot.handheld || 0, tt = F.t;
+    camera.lookAt(cam.look);
+    if (hh > 0) {
+      const n = (f, ph) => Math.sin(tt * f + ph) * 0.6 + Math.sin(tt * f * 2.13 + ph * 1.7) * 0.3 + Math.sin(tt * f * 5.31 + ph * 0.3) * 0.1;
+      camera.rotateY(THREE.MathUtils.degToRad(n(0.9, 1.2) * hh * 0.8));
+      camera.rotateX(THREE.MathUtils.degToRad(n(1.1, 4.1) * hh * 0.6));
+      camera.rotateZ(THREE.MathUtils.degToRad(n(0.7, 2.6) * hh * 0.5 + (shot.roll || 0)));
+    } else if (shot.roll) camera.rotateZ(THREE.MathUtils.degToRad(shot.roll));
+    camera.updateMatrixWorld(true);
+    return { lens, focus: cam.focus };
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Film post: DoF bokeh from depth, streaks, halation, distortion, CA, grade, grain, gate.
+  const sceneRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: true });
+  sceneRT.depthTexture = new THREE.DepthTexture(2, 2); sceneRT.depthTexture.type = THREE.UnsignedIntType;
+  const accRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.FloatType, depthBuffer: false });
+  const postMat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false, transparent: true,
+    uniforms: {
+      tColor: { value: sceneRT.texture }, tDepth: { value: sceneRT.depthTexture }, uRes: { value: new THREE.Vector2(2, 2) },
+      uNear: { value: 0.05 }, uFar: { value: 900 }, uFocus: { value: 5 }, uFocal: { value: 35 }, uFstop: { value: 2.8 }, uSensorW: { value: FILM_SENSOR_W_MM },
+      uMaxCoc: { value: 22 }, uSqueeze: { value: 1 }, uCat: { value: 0 }, uCA: { value: 0.6 }, uDistort: { value: 0.01 }, uVig: { value: 0.3 },
+      uStreak: { value: 0 }, uHal: { value: 0.2 }, uExposure: { value: 1 }, uSlope: { value: new V3(1, 1, 1) }, uOffset: { value: new V3() }, uPower: { value: new V3(1, 1, 1) },
+      uSat: { value: 1 }, uContrast: { value: 0.2 }, uShadow: { value: new V3(0.5, 0.5, 0.5) }, uHigh: { value: new V3(0.5, 0.5, 0.5) }, uSplit: { value: 0 },
+      uGrain: { value: 0.04 }, uBlack: { value: 0.01 }, uGate: { value: 0 }, uFade: { value: 1 }, uTime: { value: 0 }, uWeight: { value: 1 }, uFrame: { value: 0 },
+    },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      #include <packing>
+      uniform sampler2D tColor, tDepth; uniform vec2 uRes;
+      uniform float uNear, uFar, uFocus, uFocal, uFstop, uSensorW, uMaxCoc, uSqueeze, uCat, uCA, uDistort, uVig, uStreak, uHal, uExposure;
+      uniform vec3 uSlope, uOffset, uPower, uShadow, uHigh; uniform float uSat, uContrast, uSplit, uGrain, uBlack, uGate, uFade, uTime, uWeight, uFrame;
+      varying vec2 vUv;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float dist(vec2 uv){ float d = texture2D(tDepth, uv).x; return -perspectiveDepthToViewZ(d, uNear, uFar); }
+      float coc(float D){
+        float f = uFocal * 0.001, S = max(uFocus, f * 1.05);
+        float c = (f * f / (uFstop * (S - f))) * abs(D - S) / max(D, 1e-3);
+        return min(c / (uSensorW * 0.001) * uRes.x, uMaxCoc);
+      }
+      vec3 aces(vec3 x){
+        const mat3 ACESIn = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
+        const mat3 ACESOut = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
+        x = ACESIn * x; vec3 a = x * (x + 0.0245786) - 0.000090537; vec3 b = x * (0.983729 * x + 0.4329510) + 0.238081;
+        return clamp(ACESOut * (a / b), 0.0, 1.0);
+      }
+      vec3 oetf(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+      void main(){
+        vec2 cuv = vUv - 0.5; float r2 = dot(cuv * vec2(uRes.x / uRes.y, 1.0), cuv * vec2(uRes.x / uRes.y, 1.0));
+        vec2 uv = 0.5 + cuv * (1.0 - uDistort * r2);                                  // barrel distortion
+        uv += (vec2(h21(vec2(uFrame, 1.3)), h21(vec2(uFrame, 7.1))) - 0.5) * 0.0005;  // gate weave
+        vec2 px = 1.0 / uRes;
+        float D0 = dist(uv), c0 = coc(D0);
+        // neighbourhood max CoC (foreground bleeds over sharp background)
+        float cmax = c0;
+        for (int i = 0; i < 8; i++) { float a = float(i) * 0.785398; vec2 o = vec2(cos(a), sin(a)) * uMaxCoc * px; cmax = max(cmax, coc(dist(uv + o)) * (dist(uv + o) < D0 ? 1.0 : 0.0)); }
+        float R = max(c0, cmax);
+        vec3 acc = vec3(0.0); float wsum = 0.0;
+        float rot = h21(gl_FragCoord.xy + uFrame) * 6.2832;
+        if (R < 0.6) { acc = texture2D(tColor, uv).rgb; wsum = 1.0; }
+        else {
+          for (int i = 0; i < 48; i++) {
+            float fi = float(i) + 0.5; float rr = sqrt(fi / 48.0); float a = fi * 2.39996 + rot;
+            vec2 o = vec2(cos(a), sin(a)) * rr;
+            // cat-eye: clip the disc toward the frame edge
+            vec2 edge = normalize(cuv + 1e-5); float cat = dot(o, edge); if (cat > 1.0 - uCat * length(cuv) * 1.6) continue;
+            o.x *= uSqueeze;
+            vec2 suv = uv + o * R * px;
+            float Ds = dist(suv), cs = coc(Ds);
+            float reach = (Ds < D0) ? cs : min(cs, c0);                      // background can't bleed onto focus
+            float w = smoothstep(rr * R - 1.0, rr * R + 0.5, reach);
+            vec3 s = texture2D(tColor, suv).rgb;
+            float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
+            w *= 1.0 + 3.5 * smoothstep(0.9, 3.0, l * uExposure) * smoothstep(1.5, 6.0, R);      // bright bokeh discs
+            acc += s * w; wsum += w;
+          }
+          vec3 c = texture2D(tColor, uv).rgb; float wc = smoothstep(1.2, 0.0, c0); acc += c * (wc + 0.02); wsum += wc + 0.02;
+        }
+        vec3 col = acc / max(wsum, 1e-4);
+        // lateral chromatic aberration (sharp areas)
+        vec2 caO = cuv * uCA * 0.0035 * r2 * 4.0;
+        float k = smoothstep(4.0, 0.5, R);
+        col.r = mix(col.r, col.r + texture2D(tColor, uv + caO).r - texture2D(tColor, uv).r, k);
+        col.b = mix(col.b, col.b + texture2D(tColor, uv - caO).b - texture2D(tColor, uv).b, k);
+        // halation (warm, around bright edges) and anamorphic streak (horizontal, blue)
+        vec3 hal = vec3(0.0), stk = vec3(0.0);
+        for (int i = 0; i < 12; i++) {
+          float a = float(i) * 0.5236 + rot; vec2 o = vec2(cos(a), sin(a)) * px * uRes.y * 0.012;
+          hal += max(texture2D(tColor, uv + o).rgb * uExposure - 1.0, 0.0);
+          vec2 so = vec2((float(i) - 5.5) * px.x * uRes.x * 0.018, 0.0);
+          stk += max(texture2D(tColor, uv + so).rgb * uExposure - 1.6, 0.0) * (1.0 - abs(float(i) - 5.5) / 6.0);
+        }
+        col += hal / 12.0 * uHal * vec3(1.0, 0.55, 0.35);
+        col += dot(stk / 12.0, vec3(0.33)) * uStreak * vec3(0.35, 0.6, 1.2);
+        // natural vignette (cos^4 with focal length) + artistic
+        float fovK = uSensorW / (2.0 * uFocal);
+        float cosT = 1.0 / sqrt(1.0 + r2 * fovK * fovK * 4.0);
+        col *= mix(1.0, pow(cosT, 4.0), 0.9) * (1.0 - uVig * smoothstep(0.15, 0.85, r2));
+        // tone map + display encode
+        col = oetf(aces(col * uExposure / 0.6));                                     // same exposure bias as three's ACES
+        // grade: ASC CDL, saturation, split tone, print contrast, lifted black
+        col = pow(max(col * uSlope + uOffset, 0.0), uPower);
+        float L = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = mix(vec3(L), col, uSat);
+        col += (uShadow - 0.5) * uSplit * pow(1.0 - L, 2.0) + (uHigh - 0.5) * uSplit * L * L;
+        col = mix(col, col * col * (3.0 - 2.0 * col), uContrast);
+        col = uBlack + col * (1.0 - uBlack);
+        // grain: per frame, strongest in mid-tones
+        vec2 g = gl_FragCoord.xy / 1.25 + vec2(uFrame * 37.0, uFrame * 91.0);
+        float n = h21(floor(g)) + h21(floor(g * 0.5) + 3.1) - 1.0;
+        col += n * uGrain * (0.35 + 0.65 * 4.0 * L * (1.0 - L));
+        // gate letterbox + fades
+        if (uGate > 0.0) { float bar = 0.5 * (1.0 - (uRes.x / uRes.y) / uGate); if (vUv.y < bar || vUv.y > 1.0 - bar) col = vec3(0.0); }
+        col *= uFade;
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), uWeight);
+      }`,
+  });
+  const postScene = new THREE.Scene(); const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat); quad.frustumCulled = false; postScene.add(quad);
+  const blitMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: accRT.texture } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.0); }' });
+  const blitScene = new THREE.Scene(); const blitQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blitMat); blitQuad.frustumCulled = false; blitScene.add(blitQuad);
+
+  // ------------------------------------------------------------------------------------------
+  // Shots cut either after a fixed duration or on action: `until: [cmdIndex, lead]` cuts when the
+  // first actor starts timeline command cmdIndex (plus lead seconds).
+  const UNTIL_EST = 5;
+  function shotEnds(shot, start) {
+    if (shot.until) { const A = F.actors[shot.untilActor || 0]; const ts = A?.cmdStarts[shot.until[0]]; return ts === undefined ? Infinity : ts + (shot.until[1] || 0); }
+    return start + shot.dur;
+  }
+  function shotAt(t) {
+    const shots = F.script.shots;
+    if (F.curShot === undefined) { F.curShot = 0; F.curStart = 0; }
+    while (F.curShot < shots.length - 1 && t >= shotEnds(shots[F.curShot], F.curStart)) { F.curStart = Math.max(F.curStart, Math.min(t, shotEnds(shots[F.curShot], F.curStart))); F.curShot++; }
+    const shot = shots[F.curShot], local = t - F.curStart;
+    const est = shot.dur || Math.max(1, (shotEnds(shot, F.curStart) === Infinity ? UNTIL_EST : shotEnds(shot, F.curStart) - F.curStart));
+    F.done = F.curShot === shots.length - 1 && local >= (shot.dur || est);
+    return { i: F.curShot, shot, u: clamp(local / est, 0, 1), local };
+  }
+  function totalDur() {
+    if (!F.script) return 0;
+    if (F.done) return F.t;
+    return Math.max(F.t + 1, F.script.shots.reduce((s, x) => s + (x.dur || UNTIL_EST), 0));
+  }
+
+  function play(nameOrScript) {
+    const script = typeof nameOrScript === 'string' ? FILM_SCRIPTS[nameOrScript] : nameOrScript;
+    if (!script) throw new Error('Unknown film script: ' + nameOrScript);
+    const kit = window.__kesarganjActorKit;
+    if (!kit) { F.pendingName = nameOrScript; return false; }
+    stop();
+    F.script = script; F.marks = { ...(script.marks || {}) }; F.t = 0; F.shotIdx = -1; F.events = []; F.adj = {}; occluders = null;
+    F.curShot = undefined; F.curStart = 0; F.done = false;
+    // nav region: everything the actors visit, plus margin
+    const pts = Object.values(F.marks).concat(script.actors.map((a) => resolveMark(a.start)));
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const t0 = performance.now();
+    F.nav = buildNav(Math.min(...xs) - 14, Math.min(...ys) - 14, Math.max(...xs) + 14, Math.max(...ys) + 14, 0.2);
+    F.events.push({ t: 0, type: 'nav', ms: Math.round(performance.now() - t0), cells: F.nav.W * F.nav.H, blocked: F.nav.blocked });
+    F.actors = script.actors.map((spec) => {
+      const A = makeActor(spec, kit);
+      const s = resolveMark(spec.start); A.pos.set(s[0], s[1], F.nav.groundAt(s[0], s[1])); A.yaw = spec.yaw ?? 0;
+      return A;
+    });
+    // macro detail around the work area
+    const work = F.marks.strip || resolveMark(script.actors[0].start);
+    detail.scatter(F.nav, work[0], work[1], 4.5); detail.grp.visible = true;
+    if (dream?.S) { dream.S.palette = script.palette || dream.S.palette; dream.S.weather = script.weather || 'clear'; if (!dream.S.on) dream.setOn(true); }
+    F.savedNear = camera.near; F.savedFar = camera.far;
+    F.active = true; F.ready = true;
+    document.body.classList.add('filming');
+    return true;
+  }
+  function stop() {
+    for (const A of F.actors) { A.holder.visible = false; A.holder.parent?.remove(A.holder); if (A.prop) scene.remove(A.prop); if (A.soilClump) scene.remove(A.soilClump); }
+    F.actors = []; F.active = false; detail.grp.visible = false;
+    if (dream?.U?.uDrNearClear) dream.U.uDrNearClear.value = 0;
+    camera.near = F.savedNear; camera.far = F.savedFar; camera.updateProjectionMatrix();
+    document.body?.classList.remove('filming');
+  }
+
+  // Called by the view each frame (after cast/face updates). Returns the eye position for culling.
+  function update(dt) {
+    if (!F.active && F.pendingName && window.__kesarganjActorKit) { const n = F.pendingName; F.pendingName = null; play(n); }
+    if (!F.active) return null;
+    F.t += dt;
+    if (F.done && !F.capture && qs.get('deterministic') !== '1') { stop(); return null; }   // live preview ends
+    const sc = F.script;
+    if (sc.tod && window.__kesarganjCycle?.setTime) {
+      const u = clamp(F.t / (sc.todSpan || 60), 0, 1); window.__kesarganjCycle.setTime(sc.tod[0] + (sc.tod[1] - sc.tod[0]) * u);
+    }
+    for (const A of F.actors) updateActor(A, dt);
+    const s = shotAt(F.t);
+    const cut = s.i !== F.shotIdx; F.shotIdx = s.i;
+    if (cut) F.events.push({ t: F.t, type: 'cut', shot: s.i, name: s.shot.name });
+    const res = shotCamera(s.shot, s.u, dt, cut, s.local);
+    const lens = res.lens, grade = FILM_GRADES[s.shot.grade || sc.grade] || FILM_GRADES.kodak2383;
+    const U = postMat.uniforms;
+    U.uNear.value = camera.near; U.uFar.value = camera.far; U.uFocus.value = res.focus; U.uFocal.value = s.shot.mm; U.uFstop.value = s.shot.fstop || 2.8;
+    U.uSqueeze.value = lens.squeeze; U.uCat.value = lens.bokehCat; U.uCA.value = lens.ca; U.uDistort.value = lens.distort; U.uVig.value = lens.vig;
+    U.uStreak.value = lens.streak; U.uHal.value = lens.hal; U.uGate.value = lens.gate || sc.gate || 0;
+    U.uExposure.value = grade.exposure; U.uSlope.value.fromArray(grade.slope); U.uOffset.value.fromArray(grade.offset); U.uPower.value.fromArray(grade.power);
+    U.uSat.value = grade.sat; U.uContrast.value = grade.contrast; U.uShadow.value.fromArray(grade.shadow); U.uHigh.value.fromArray(grade.high); U.uSplit.value = grade.split;
+    U.uGrain.value = grade.grain; U.uBlack.value = grade.black;
+    const fadeIn = smooth(F.t / 0.8), fadeOut = s.shot.fadeOut && s.shot.dur ? 1 - smooth((s.local - (s.shot.dur - s.shot.fadeOut)) / s.shot.fadeOut) : 1;
+    U.uFade.value = fadeIn * fadeOut;
+    detail.update(dt, F.nav, renderer.domElement.height);
+    F.eye = [camera.position.x, camera.position.y, camera.position.z];
+    return F.eye;
+  }
+
+  // Render the frame. When capturing, sub-frames accumulate (motion blur) before the blit.
+  let frameNo = 0;
+  function render(scenePass, dt, time, glow) {
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    if (sceneRT.width !== size.x || sceneRT.height !== size.y) { sceneRT.setSize(size.x, size.y); accRT.setSize(size.x, size.y); }
+    const eye = [camera.position.x, camera.position.y, camera.position.z];
+    const exp0 = renderer.toneMappingExposure;
+    dream.renderFilm(scenePass, camera, dt, time, glow, eye, sceneRT);
+    postMat.uniforms.uExposure.value *= exp0;       // palette/time-of-day exposure feeds the film exposure
+    postMat.uniforms.uRes.value.set(size.x, size.y);
+    postMat.uniforms.uTime.value = time;
+    const cap = F.capture;
+    postMat.uniforms.uFrame.value = cap ? cap.frame : frameNo++;
+    if (cap) {
+      postMat.uniforms.uWeight.value = 1 / cap.samples;
+      postMat.blending = THREE.CustomBlending; postMat.blendSrc = THREE.SrcAlphaFactor; postMat.blendDst = THREE.OneFactor; postMat.blendEquation = THREE.AddEquation;
+      postMat.blendSrcAlpha = THREE.OneFactor; postMat.blendDstAlpha = THREE.OneFactor;
+      renderer.setRenderTarget(accRT);
+      if (cap.sub === 0) { const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setClearColor(cc, ca); }
+      renderer.render(postScene, postCam);
+      renderer.setRenderTarget(null);
+      renderer.render(blitScene, postCam);
+    } else {
+      postMat.uniforms.uWeight.value = 1; postMat.blending = THREE.NoBlending;
+      renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+    }
+  }
+
+  // Offline capture: one output frame = `samples` sub-frames spread over a 180-degree shutter.
+  // Returns a PNG data URL of the finished frame.
+  function renderFrame(frame, fps = 24, samples = 2, shutter = 0.5) {
+    const step = window.__kesarganjCycle?.step; if (!step) throw new Error('deterministic stepping unavailable');
+    const t0 = frame / fps, open = shutter / fps;
+    for (let s = 0; s < samples; s++) {
+      const target = t0 + (samples > 1 ? (s / (samples - 1) - 0.5) * open : 0);
+      const dt = Math.max(1e-5, target - F.t);
+      F.capture = { frame, samples, sub: s };
+      step(dt);
+    }
+    F.capture = null;
+    return renderer.domElement.toDataURL('image/png');
+  }
+
+  if (typeof window !== 'undefined') {
+    window.__kesarganjFilm = {
+      scripts: FILM_SCRIPTS, lenses: FILM_LENSES, grades: FILM_GRADES, play, stop, renderFrame,
+      get active() { return F.active; }, get t() { return F.t; }, get duration() { return totalDur(); }, get done() { return Boolean(F.done); },
+      get events() { return F.events; }, get nav() { return F.nav; }, get actors() { return F.actors; },
+      get ready() { return Boolean(window.__kesarganjActorKit); },
+    };
+  }
+  const want = qs.get('film');
+  if (want) F.pendingName = want;
+  return { update, render, get active() { return F.active; }, get eye() { return F.eye || null; }, play, stop };
+}

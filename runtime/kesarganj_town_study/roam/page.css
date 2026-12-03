@@ -56,3 +56,4 @@ option{color:var(--ivory)}
   .tod-pill{min-height:40px;text-align:left}
   footer{background:linear-gradient(transparent,#14251ce8 56%,#14251c)}
 }
+.filming #tod-bar,.filming #camera,.filming #dream-toggle,.filming #dream-drawer,.filming #movement,.filming #menu,.filming #help,.filming #status,.filming #location,.filming #mode{visibility:hidden!important}

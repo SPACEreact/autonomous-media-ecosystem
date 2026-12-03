@@ -74,7 +74,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     uDrMistBase: { value: 0.18 }, uDrMistH: { value: S.mist }, uDrMistAmt: { value: 0.55 }, uDrMistK: { value: 1 }, uDrMistCol: { value: C('#F6DFC6') },
     uDrWaterShallow: { value: C('#7EB2B8') }, uDrWaterDeep: { value: C('#496A81') }, uDrGlue: { value: C('#F6DFC6') },
     uDrTime: refs.timeUniform || { value: 0 }, uDrOn: { value: S.on ? 1 : 0 },
-    uDrFocusP: { value: new THREE.Vector3() }, uDrCut: { value: 0 },
+    uDrFocusP: { value: new THREE.Vector3() }, uDrCut: { value: 0 }, uDrNearClear: { value: 0 },
   };
   const roleU = {};
   for (const r in ROLE_GRADE) roleU[r] = { sat: { value: 1 }, tint: { value: C('#ffffff') }, amt: { value: 0 } };
@@ -113,7 +113,7 @@ function createDreamLook(renderer, scene, camera, refs) {
           drW = (modelMatrix * drP).xyz; }`);
       let fs = (lit ? '#define DR_LIT\n' : '') + (foliage ? '#define DR_FOLIAGE\n' : '') + `varying vec3 drW;
         uniform vec3 uDrSun, uDrShadowCol, uDrLitCol, uDrRimCol, uDrFolLit, uDrFolShadow, uDrMistCol, uDrTint, uDrGlue, uDrWaterShallow, uDrWaterDeep;
-        uniform float uDrPaint, uDrFloor, uDrLightGain, uDrRim, uDrMistBase, uDrMistH, uDrMistAmt, uDrMistK, uDrSat, uDrTintAmt, uDrTime, uDrOn, uDrCut;
+        uniform float uDrPaint, uDrFloor, uDrLightGain, uDrRim, uDrMistBase, uDrMistH, uDrMistAmt, uDrMistK, uDrSat, uDrTintAmt, uDrTime, uDrOn, uDrCut, uDrNearClear;
         uniform vec3 uDrFocusP;
         float drHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float drNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -142,6 +142,9 @@ function createDreamLook(renderer, scene, camera, refs) {
           reflectedLight.indirectDiffuse += uDrRimCol * drF * uDrRim * (0.30 + 0.70 * drT) * 0.55;
         }`);
       if (lit && role !== 'ground' && role !== 'road' && role !== 'water' && role !== 'ridge') fs = fs.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        #ifdef DR_FOLIAGE
+        if (length(drW - cameraPosition) < uDrNearClear) discard;   // film: crop cleared around the lens
+        #endif
         if (uDrCut > 0.5) {                                  // diorama see-through: dither out what hides the walker
           vec3 drSeg = uDrFocusP - cameraPosition; float drLen = length(drSeg); vec3 drDir = drSeg / max(drLen, 0.001);
           float drAlong = dot(drW - cameraPosition, drDir);
@@ -436,22 +439,35 @@ function createDreamLook(renderer, scene, camera, refs) {
 
   // -------------------------------------------------------------------------------------------
   // Render: dynamic resolution (60 fps target, pixel ratio capped at 1.75), scene -> one post pass.
-  let scale = 1, slowT = 0, fastT = 0, lastRepatch = 0, frameMs = 16.7;
+  let scale = 1, slowT = 0, fastT = 0, lastRepatch = 0, frameMs = 16.7, pr = 1;
   const size = new THREE.Vector2();
-  function render(scenePass, cam, dt, time, glow, eye) {
-    if (time - lastRepatch > 2) { patchScene(); lastRepatch = time; }
+  // Shared per-frame prep (material patching, light spill, weather, marker). film=true: a film
+  // camera is driving, so no adaptive resolution, no diorama marker or see-through cut.
+  function prepare(cam, dt, time, glow, eye, film) {
+    if (time - lastRepatch > 2 || film && lastRepatch < 0) { patchScene(); lastRepatch = time; }
+    if (film) {
+      renderer.getSize(size);
+      const w = Math.floor(innerWidth), h = Math.floor(innerHeight);
+      if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
+      if (Math.abs(cam.aspect - w / h) > 1e-4) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
+      prepLights(cam, glow, eye, true);
+      return;
+    }
     const ms = dt * 1000; frameMs += (ms - frameMs) * 0.08;
     if (frameMs > 18.2) { slowT += dt; fastT = 0; } else if (frameMs < 15.2) { fastT += dt; slowT = 0; }
     if (qs.get('drs') === '0') { slowT = 0; fastT = 0; scale = 1; }
     if (slowT > 0.6 && scale > 0.6) { scale = Math.max(0.6, scale - 0.08); slowT = 0; }
     if (fastT > 2.5 && scale < 1) { scale = Math.min(1, scale + 0.05); fastT = 0; }
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-    const pr = Math.min(dpr, 1600 / Math.max(1, innerWidth)) * scale;
+    pr = Math.min(dpr, 1600 / Math.max(1, innerWidth)) * scale;
     if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) renderer.setPixelRatio(pr);
     const w = Math.floor(innerWidth), h = Math.floor(innerHeight);
     renderer.getSize(size);
     if (size.x !== w || size.y !== h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 
+    prepLights(cam, glow, eye, false);
+  }
+  function prepLights(cam, glow, eye, film) {
     // light spill + glow points + weather + marker
     const gAmt = THREE.MathUtils.clamp(glow, 0, 1.2);
     glowMat.uniforms.uAmt.value = gAmt * (S.palette === 'twilight' ? 1.0 : 0.55);
@@ -459,19 +475,22 @@ function createDreamLook(renderer, scene, camera, refs) {
     const lan = refs.lanterns || [];
     const sorted = lan.map((l) => [l, (l.x - eye[0]) ** 2 + (l.y - eye[1]) ** 2]).sort((a, b) => a[1] - b[1]);
     spill.forEach((l, i) => { const s = sorted[i]; if (s) l.position.copy(s[0]); l.intensity = s ? gAmt * 3.2 : 0; });
-    if (S.camera === 'diorama') wMat.uniforms.uCam.value.copy(cam.position).lerp(tmp.set(eye[0], eye[1], eye[2]), S.weather === 'fireflies' ? 0.97 : 0.55);
+    if (S.camera === 'diorama' && !film) wMat.uniforms.uCam.value.copy(cam.position).lerp(tmp.set(eye[0], eye[1], eye[2]), S.weather === 'fireflies' ? 0.97 : 0.55);
     else wMat.uniforms.uCam.value.copy(cam.position);
     wMat.uniforms.uPx.value = renderer.domElement.height / 720;
-    wMat.uniforms.uFar.value = S.camera === 'diorama' ? 2.6 : 1.0;   // telephoto: particles sit ~25 m out
+    wMat.uniforms.uFar.value = S.camera === 'diorama' && !film ? 2.6 : 1.0;   // telephoto: particles sit ~25 m out
     weather.visible = S.weather !== 'clear';
     wMat.uniforms.uMode.value = { fireflies: 1, rain: 2, snow: 3 }[S.weather] || 0;
     wMat.blending = S.weather === 'fireflies' ? THREE.AdditiveBlending : THREE.NormalBlending;
     wMat.uniforms.uCol.value.set(S.weather === 'rain' ? '#cdd8e6' : '#ffffff');
     wGeo.setDrawRange(0, S.weather === 'fireflies' ? 320 : S.weather === 'snow' ? 1800 : WN);
-    marker.visible = S.camera === 'diorama';
+    marker.visible = S.camera === 'diorama' && !film;
     U.uDrCut.value = marker.visible ? 1 : 0; U.uDrFocusP.value.set(eye[0], eye[1], eye[2] - 0.8);
     if (marker.visible) { marker.position.set(eye[0], eye[1], eye[2] - 1.58); }
 
+  }
+  function render(scenePass, cam, dt, time, glow, eye) {
+    prepare(cam, dt, time, glow, eye, false);
     renderer.getDrawingBufferSize(size);
     if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y);
     postMat.uniforms.uRes.value.copy(size);
@@ -555,6 +574,20 @@ function createDreamLook(renderer, scene, camera, refs) {
     rng('Mist height', 'mist', 0, 8, 0.1, (v) => { U.uDrMistH.value = v; });
     rng('Rim glow', 'rim', 0, 1.5, 0.05, (v) => { U.uDrRim.value = v; });
     rng('Paper grain', 'grain', 0, 0.12, 0.005, (v) => { postMat.uniforms.uGrain.value = v; });
+    // Film: play a shot script in-game (scripted actors, cinema camera, film grade). Tap the frame to stop.
+    const fl = document.createElement('label'); fl.innerHTML = '<span>Film</span>';
+    const fs = document.createElement('select');
+    const fb = document.createElement('button'); fb.type = 'button'; fb.textContent = '🎬 Shoot'; fb.style.cssText = 'grid-column:1/4;min-height:32px;margin-top:2px';
+    const fillFilms = () => { const f = window.__kesarganjFilm; if (!f || fs.options.length) return; for (const [k, v] of Object.entries(f.scripts)) fs.append(new Option(v.title || k, k)); };
+    fb.onclick = () => {
+      const f = window.__kesarganjFilm; if (!f) return; fillFilms();
+      if (!f.ready) { fb.textContent = 'Cast still loading…'; setTimeout(() => { fb.textContent = '🎬 Shoot'; }, 1500); return; }
+      f.play(fs.value || Object.keys(f.scripts)[0]); dr.classList.remove('open');
+      const stopper = (e) => { if (e.target.closest && e.target.closest('#dream-toggle')) return; f.stop(); removeEventListener('pointerdown', stopper, true); };
+      setTimeout(() => addEventListener('pointerdown', stopper, true), 400);
+    };
+    fs.onfocus = fillFilms; setTimeout(fillFilms, 1500);
+    fl.append(fs); dr.append(fl, fb);
     const st = document.createElement('div'); st.className = 'stat'; dr.append(st);
     setInterval(() => { st.textContent = `${stats.calls} draws · ${(stats.tris / 1000).toFixed(0)}k tris · ${(1000 / stats.frameMs).toFixed(0)} fps · ${(stats.scale * 100).toFixed(0)}% res`; }, 500);
     document.body.append(tog, dr);
@@ -562,5 +595,14 @@ function createDreamLook(renderer, scene, camera, refs) {
 
   if (typeof window !== 'undefined') window.__kesarganjDream = { S, stats, PALETTES, ROLE_GRADE, setOn, resolvePalette, setZoom, get zoom() { return zoomTarget; }, U, roleU, postMat, renderer, refs, glowMat };
   const castBudget = { count: 1, dist: 40 };
-  return { init, applyPalette, placeCamera, render, get on() { return S.on; }, get weather() { return S.weather; }, get isDiorama() { return S.on && zoom > 0.5; }, stats, castBudget };
+  // Film mode: same lighting prep, scene rendered into the caller's (depth-textured) target.
+  function renderFilm(scenePass, cam, dt, time, glow, eye, target) {
+    prepare(cam, dt, time, glow, eye, true);
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(scenePass, cam);
+    stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
+    renderer.setRenderTarget(null);
+  }
+  return { init, applyPalette, placeCamera, render, renderFilm, setOn, get S() { return S; }, get U() { return U; }, get on() { return S.on; }, get weather() { return S.weather; }, get isDiorama() { return S.on && zoom > 0.5; }, stats, castBudget };
 }

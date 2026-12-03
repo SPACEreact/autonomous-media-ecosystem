@@ -193,3 +193,10 @@ another voice engine or silence.
 - Added `runtime/kesarganj_town_study/roam/dream-look.mjs` (packed after `paper-turnoff-slice.mjs`): central `PALETTES` (golden, twilight), ACES, FogExp2 glue, height mist, half-Lambert + rim + canopy blend, palette river shader, glow sprites + 2 warm PointLights, diorama/explore cameras, GPU Points weather (clear/fireflies/rain/snow), one post pass (tilt-shift, halation, grain, vignette), adaptive resolution, collapsible Look drawer.
 - Draw budget: static chunk size 112 to 1024 (one draw per role); look-on caps full-detail cast to the nearest person. Measured 56-59 draws/frame (live was about 410).
 - No waterfall or windmill exists in the town.
+
+## 2026-12-03 — Film mode for roam build
+
+- Added `runtime/kesarganj_town_study/roam/film-director.mjs` (packed after `dream-look.mjs`), `film-shoot.cjs` (offline renderer: every frame, sub-frame motion blur, H.264 plus a mix of ambience, footsteps and impacts from the film's event log) and `FILM.md`.
+- Shot scripts drive actors on a nav grid baked from scene triangles (A* through door gaps). The farmer's walk speed is matched to the measured stride, the hoe is keyed and fitted to both palms with arm, leg and finger IK, and the face rig carries expressions. The camera uses physical lenses (Super 35 gate, f-stop, focus, rack), cuts on action, and a line-of-sight solver. The film post adds depth-of-field bokeh, anamorphic squeeze and streaks, halation, ACES, a print grade and grain.
+- Use the 🎬 Shoot button in the Look drawer, or open the page with `?film=farmer-returns`.
+- Fixed the cast archetype lookup: pool entries carry `meta.id`, so `farmer` and `river_man` were never matched and a random rig was used.
