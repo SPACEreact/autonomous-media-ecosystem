@@ -15,27 +15,14 @@ const status=document.querySelector('#status');
 const retry=document.querySelector('button');
 retry.onclick=()=>location.reload();
 try {
-  const parts=await Promise.all(Array.from({length:37},async (_,i)=>{
-    const response=await fetch(i === 36 ? 'game-a7c9f2d-36' : 'game-'+String(i).padStart(2,'0'));
+  const parts=await Promise.all(Array.from({length:38},async (_,i)=>{
+    const response=await fetch('game-b526839-'+String(i).padStart(2,'0'));
     if(!response.ok)throw new Error('Town asset '+i+' returned '+response.status);
     return response.arrayBuffer();
   }));
   const html=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  const response=await fetch('farm-patch-01.json');
-  if(!response.ok)throw new Error('Farm update could not load');
-  const patches=await response.json();
-  const pieces=[];
-  let cursor=0;
-  for(const [,before,after] of patches){
-    const start=html.indexOf(before,cursor);
-    if(start===-1)throw new Error('Farm update did not match the world');
-    pieces.push(html.slice(cursor,start),after);
-    cursor=start+before.length;
-  }
-  pieces.push(html.slice(cursor));
-  const updated=pieces.join('');
   document.open();
-  document.write(updated);
+  document.write(html);
   document.close();
 } catch(error) {
   console.error(error);
