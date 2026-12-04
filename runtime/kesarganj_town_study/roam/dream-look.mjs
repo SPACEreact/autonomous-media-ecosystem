@@ -50,7 +50,7 @@ const ROLE_GRADE = {
 
 const DREAM_DEFAULTS = {
   on: true, palette: 'golden', camera: 'diorama', weather: 'clear',
-  blur: 0.12, focus: 0.50, mist: 2.6, rim: 0.46, grain: 0.022,
+  blur: 1.0, focus: 0.50, mist: 2.6, rim: 0.46, grain: 0.022,
 };
 
 function createDreamLook(renderer, scene, camera, refs) {
@@ -59,12 +59,12 @@ function createDreamLook(renderer, scene, camera, refs) {
   const isAbyss = qs.get('look') !== 'classic' && typeof createAbyssLook === 'function';
   let abyss = null;
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem('kg-dream-v2') || '{}') || {}; } catch { saved = {}; }
+  try { saved = JSON.parse(localStorage.getItem('kg-dream-v3') || '{}') || {}; } catch { saved = {}; }
   const S = Object.assign({}, DREAM_DEFAULTS, saved);
   if (qs.get('dream') === '0') S.on = false;
   for (const k of ['palette', 'camera', 'weather']) if (qs.get(k)) S[k] = qs.get(k);
   if (!PALETTES[S.palette]) S.palette = 'golden';
-  const save = () => { try { localStorage.setItem('kg-dream-v2', JSON.stringify(S)); } catch { /* private mode */ } };
+  const save = () => { try { localStorage.setItem('kg-dream-v3', JSON.stringify(S)); } catch { /* private mode */ } };
 
   // Shared uniforms: every patched material points at these objects, so a palette switch is one write.
   const fallbackRiverTex = new THREE.DataTexture(new Uint8Array([160, 160, 160, 255]), 1, 1, THREE.RGBAFormat);
@@ -364,7 +364,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     depthTest: false, depthWrite: false,
     uniforms: {
       tDiffuse: { value: rt.texture }, uRes: { value: new THREE.Vector2(2, 2) }, uBlur: { value: S.blur }, uFocus: { value: S.focus },
-      uBand: { value: 0.52 }, uHal: { value: 0.22 }, uHalTh: { value: 0.96 }, uHalCol: { value: C('#FFD9A0') },
+      uBand: { value: 0.34 }, uHal: { value: 0.22 }, uHalTh: { value: 0.96 }, uHalCol: { value: C('#FFD9A0') },
       uGrain: { value: S.grain }, uVig: { value: 0.18 }, uVigCol: { value: C('#555686') }, uTime: U.uDrTime, uTilt: { value: 0.45 }, uDawn: { value: 0 },
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -377,7 +377,7 @@ function createDreamLook(renderer, scene, camera, refs) {
       void main(){
         vec3 c0 = texture2D(tDiffuse, vUv).rgb;
         float off = max(abs(vUv.y - uFocus) - uBand * 0.5, 0.0) / max(0.5 - uBand * 0.5, 0.01);
-        float rad = smoothstep(0.0, 1.0, off) * uBlur * 5.5 * uTilt;
+        float rad = smoothstep(0.0, 1.0, off) * uBlur * 7.0 * uTilt;
         vec2 px = 1.0 / uRes;
         vec3 acc = c0, hal = max(c0 - uHalTh, 0.0);
         float rot = h21(gl_FragCoord.xy) * 6.2832;
@@ -418,12 +418,13 @@ function createDreamLook(renderer, scene, camera, refs) {
   // 6a. Cameras: diorama (40 deg down, 26 deg telephoto, pulled back) and explore (ground, 48 deg),
   //     both with damped (Steadicam) motion.
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
-  let camInit = false, fovNow = camera.fov;
+  let camInit = false, fovNow = camera.fov, lastFree = true;
   let zoom = S.camera === 'diorama' ? 1 : 0;
   let zoomTarget = zoom;
   const setZoom = value => { zoomTarget = THREE.MathUtils.clamp(value, 0, 1); S.camera = zoomTarget > 0.5 ? 'diorama' : 'explore'; save(); };
   function placeCamera(eye, heading, pitch, dt, free) {
-    if (!S.on || !free) { camInit = false; U.uDrMistK.value = 1; return false; }
+    lastFree = Boolean(S.on && free);
+    if (!lastFree) { camInit = false; U.uDrMistK.value = 1; return false; }
     const k = (rate) => 1 - Math.exp(-rate * dt);
     zoom += (zoomTarget - zoom) * k(2.5);
     const blend = zoom * zoom * (3 - 2 * zoom);
@@ -586,7 +587,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     renderer.getDrawingBufferSize(size);
     if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y);
     postMat.uniforms.uRes.value.copy(size);
-    postMat.uniforms.uTilt.value = S.camera === 'diorama' ? 0.35 : 0.0;
+    postMat.uniforms.uTilt.value = lastFree ? THREE.MathUtils.smoothstep(zoom, 0.18, 0.85) : 0.0;
     renderer.setRenderTarget(rt);
     renderer.clear();
     renderer.render(scenePass, cam);
@@ -681,39 +682,103 @@ function createDreamLook(renderer, scene, camera, refs) {
   }
 
   // -------------------------------------------------------------------------------------------
-  // 8. Collapsible debug drawer + compact translucent HUD.
+  // 8. Unified collapsible Settings drawer + real-time FPS badge.
   function buildDrawer() {
     if (typeof document === 'undefined' || document.getElementById('dream-drawer')) return;
     const css = document.createElement('style');
     css.textContent = `
-      #dream-toggle{position:fixed;z-index:6;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 180px);min-height:34px;padding:4px 10px;font-size:12px;
-        background:#1b2a2466;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-color:#f1e4c955}
-      #dream-drawer{position:fixed;z-index:6;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 222px);width:min(280px,calc(100vw - 20px));
-        max-height:calc(100dvh - 120px);overflow:auto;padding:10px 12px;border-radius:12px;background:#15201cb8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-        border:1px solid #f1e4c933;font:500 12px system-ui;color:#f1e4c9;display:none}
+      #fps-badge{position:fixed;z-index:6;left:clamp(12px,3vw,24px);top:max(12px,env(safe-area-inset-top));min-height:32px;display:inline-flex;align-items:center;
+        padding:4px 10px;border-radius:8px;background:#15201c99;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #f1e4c938;
+        font:600 12px/1 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;color:#f1e4c9;pointer-events:none;letter-spacing:.02em}
+      #dream-toggle{position:fixed;z-index:7;right:clamp(12px,3vw,24px);top:max(12px,env(safe-area-inset-top));min-height:34px;padding:6px 12px;font-size:12px;
+        border-radius:8px;background:#1b2a2499;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #f1e4c955;color:#f1e4c9}
+      #dream-drawer{position:fixed;z-index:7;right:clamp(12px,3vw,24px);top:calc(max(12px,env(safe-area-inset-top)) + 44px);width:min(300px,calc(100vw - 24px));
+        max-height:calc(100dvh - 70px);overflow:auto;padding:12px;border-radius:12px;background:#15201ce0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+        border:1px solid #f1e4c93d;font:500 12px system-ui;color:#f1e4c9;display:none;box-shadow:0 12px 32px #090e0c66}
       #dream-drawer.open{display:block}
-      #dream-drawer label{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:6px;margin:6px 0}
+      #settings-actions{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #f1e4c929}
+      #settings-util{display:flex;gap:6px;flex-wrap:wrap}
+      #settings-util button,#settings-actions #menu button{min-height:32px;padding:5px 9px;font-size:12px;background:#20382fd9;border-color:#f1e4c944}
+      #settings-actions #menu{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+      #settings-actions #menu select{max-width:100%;min-height:32px;padding:4px 8px;font-size:12px}
+      #dream-drawer label{display:grid;grid-template-columns:88px 1fr 34px;align-items:center;gap:6px;margin:6px 0}
       #dream-drawer select,#dream-drawer input{width:100%;accent-color:#d9a05b}
       #dream-drawer select{background:#20382fcc;color:#f1e4c9;border:1px solid #a6a28a88;border-radius:6px;padding:4px;grid-column:2/4}
-      #dream-drawer .stat{opacity:.7;font-size:11px;margin-top:6px}
-      body.dream footer{background:linear-gradient(transparent,#14251c66 60%,#14251c99)}
-      body.dream header{background:linear-gradient(#17292155,transparent)}
-      body.dream button{background:#1b2a2470;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-color:#f1e4c955}
-      body.dream button.primary{background:#d6ad6cd9}
+      #dream-drawer .day-control{display:flex;align-items:center;gap:6px;margin:0;padding:4px 6px;border-radius:8px;background:#20382f88;border:1px solid #f1e4c929;min-width:0}
+      #dream-drawer .day-clock{font:600 12px system-ui;font-variant-numeric:tabular-nums;min-width:38px;color:#ffe2a5}
+      #dream-drawer .day-play{min-width:28px;min-height:26px;padding:2px 5px;font-size:12px}
+      #dream-drawer .stat{opacity:.75;font-size:11px;margin-top:8px;font-variant-numeric:tabular-nums}
+      body.dream button.primary{background:#d6ad6cd9;color:#182920}
       body.dream #movement button{min-width:42px;min-height:40px;opacity:.82}
-      @media(max-width:740px){#dream-toggle{top:calc(max(12px,env(safe-area-inset-top)) + 226px)}#dream-drawer{top:calc(max(12px,env(safe-area-inset-top)) + 268px)}body.dream button{min-height:34px;padding:5px 9px;font-size:12px}body.dream #location{font-size:20px}body.dream h1{font-size:30px}}`;
+      @media(max-width:740px){body.dream button{min-height:32px;padding:5px 9px;font-size:12px}}`;
     document.head.append(css);
     document.body.classList.toggle('dream', S.on);
+
+    const fpsBadge = document.createElement('div');
+    fpsBadge.id = 'fps-badge';
+    fpsBadge.textContent = '-- FPS';
+    let fpsFrames = 0, fpsLast = performance.now();
+    const tickFps = (now) => {
+      fpsFrames++;
+      const elapsed = now - fpsLast;
+      if (elapsed >= 300) {
+        fpsBadge.textContent = `${Math.round((fpsFrames * 1000) / elapsed)} FPS`;
+        fpsFrames = 0;
+        fpsLast = now;
+      }
+      requestAnimationFrame(tickFps);
+    };
+    requestAnimationFrame(tickFps);
+
     const tog = document.createElement('button');
-    tog.id = 'dream-toggle'; tog.type = 'button'; tog.textContent = '🎨 Look'; tog.setAttribute('aria-expanded', 'false');
-    const dr = document.createElement('div'); dr.id = 'dream-drawer'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-label', 'Look settings');
-    tog.onclick = () => { const o = dr.classList.toggle('open'); tog.setAttribute('aria-expanded', String(o)); };
+    tog.id = 'dream-toggle'; tog.type = 'button'; tog.textContent = '⚙ Settings'; tog.setAttribute('aria-expanded', 'false');
+    const dr = document.createElement('div'); dr.id = 'dream-drawer'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-label', 'Settings');
+    const setOpen = (open) => { dr.classList.toggle('open', open); tog.setAttribute('aria-expanded', String(open)); };
+    tog.onclick = () => setOpen(!dr.classList.contains('open'));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dr.classList.contains('open')) { setOpen(false); tog.focus(); } });
+    document.addEventListener('pointerdown', (e) => {
+      if (!dr.classList.contains('open')) return;
+      if (e.target.closest && (e.target.closest('#dream-drawer') || e.target.closest('#dream-toggle'))) return;
+      setOpen(false);
+    });
+
+    const actionsBox = document.createElement('div');
+    actionsBox.id = 'settings-actions';
+    const utilRow = document.createElement('div');
+    utilRow.id = 'settings-util';
+    const audioEl = document.getElementById('audio-toggle');
+    const camEl = document.getElementById('camera');
+    if (audioEl) utilRow.append(audioEl);
+    if (camEl) { camEl.textContent = 'Hide UI'; utilRow.append(camEl); }
+
+    window.__kesarganjCompassEnabled = Boolean(window.__kesarganjCompassEnabled);
+    const compassBtn = document.createElement('button');
+    compassBtn.id = 'compass-toggle';
+    compassBtn.type = 'button';
+    const syncCompassBtn = () => {
+      const on = Boolean(window.__kesarganjCompassEnabled);
+      compassBtn.setAttribute('aria-pressed', String(on));
+      compassBtn.textContent = on ? '🧭 Compass On' : '🧭 Compass';
+    };
+    compassBtn.onclick = () => { window.__kesarganjCompassEnabled = !window.__kesarganjCompassEnabled; syncCompassBtn(); };
+    syncCompassBtn();
+    utilRow.append(compassBtn);
+
+    const menuEl = document.getElementById('menu');
+    const timeSlot = document.createElement('div');
+    timeSlot.id = 'settings-time-slot';
+    actionsBox.append(utilRow);
+    if (menuEl) actionsBox.append(menuEl);
+    actionsBox.append(timeSlot);
+    dr.append(actionsBox);
+
     const sel = (lab, key, opts, fn) => {
       const l = document.createElement('label'); l.textContent = lab;
       const s = document.createElement('select');
       for (const [v, t] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.append(o); }
       s.value = String(S[key]); s.onchange = () => { S[key] = s.value; fn?.(); save(); };
       l.append(s); dr.append(l);
+      return s;
     };
     const rng = (lab, key, min, max, step, fn) => {
       const l = document.createElement('label'); l.textContent = lab;
@@ -739,15 +804,16 @@ function createDreamLook(renderer, scene, camera, refs) {
     fb.onclick = () => {
       const f = window.__kesarganjFilm; if (!f) return; fillFilms();
       if (!f.ready) { fb.textContent = 'Cast still loading…'; setTimeout(() => { fb.textContent = '🎬 Shoot'; }, 1500); return; }
-      f.play(fs.value || Object.keys(f.scripts)[0]); dr.classList.remove('open');
+      f.play(fs.value || Object.keys(f.scripts)[0]); setOpen(false);
       const stopper = (e) => { if (e.target.closest && e.target.closest('#dream-toggle')) return; f.stop(); removeEventListener('pointerdown', stopper, true); };
       setTimeout(() => addEventListener('pointerdown', stopper, true), 400);
     };
     fs.onfocus = fillFilms; setTimeout(fillFilms, 1500);
     fl.append(fs); dr.append(fl, fb);
     const st = document.createElement('div'); st.className = 'stat'; dr.append(st);
-    setInterval(() => { st.textContent = `${stats.calls} draws · ${(stats.tris / 1000).toFixed(0)}k tris · ${(1000 / stats.frameMs).toFixed(0)} fps · ${(stats.scale * 100).toFixed(0)}% res`; }, 500);
-    document.body.append(tog, dr);
+    setInterval(() => { st.textContent = `${stats.calls} draws · ${(stats.tris / 1000).toFixed(0)}k tris · ${(stats.scale * 100).toFixed(0)}% res`; }, 500);
+    if (qs.get('hud') === '0') { tog.hidden = true; fpsBadge.hidden = true; }
+    document.body.append(fpsBadge, tog, dr);
   }
 
   if (typeof window !== 'undefined') window.__kesarganjDream = { S, stats, PALETTES, ROLE_GRADE, setOn, resolvePalette, setZoom, get zoom() { return zoomTarget; }, U, roleU, postMat, renderer, refs, glowMat, get abyss() { return abyss; } };

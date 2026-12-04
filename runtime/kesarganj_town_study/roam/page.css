@@ -1,31 +1,20 @@
 :root{color-scheme:dark;--ivory:#f1e4c9;--gold:#e4bb79;--dip:#172a25;--muted:#c1cbb0;background:#203931}
 *{box-sizing:border-box}body{margin:0;color:var(--ivory);font:500 15px system-ui,-apple-system,sans-serif;background:#203931}
 #view{display:block;width:100%;height:100dvh;touch-action:none;position:fixed;inset:0}
-header,footer{position:fixed;z-index:1;pointer-events:none;left:0;right:0;padding:clamp(13px,3vw,29px)}
-header{top:0;background:linear-gradient(#172921e8,transparent 100%);padding-bottom:40px}
-footer{bottom:0;background:linear-gradient(transparent,#14251ced 26%);padding-top:34px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-.kicker{letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-size:10px}
-h1{font:500 clamp(36px,6vw,65px)/.92 Georgia,serif;margin:9px 0 4px;letter-spacing:-.055em}
-header p{margin:8px 0 0;color:var(--muted);font:500 12px system-ui}
-#location{font:500 clamp(24px,4vw,37px)/1.12 Georgia,serif;max-width:55ch}
-#status{margin:5px 0;color:#e9d3a8;font-size:13px}
-#menu{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:13px 0 9px;pointer-events:auto}
-button{background:#20382fd9;color:var(--ivory);border:1px solid #a6a28a;border-radius:6px;padding:9px 12px;font:600 13px system-ui;cursor:pointer;touch-action:manipulation;min-height:40px}
+button{background:#20382fd9;color:var(--ivory);border:1px solid #a6a28a;border-radius:6px;padding:7px 10px;font:600 12px system-ui;cursor:pointer;touch-action:manipulation;min-height:34px}
 button:hover,button:focus-visible{border-color:#eee2b6;background:#415b40}
 button.primary{background:#d6ad6c;color:#182920;border-color:#f3d298}
-#visit{pointer-events:auto;color:#eee1c4;background:#233b30;border:1px solid #a6a28a;border-radius:6px;padding:9px;font:600 13px system-ui;max-width:min(100%,260px);min-height:40px}
-#help{font-size:11px;color:var(--muted)}
+#visit{pointer-events:auto;color:#eee1c4;background:#233b30;border:1px solid #a6a28a;border-radius:6px;padding:6px 8px;font:600 12px system-ui;max-width:100%;min-height:34px}
 option{color:var(--ivory)}
-@media (max-height:570px){h1{font-size:26px}header p{display:none}footer{padding-top:16px}button{min-height:35px;padding:5px 8px}#menu{margin-top:8px}}
 #movement{position:fixed;z-index:5;left:75px;top:65%;width:104px;height:104px;transform:translate(-50%,-50%);border:2px solid #f1e4c988;border-radius:50%;background:#14251c88;pointer-events:none;opacity:0;transition:opacity .14s}
 #movement.active{opacity:1}
 #movement:after{content:'';position:absolute;left:33px;top:33px;width:34px;height:34px;background:#e4bb79cc;border-radius:50%;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
-#compass{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));right:clamp(12px,3vw,29px);width:112px;height:80px;border-radius:9px;border:1px solid #b5ab7f77;pointer-events:none}
-#camera{position:fixed;z-index:3;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 88px)}
-.filming header,.filming footer,.filming #compass{visibility:hidden}
-.filming #camera{top:max(12px,env(safe-area-inset-top));opacity:0}
-.filming #camera:hover,.filming #camera:focus-visible{opacity:1}
-.phone-shot header,.phone-shot footer,.phone-shot #compass,.phone-shot #camera{visibility:hidden}
+#compass{position:fixed;z-index:2;bottom:max(14px,env(safe-area-inset-bottom));right:clamp(12px,3vw,24px);width:112px;height:80px;border-radius:9px;border:1px solid #b5ab7f77;pointer-events:none}
+#ui-restore{display:none;position:fixed;z-index:8;right:clamp(12px,3vw,24px);top:max(12px,env(safe-area-inset-top));opacity:0;min-height:34px;padding:6px 12px;font-size:12px}
+.filming #ui-restore{display:block}
+.filming #ui-restore:hover,.filming #ui-restore:focus-visible{opacity:1}
+.filming #compass,.filming #fps-badge,.filming #dream-toggle,.filming #dream-drawer,.filming #movement{visibility:hidden!important}
+.phone-shot #compass,.phone-shot #fps-badge,.phone-shot #dream-toggle,.phone-shot #dream-drawer,.phone-shot #ui-restore{visibility:hidden!important}
 #phone-glitch{position:fixed;inset:0;z-index:4;pointer-events:none}
 #phone-glitch.signal-lost{background:#101816;animation:signal-cut .25s steps(3,end) forwards}
 @keyframes signal-cut {
@@ -33,27 +22,3 @@ option{color:var(--ivory)}
   100% {background:#080c0b}
 }
 @media(prefers-reduced-motion:reduce){#phone-glitch.signal-lost{animation:none}}
-#tod-bar{position:fixed;z-index:3;top:max(12px,env(safe-area-inset-top));right:calc(clamp(12px,3vw,29px) + 124px)}
-#tod-options{display:flex;gap:4px;padding:4px;border-radius:9px;background:#14221de8;border:1px solid #f1e4c938}
-.day-control{display:flex;align-items:center;gap:8px;margin-top:5px;padding:5px 8px;border-radius:9px;background:#14221de8;border:1px solid #f1e4c938;pointer-events:auto;min-width:235px}
-.day-clock{font:600 12px system-ui;min-width:40px;color:#ffe2a5}
-.day-control input{width:100%;accent-color:#e4bb79;touch-action:auto}
-.day-play{min-width:30px;min-height:28px;padding:2px 5px;font-size:13px}
-.tod-pill{min-height:32px;padding:4px 8px;font-size:11px}
-.tod-pill.active,.tod-toggle[aria-expanded="true"]{background:#d98236;color:#151c19;border-color:#ffd98a}
-.tod-toggle{display:none}
-#audio-toggle{position:fixed;z-index:3;right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 134px);min-height:40px;padding:6px 10px;font-size:12px}
-.filming #tod-bar,.phone-shot #tod-bar,.filming #audio-toggle,.phone-shot #audio-toggle{visibility:hidden}
-@media(max-width:740px){
-  header{padding-right:140px}
-  header p{display:none}
-  .kicker{display:block;max-width:100%;line-height:1.4}
-  #tod-bar{right:clamp(12px,3vw,29px);top:calc(max(12px,env(safe-area-inset-top)) + 180px)}
-  .day-control{min-width:190px;max-width:220px;margin-left:auto}
-  .tod-toggle{display:block;margin-left:auto;min-width:80px}
-  #tod-options{display:none;margin-top:4px}
-  #tod-bar.open #tod-options{display:grid}
-  .tod-pill{min-height:40px;text-align:left}
-  footer{background:linear-gradient(transparent,#14251ce8 56%,#14251c)}
-}
-.filming #tod-bar,.filming #camera,.filming #dream-toggle,.filming #dream-drawer,.filming #movement,.filming #menu,.filming #help,.filming #status,.filming #location,.filming #mode{visibility:hidden!important}

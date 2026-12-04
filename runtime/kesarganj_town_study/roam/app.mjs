@@ -30,7 +30,7 @@ function initMap(reason=''){
     const c=document.createElement('canvas');c.id='view';activeView.replaceWith(c);activeView=c;bindLook();
   }
   draw=mapView(activeView,data);viewMode='Map fallback';
-  mode.textContent='Map fallback • 3D not available'+(reason?` (${reason})`:'');
+  mode && (mode.textContent='Map fallback • 3D not available'+(reason?` (${reason})`:''));
 }
 
 function getMeshBuffer(){
@@ -58,14 +58,14 @@ function start3D(){
   }
   viewMode='3D';
   draw=paperScene(activeView,index,meshBuf,data,cachedMatBytes);
-  mode.textContent='Paper + Watercolor · keyboard or touch';
+  mode && (mode.textContent='Paper + Watercolor · keyboard or touch');
 }
 
 activeView.addEventListener('webglcontextlost',e=>{
   e.preventDefault();
   if(viewMode!=='3D')return;
   gpuLost=true;
-  mode.textContent='Restoring 3D GPU context…';
+  mode && (mode.textContent='Restoring 3D GPU context…');
 });
 activeView.addEventListener('webglcontextrestored',()=>{
   if(viewMode!=='3D')return;
@@ -113,7 +113,11 @@ function resumeWalk(){
 }
 function toggleCamera(){
   filming=!filming;
-  elm('camera').setAttribute('aria-pressed',String(filming));
+  elm('camera')?.setAttribute('aria-pressed',String(filming));
+  if(filming){
+    elm('dream-drawer')?.classList.remove('open');
+    elm('dream-toggle')?.setAttribute('aria-expanded','false');
+  }
   document.body.classList.toggle('filming',filming);
   clearMotion();
 }
@@ -185,8 +189,8 @@ function sync(force=false){
     lastNear=near;lastManual=manual;
     lastStoryAction=storyAction;lastStoryStage=story.stage;lastPilot=pilot.state;lastBerth=berth;
     lastNode=roam.node;lastLeg=roam.leg;lastSpeed=fast;lastPaused=paused;
-    menu.replaceChildren();
-    help.textContent=pilot.state?'W/S to row · A/D to steer · touch left to steer':manual?'Touch left to walk · touch right to look · pinch or scroll to zoom · WASD on keyboard':'Drag to look around · E to board · Space to pause';
+    menu?.replaceChildren();
+    if(help)help.textContent=pilot.state?'W/S to row · A/D to steer · touch left to steer':manual?'Touch left to walk · touch right to look · pinch or scroll to zoom · WASD on keyboard':'Drag to look around · E to board · Space to pause';
     if(pilot.state){
       if(berth)button('Dock and step ashore',action,true);
     }else if(roam.leg){
@@ -214,27 +218,27 @@ function sync(force=false){
           && (eastStops.has(roam.node)===eastStops.has(id)))
         .map(id=>[id,lbl(id)])];
       for(const [id,label] of opts){const op=document.createElement('option');op.value=id;op.textContent=label;select.append(op);}
-      select.addEventListener('change',()=>{if(select.value)choose(select.value);});menu.append(select);
+      select.addEventListener('change',()=>{if(select.value)choose(select.value);});menu?.append(select);
     }
   }
   const g=roam.leg;
   if(pilot.state){
-    locationLabel.textContent=pilot.state==='board'?'Boarding the ferry':pilot.state==='sail'?'On the river':'At the jetty';
-    status.textContent=berth?'Dock here to step ashore.':'Steer between the bridges. Step ashore at either marked jetty.';
+    locationLabel && (locationLabel.textContent=pilot.state==='board'?'Boarding the ferry':pilot.state==='sail'?'On the river':'At the jetty');
+    status && (status.textContent=berth?'Dock here to step ashore.':'Steer between the bridges. Step ashore at either marked jetty.');
   }else if(g){
     const phase=roam.ferryPhase();
-    locationLabel.textContent=phase==='boarding'?'Boarding the ferry':phase==='landing'?'Stepping onto the jetty':phase?'Across the river':'Along the path';
+    locationLabel && (locationLabel.textContent=phase==='boarding'?'Boarding the ferry':phase==='landing'?'Stepping onto the jetty':phase?'Across the river':'Along the path');
     const pct=Math.floor(g.distance/g.length*100);
-    status.textContent=(paused?'Paused · ':'')+lbl(g.to)+' · '+pct+'%';
+    status && (status.textContent=(paused?'Paused · ':'')+lbl(g.to)+' · '+pct+'%');
   }else if(manual){
-    locationLabel.textContent=near?lbl(near):'Exploring Kesarganj';
-    status.textContent=(viewMode==='3D'&&story.hint())||(transfer?(transfer.board?'Boarding…':'Joining the guided route…'):
+    locationLabel && (locationLabel.textContent=near?lbl(near):'Exploring Kesarganj');
+    status && (status.textContent=(viewMode==='3D'&&story.hint())||(transfer?(transfer.board?'Boarding…':'Joining the guided route…'):
       ['dock','landing'].includes(near)?'The river crossing is by ferry.':
-      near?'Follow the streets at your own pace.':'Find a landmark or follow the road to the ferry.');
+      near?'Follow the streets at your own pace.':'Find a landmark or follow the road to the ferry.'));
   }else{
-    locationLabel.textContent=lbl(roam.node);
-    status.textContent=notice||(roam.node==='dock'?'Temple access is by boat.':roam.node==='landing'?'East bank. The stone path goes up to the temple.':
-      roam.node==='temple'?'Temple reached. The ferry is your way back.':'Choose a stop, or head for the ghat.');
+    locationLabel && (locationLabel.textContent=lbl(roam.node));
+    status && (status.textContent=notice||(roam.node==='dock'?'Temple access is by boat.':roam.node==='landing'?'East bank. The stone path goes up to the temple.':
+      roam.node==='temple'?'Temple reached. The ferry is your way back.':'Choose a stop, or head for the ghat.'));
   }
 }
 function bindLook(){
@@ -365,81 +369,24 @@ let cycleSpeed=isDeterministic?0:parseEnvNum('cycleSpeed',0.06);
 let cycleFog=Math.max(0.2,Math.min(2.2,parseEnvNum('fog',1.0)));
 let cycleCamOverride=null;
 let simSec=0;
-const BUILTIN_TODS=[
-  ['Morning',7.0,1.20],
-  ['Afternoon',14.5,1.0],
-  ['Golden',17.0,1.15],
-  ['Evening',17.75,1.25],
-  ['Night',22.5,1.15],
-];
-if(viewMode==='3D'&&typeof document!=='undefined'&&typeof document.body?.append==='function'&&!elm('cycle-bar')&&envParams?.get('hud')!=='0'){
-  const todBar=document.createElement('nav');
-  todBar.id='tod-bar';
-  todBar.setAttribute('aria-label','Time of day');
-  const todToggle=document.createElement('button');
-  todToggle.type='button';
-  todToggle.className='tod-toggle';
-  todToggle.setAttribute('aria-expanded','false');
-  todToggle.setAttribute('aria-controls','tod-options');
-  const todOptions=document.createElement('div');
-  todOptions.id='tod-options';
-  const setTodMenu=open=>{
-    todBar.classList.toggle('open',open);
-    todToggle.setAttribute('aria-expanded',String(open));
-  };
-  todToggle.addEventListener('click',()=>setTodMenu(!todBar.classList.contains('open')));
-  todBar.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&todBar.classList.contains('open')){
-      setTodMenu(false);
-      todToggle.focus();
-    }
-  });
-  todBar.append(todToggle,todOptions);
-  const dayControl=document.createElement('label');dayControl.className='day-control';
-  const clock=document.createElement('span');clock.className='day-clock';
-  const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='24';slider.step='0.05';
-  slider.value=String(cycleTod);slider.setAttribute('aria-label','Hour of day');
-  const updateClock=()=>{const hour=((cycleTod%24)+24)%24;clock.textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.floor((hour%1)*60)).padStart(2,'0')}`;slider.value=String(hour);};
-  slider.addEventListener('input',()=>{cycleTod=Number(slider.value)%24;cycleSpeed=0;window.__kesarganjEnv?.setTod?.(cycleTod);updateClock();});
-  const playDay=document.createElement('button');playDay.type='button';playDay.className='day-play';
-  playDay.setAttribute('aria-label','Play or pause day cycle');
-  const syncDayPlay=()=>{playDay.textContent=cycleSpeed===0?'▶':'Ⅱ';playDay.title=cycleSpeed===0?'Play day cycle':'Pause day cycle';};
-  playDay.addEventListener('click',()=>{cycleSpeed=cycleSpeed===0?.06:0;syncDayPlay();});
-  dayControl.append(clock,slider,playDay);todBar.append(dayControl);
-  window.__kesarganjClock=updateClock;
-  window.__kesarganjDayPlay=syncDayPlay;
-  syncDayPlay();updateClock();
-  const todBtns=[];
-  const syncTodPills=()=>{
-    let best=0,bestD=1e9;
-    for(let i=0;i<BUILTIN_TODS.length;i++){
-      const d=Math.abs(BUILTIN_TODS[i][1]-cycleTod);
-      if(d<bestD){bestD=d;best=i;}
-    }
-    todToggle.textContent=BUILTIN_TODS[best][0]+' ▾';
-    for(let i=0;i<todBtns.length;i++){
-      todBtns[i].classList.toggle('active',i===best);
-      todBtns[i].setAttribute('aria-pressed',String(i===best));
-    }
-  };
-  for(const [label,todVal,fogVal] of BUILTIN_TODS){
-    const b=document.createElement('button');
-    b.type='button';
-    b.className='tod-pill';
-    b.textContent=label;
-    b.addEventListener('click',()=>{
-      cycleTod=todVal;
-      cycleSpeed=0;
-      cycleFog=fogVal;
-      if(window.__kesarganjEnv?.setTod)window.__kesarganjEnv.setTod(todVal);
-      syncTodPills();
-      if(todBar.classList.contains('open')){setTodMenu(false);todToggle.focus();}
-    });
-    todBtns.push(b);
-    todOptions.append(b);
+if(viewMode==='3D'&&typeof document!=='undefined'&&envParams?.get('hud')!=='0'){
+  const timeHost=elm('settings-time-slot')||elm('settings-staging');
+  if(timeHost&&!elm('day-control-slot')){
+    const dayControl=document.createElement('label');dayControl.id='day-control-slot';dayControl.className='day-control';
+    const clock=document.createElement('span');clock.className='day-clock';
+    const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='24';slider.step='0.05';
+    slider.value=String(cycleTod);slider.setAttribute('aria-label','Hour of day');
+    const updateClock=()=>{const hour=((cycleTod%24)+24)%24;clock.textContent=`${String(Math.floor(hour)).padStart(2,'0')}:${String(Math.floor((hour%1)*60)).padStart(2,'0')}`;slider.value=String(hour);};
+    slider.addEventListener('input',()=>{cycleTod=Number(slider.value)%24;cycleSpeed=0;window.__kesarganjEnv?.setTod?.(cycleTod);updateClock();});
+    const playDay=document.createElement('button');playDay.type='button';playDay.className='day-play';
+    playDay.setAttribute('aria-label','Play or pause day cycle');
+    const syncDayPlay=()=>{playDay.textContent=cycleSpeed===0?'▶':'Ⅱ';playDay.title=cycleSpeed===0?'Play day cycle':'Pause day cycle';};
+    playDay.addEventListener('click',()=>{cycleSpeed=cycleSpeed===0?.06:0;syncDayPlay();});
+    dayControl.append(clock,slider,playDay);timeHost.append(dayControl);
+    window.__kesarganjClock=updateClock;
+    window.__kesarganjDayPlay=syncDayPlay;
+    syncDayPlay();updateClock();
   }
-  document.body.append(todBar);
-  syncTodPills();
 }
 let envSyncBound=false;
 function bindEnvSync(){
@@ -519,7 +466,7 @@ function stepSimulation(dt,elapsedSec){
     glitch.className=story.clock>=5.75?'signal-lost':'';
     document.body.classList.toggle('phone-shot',story.stage==='ending');
   }
-  const showCompass=manual&&!roam.leg&&viewMode==='3D'&&!cycleCamOverride;
+  const showCompass=Boolean(window.__kesarganjCompassEnabled)&&manual&&!roam.leg&&viewMode==='3D'&&!cycleCamOverride;
   compass.hidden=!showCompass;
   if(showCompass&&Math.floor(elapsedSec*10)!==compassTick){
     compassTick=Math.floor(elapsedSec*10);paintCompass(pilot.state?pilot.camera:walkPose,heading+look);
@@ -577,6 +524,7 @@ if(typeof window!=='undefined'){
   };
 }
 elm('camera')?.addEventListener('click',toggleCamera);
+elm('ui-restore')?.addEventListener('click',toggleCamera);
 window.addEventListener?.('pagehide',saveWalk);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWalk();});
 walkPose=feet.near(roam.pose,.85);

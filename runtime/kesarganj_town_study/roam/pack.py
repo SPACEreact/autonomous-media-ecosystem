@@ -95,12 +95,14 @@ html = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Kesarganj — A River Crossing</title><link rel="icon" href="data:,"><style>''' + css + '''</style></head>
 <body><canvas id="view" aria-label="Kesarganj town"></canvas>
 <canvas id="compass" width="224" height="160" aria-label="Nearby routes and compass" hidden></canvas>
-<header><div class="kicker">Yoru Watercolor  /  River Crossing</div><h1>Kesarganj</h1><p id="mode">Loading the town…</p></header>
 <div id="phone-glitch" aria-hidden="true" hidden></div>
-<button id="camera" type="button" aria-pressed="false">Camera</button>
+<div id="movement" aria-label="Walking controls"></div>
+<button id="ui-restore" type="button" aria-label="Show UI">Show UI</button>
+<div id="settings-staging" hidden>
 <button id="audio-toggle" type="button" aria-pressed="true" title="Toggle ambient audio">🔊 Sound</button>
-<footer><div id="location">Town turnoff</div><div id="status" role="status">Loading…</div><div id="menu"></div>
-<div id="movement" aria-label="Walking controls"></div><div id="help">Choose a route or walk with WASD. Drag the scene to look.</div></footer>'''
+<button id="camera" type="button" aria-pressed="false">Hide UI</button>
+<div id="menu"></div>
+</div>'''
 html += payload('route-data', route) + payload('mesh-index', mesh) + payload('foot-data', walk)
 html += '<script type="text/plain" id="mesh-data">' + base64.b64encode(blob).decode() + '</script>'
 html += '<script type="module">' + code + '</script></body></html>'
