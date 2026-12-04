@@ -16,7 +16,7 @@ const retry=document.querySelector('button');
 retry.onclick=()=>location.reload();
 try {
   const parts=await Promise.all(Array.from({length:22},async (_,i)=>{
-    const response=await fetch('game-e8686a3-'+String(i).padStart(2,'0'));
+    const response=await fetch('game-03e8e18-'+String(i).padStart(2,'0'));
     if(!response.ok)throw new Error('Town asset '+i+' returned '+response.status);
     return response.arrayBuffer();
   }));
