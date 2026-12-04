@@ -594,7 +594,7 @@ function createDreamLook(renderer, scene, camera, refs) {
   }
 
   if (typeof window !== 'undefined') window.__kesarganjDream = { S, stats, PALETTES, ROLE_GRADE, setOn, resolvePalette, setZoom, get zoom() { return zoomTarget; }, U, roleU, postMat, renderer, refs, glowMat };
-  const castBudget = { count: 1, dist: 40 };
+  const castBudget = { count: 16, dist: 90 };
   // Film mode: same lighting prep, scene rendered into the caller's (depth-textured) target.
   function renderFilm(scenePass, cam, dt, time, glow, eye, target) {
     prepare(cam, dt, time, glow, eye, true);

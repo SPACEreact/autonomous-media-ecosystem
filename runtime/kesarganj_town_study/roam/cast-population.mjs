@@ -303,8 +303,9 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       ? window.KesarganjCloneSkinned
       : (obj) => obj.clone(true);
 
+    const isStylized = Boolean(archetype.meta?.stylizedCast);
     const cloned = cloneFn(archetype.gltf.scene);
-    prepareInstanceMaterials(cloned, tintHex, castShadow, noNormalInk);
+    prepareInstanceMaterials(cloned, isStylized ? null : tintHex, castShadow, noNormalInk);
 
     const holder = new THREE.Group();
     const yawPivot = new THREE.Group();
@@ -376,7 +377,13 @@ function createCastPopulation(scene, index, world, helpers = {}) {
     }
 
     scene.add(holder);
-    helpers.enhanceCastRoot?.(holder, { tintHex, roleSeed: animActors.length });
+    helpers.enhanceCastRoot?.(holder, {
+      tintHex: isStylized ? null : tintHex,
+      roleSeed: animActors.length,
+      accents: !isStylized,
+      preservePBR: isStylized,
+      faceRig: !isStylized,
+    });
     const entry = { holder, yawPivot, mixer, hasClip: Boolean(clip), phase, pendingDt: 0, baseZ: groundZ ?? 0 };
     animActors.push(entry);
     return entry;
@@ -406,7 +413,13 @@ function createCastPopulation(scene, index, world, helpers = {}) {
     };
     // Film director builds its own scripted actors from the same archetypes and look pipeline.
     if (typeof window !== 'undefined') window.__kesarganjActorKit = { humanPool, createRiggedActor };
-    const streetPool = humanPool.filter((a) => (a.meta?.id ?? a.id) !== 'river_man');
+    const stylizedTown = humanPool.filter((a) => {
+      const id = a.meta?.id ?? a.id;
+      return Boolean(a.meta?.stylizedCast) && !['kabir', 'rhea', 'vikram', 'aarav'].includes(id);
+    });
+    const streetPool = stylizedTown.length
+      ? stylizedTown
+      : humanPool.filter((a) => (a.meta?.id ?? a.id) !== 'river_man');
     const mainPool = streetPool.length ? streetPool : humanPool;
     let hIdx = 0;
     const nextArch = () => mainPool[(hIdx++) % mainPool.length];
@@ -479,33 +492,33 @@ function createCastPopulation(scene, index, world, helpers = {}) {
     const templeTop = templeRoute ? templeRoute[templeRoute.length - 1] : [127.55, 70.0, 7.76];
 
     const stationSpecs = [
-      // Turnoff cottage lane conversation pair (sleeved village archetypes, clear of entry [52, 174])
-      { x: 51.3, y: 165.4, face: [52.6, 164.6], emote: 'talk', meshes: terrainMeshes, maxZ: 10, archId: 'man_casual' },
-      { x: 52.6, y: 164.6, face: [51.3, 165.4], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'woman_dress' },
+      // Turnoff cottage lane conversation pair (Rhea & Kiran)
+      { x: 51.3, y: 165.4, face: [52.6, 164.6], emote: 'talk', meshes: terrainMeshes, maxZ: 10, archId: 'kiran_flowers' },
+      { x: 52.6, y: 164.6, face: [51.3, 165.4], emote: 'talk', meshes: terrainMeshes, maxZ: 10, archId: 'rhea' },
       // Blue balcony outside stoop (elder Raghav Kaka)
-      { x: 52.4, y: 157.1, face: [54.2, 156.5], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'farmer' },
-      // Inside Terracotta Haveli (sleeved cottage host inside tile-cottage open rug area)
-      { x: tileSpot[0], y: tileSpot[1], z: tileSpot[2], face: [47.92, 166.12], emote: 'idle', isInterior: true, archId: 'villager' },
-      // Kabir's tapri tea stall (chaiwala behind counter + 2 customers in front, maxZ=4.5 avoids canopy)
-      { x: 72.0, y: 92.25, face: [72.0, 95.8], emote: 'talk', meshes: terrainMeshes, maxZ: 4.5 },
-      { x: 71.1, y: 95.6, face: [72.6, 95.4], emote: 'clap', meshes: terrainMeshes, maxZ: 6.5 },
-      { x: 72.8, y: 95.6, face: [71.1, 95.6], emote: 'talk', meshes: terrainMeshes, maxZ: 6.5 },
-      // Bazaar shops & chowk open lane (outside house footprint and >= 2.9m from [59, 116] camera)
-      { x: 57.2, y: 119.2, face: [58.1, 118.8], emote: 'talk', meshes: terrainMeshes, maxZ: 10 },
-      { x: 58.1, y: 118.8, face: [57.2, 119.2], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
-      // Below Vikram's balcony & chowk alley
-      { x: 76.8, y: 102.5, face: [74.5, 99.5], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
-      // River ghat steps (exact route height, clear of [67, 59] camera)
-      { x: ghatSpotA.x, y: ghatSpotA.y, z: ghatSpotA.z, face: [74.5, 53.5], emote: 'idle' },
-      { x: ghatSpotB.x, y: ghatSpotB.y, z: ghatSpotB.z, face: [ghatSpotA.x, ghatSpotA.y], emote: 'talk', archId: 'river_man' },
-      // East bank jungle pond
-      { x: 149.2, y: 107.6, face: [155.0, 108.8], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
-      // Temple terrace top & south open stone portico (maxZ=10.2 avoids portico roof)
-      { x: templeTop[0], y: templeTop[1] - 0.65, z: templeTop[2], face: [125.0, 68.0], emote: 'talk' },
-      { x: 128.6, y: 66.0, face: [130.5, 67.2], emote: 'clap', meshes: ghatMeshes, maxZ: 10.2 },
-      // Watchtower garden shade & outer road
-      { x: 41.6, y: 128.2, face: [43.0, 129.0], emote: 'idle', meshes: terrainMeshes, maxZ: 10 },
-      { x: 44.2, y: 130.6, face: [42.0, 128.5], emote: 'talk', meshes: terrainMeshes, maxZ: 10 },
+      { x: 52.4, y: 157.1, face: [54.2, 156.5], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'raghav_kaka' },
+      // Inside Terracotta Haveli (Savitri Dadi)
+      { x: tileSpot[0], y: tileSpot[1], z: tileSpot[2], face: [47.92, 166.12], emote: 'idle', isInterior: true, archId: 'savitri_dadi' },
+      // Kabir's tapri tea stall (Kabir behind counter + Munna & Sharmaji)
+      { x: 72.0, y: 92.25, face: [72.0, 95.8], emote: 'talk', meshes: terrainMeshes, maxZ: 4.5, archId: 'kabir' },
+      { x: 71.1, y: 95.6, face: [72.6, 95.4], emote: 'idle', meshes: terrainMeshes, maxZ: 6.5, archId: 'munna_tapri' },
+      { x: 72.8, y: 95.6, face: [71.1, 95.6], emote: 'talk', meshes: terrainMeshes, maxZ: 6.5, archId: 'sharmaji_postman' },
+      // Bazaar shops & chowk open lane (Sabziwali Aunty & Tailor Masterji)
+      { x: 57.2, y: 119.2, face: [58.1, 118.8], emote: 'talk', meshes: terrainMeshes, maxZ: 10, archId: 'sabziwali_aunty' },
+      { x: 58.1, y: 118.8, face: [57.2, 119.2], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'tailor_masterji' },
+      // Below Vikram's balcony & chowk alley (Vikram)
+      { x: 76.8, y: 102.5, face: [74.5, 99.5], emote: 'talk', meshes: terrainMeshes, maxZ: 10, archId: 'vikram' },
+      // River ghat steps (Lata with brass kalash & Aarav)
+      { x: ghatSpotA.x, y: ghatSpotA.y, z: ghatSpotA.z, face: [74.5, 53.5], emote: 'idle', archId: 'lata_waterbearer' },
+      { x: ghatSpotB.x, y: ghatSpotB.y, z: ghatSpotB.z, face: [ghatSpotA.x, ghatSpotA.y], emote: 'talk', archId: 'aarav' },
+      // East bank jungle pond (Ghat Mallah)
+      { x: 149.2, y: 107.6, face: [155.0, 108.8], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'ghat_mallah' },
+      // Temple terrace top & south open stone portico (Pujari Ji & Bhola)
+      { x: templeTop[0], y: templeTop[1] - 0.65, z: templeTop[2], face: [125.0, 68.0], emote: 'talk', archId: 'mandir_pujari' },
+      { x: 128.6, y: 66.0, face: [130.5, 67.2], emote: 'idle', meshes: ghatMeshes, maxZ: 10.2, archId: 'bhola_milkman' },
+      // Watchtower garden shade & outer road (Pinky & Bhola)
+      { x: 41.6, y: 128.2, face: [43.0, 129.0], emote: 'idle', meshes: terrainMeshes, maxZ: 10, archId: 'pinky_schoolgirl' },
+      { x: 44.2, y: 130.6, face: [42.0, 128.5], emote: 'talk', meshes: terrainMeshes, maxZ: 10, archId: 'bhola_milkman' },
     ];
 
     stationSpecs.forEach((sp, idx) => {
@@ -524,7 +537,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
         targetHeightM: arch.meta?.heightM || DEFAULT_HEIGHTS.human,
         instanceScale: s,
         tintHex: nextTint(idx + 3),
-        clipPrefs: [arch.meta?.idleClip, arch.meta?.talkClip],
+        clipPrefs: sp.emote === 'talk' ? ['Talk', arch.meta?.idleClip] : [arch.meta?.idleClip],
         clipFallbacks: clipMap[sp.emote] || ['idle'],
         phase: (idx * 0.27) % 1,
         timeScale: 0.90 + ((idx * 17) % 19) * 0.01,

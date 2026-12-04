@@ -713,10 +713,12 @@ function enhanceCharacterMaterial(root, opts = {}) {
   const hsl = { h: 0, s: 0, l: 0 };
 
   let isAnimal = Boolean(options.isAnimal) || clDetectAnimalRoot(root);
+  const preservePBR = Boolean(options.preservePBR);
   if (!root.userData) root.userData = {};
   root.userData.isAnimal = isAnimal;
+  if (preservePBR) root.userData.isStylizedCast = true;
 
-  const vibe = !isAnimal ? clResolveVibe(root, options.roleSeed ?? 0, options) : null;
+  const vibe = !isAnimal && !preservePBR ? clResolveVibe(root, options.roleSeed ?? 0, options) : null;
   if (!isAnimal && vibe) {
     root.userData.charVibe = vibe;
     root.userData.vibeId = vibe.id;
@@ -772,7 +774,12 @@ function enhanceCharacterMaterial(root, opts = {}) {
         let washMap = mat.map || null;
         let slotKey = 'other';
 
-        if (isEyeOrTeeth) {
+        if (preservePBR) {
+          slotKey = `pbr_${origName || 'mat'}`;
+          if (washMap && !washMap.colorSpace && THREE.SRGBColorSpace) {
+            washMap.colorSpace = THREE.SRGBColorSpace;
+          }
+        } else if (isEyeOrTeeth) {
           slotKey = 'eye';
         } else if (isHairOrHorn) {
           if (!isAnimal && /^hair(2|base)?$/i.test(origName)) {
@@ -843,13 +850,15 @@ function enhanceCharacterMaterial(root, opts = {}) {
         const hasVCols = Boolean(mat.vertexColors || (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color));
         const cacheKey = materialCache
           ? [
-              vibe ? vibe.id : 'plain',
+              preservePBR ? 'pbr' : (vibe ? vibe.id : 'plain'),
               slotKey,
               origName,
               targetColor.getHex(),
               washMap ? (washMap.uuid || washMap.id || 'tex') : 'notex',
               hasVCols ? 'vc1' : 'vc0',
               mat.side === THREE.DoubleSide ? 'ds1' : 'ds0',
+              mat.transparent ? 'tr1' : 'tr0',
+              Number(mat.opacity ?? 1).toFixed(2),
               useWatercolor ? 'wc' : 'std',
             ].join('|')
           : null;
@@ -867,6 +876,9 @@ function enhanceCharacterMaterial(root, opts = {}) {
             tint: targetColor.getHex(),
             vertexColors: hasVCols,
             doubleSide: mat.side === THREE.DoubleSide,
+            transparent: Boolean(mat.transparent),
+            opacity: mat.opacity !== undefined ? mat.opacity : 1,
+            depthWrite: mat.depthWrite,
             alphaTest: mat.alphaTest || 0,
             ...(options.watercolorOpts || {}),
             sunDirUniform: options.sunDirUniform || options.watercolorOpts?.sunDirUniform,
@@ -905,8 +917,10 @@ function enhanceCharacterMaterial(root, opts = {}) {
         if (washMap && !m.map) m.map = washMap;
         if (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color) m.vertexColors = true;
         if (m.map && !m.map.colorSpace && THREE.SRGBColorSpace) m.map.colorSpace = THREE.SRGBColorSpace;
-        m.roughness = isEyeOrTeeth ? 0.58 : (isSkinOrFur ? 0.80 : 0.86);
-        m.metalness = 0.0;
+        m.roughness = preservePBR && Number.isFinite(mat.roughness)
+          ? mat.roughness
+          : (isEyeOrTeeth ? 0.58 : (isSkinOrFur ? 0.80 : 0.86));
+        m.metalness = preservePBR && Number.isFinite(mat.metalness) ? mat.metalness : 0.0;
         if ('envMapIntensity' in m) m.envMapIntensity = isEyeOrTeeth ? 0.25 : 0.35;
 
         if (!m.userData) m.userData = {};

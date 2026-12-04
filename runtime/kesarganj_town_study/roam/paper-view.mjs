@@ -493,7 +493,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
           } else {
             kp_styleCastWithNames(root);
           }
-          if (faceRig && kp_isHumanCastRoot(root)) {
+          if (faceRig && opts?.faceRig !== false && !root?.userData?.isStylizedCast && kp_isHumanCastRoot(root)) {
             const attached = faceRig.attach(root, {
               roleSeed,
               mode: 'talk',
