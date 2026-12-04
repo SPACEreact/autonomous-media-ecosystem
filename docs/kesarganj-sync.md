@@ -232,3 +232,14 @@ The founder shares screenshots of tools, repos and techniques. For each one, dec
     - Generate the tree leaf and wood meshes (leaf0–7, peepal, wood, about 9 MB raw) in code from a seed, as Abyssal does for kelp.
     - Build the terrain from a small heightmap.
     - Make the quality ladder adaptive. The look techniques are listed in `docs/kesarganj-roadmap.md`.
+- **Film tier, physics and river (2026-12-04, from the founder's "eye watering" brief):**
+  - **Lighting:** film mode adds a 6-level Karis bloom pyramid, screen-space god rays marched from the sun, and a 4096 shadow map centred on the shot focus. Roam mode keeps 1024.
+  - **Cloth (`roam/cloth-physics.mjs`):** the clothesline is now a Verlet rope carrying seven cloth garments (dupattas folded over the rope, kurtas and towels pegged), with drag from `sampleWind`.
+  - **Caustics:** sun-projected caustics play on the ghat steps and the shallow riverbed (`dream-look.mjs`).
+  - **Cast in films:** the 16 stylized cast rigs can now act in films, using clip-driven walk, idle and talk, and turning the whole body to look at someone.
+  - **New actions:** `talk`, `hide`, `lie` and `wave`, plus the expressions `speak`, `angry`, `scorn` and `ashamed`.
+  - **Props:** scripts take `props` (GLB cars driven along keyed points, with spinning wheels, dust, slew and an impact). With `town: 'hide'`, the ambient residents are cleared from the set.
+- **"आईना" (founder-supplied story, 2026-12-04):** shot as six scripts in `roam/film-aaina.mjs`. Subtitles and act cards are in `roam/films/aaina.json`, and `roam/tooling/film/assemble_film.py` assembles the film. Cars come from `roam/tooling/props/make_car.py`, an original procedural sedan in intact, crashed and dark variants; the GLBs are deployed to gh-pages `models/props/`.
+  - Dialogue is shown as Hindi subtitles. There is no voice track.
+  - The repository has no rain, engine or crash audio, so those moments carry only the existing ambience.
+  - The tractor in part 2 is off-screen. Ramdin flags it down.

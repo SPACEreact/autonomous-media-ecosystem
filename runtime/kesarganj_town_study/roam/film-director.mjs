@@ -97,7 +97,65 @@ const FILM_SCRIPTS = {
         from: { at: [70.25, 175.9, 1.9] }, to: { at: [69.9, 176.6, 2.5] }, look: { actor: 'farmer', bone: 'head' }, lookTo: { at: [71.8, 172.4, 1.9] }, focus: { actor: 'farmer', bone: 'head' }, follow: 0.6, fadeOut: 1.4 },
     ],
   },
+  // Four townsfolk share one dawn at the ghat: the water-bearer comes down the steps, the boatman
+  // waits at the jetty, the priest watches the river, and a schoolgirl runs past to the boat.
+  'ghat-dawn': {
+    title: 'Ghat at Dawn',
+    tod: [6.35, 6.9], todSpan: 46, weather: 'clear', palette: 'golden', grade: 'morning', rays: 1, bloom: 0.11,
+    marks: {
+      lane: [60.55, 65.4], ghatTop: [67.0, 59.0], edge: [70.4, 56.25], jetty: [74.6, 52.4], girlStop: [72.6, 54.5],
+      pujariSpot: [65.6, 61.2], river: [80.0, 60.0, 1.4], far: [84.0, 50.0, 1.6],
+    },
+    actors: [
+      { id: 'lata', arch: 'lata_waterbearer', start: 'lane', yaw: -0.7, timeline: [
+        { do: 'idle', dur: 0.8 },
+        { do: 'walk', to: 'ghatTop', speed: 0.95 },
+        { do: 'walk', to: 'edge', speed: 0.8 },
+        { do: 'look', at: 'river', dur: 6 },
+        { do: 'talk', at: 'mallah', dur: 12 },
+        { do: 'look', at: 'far', dur: 30 },
+      ] },
+      { id: 'mallah', arch: 'ghat_mallah', start: 'jetty', yaw: 2.39, timeline: [
+        { do: 'look', at: 'far', dur: 12 },
+        { do: 'look', at: 'lata', dur: 9 },
+        { do: 'talk', at: 'lata', dur: 12 },
+        { do: 'look', at: 'pinky', dur: 30 },
+      ] },
+      { id: 'pujari', arch: 'mandir_pujari', start: 'pujariSpot', yaw: -0.15, timeline: [
+        { do: 'look', at: 'river', dur: 20 },
+        { do: 'look', at: 'lata', dur: 8 },
+        { do: 'look', at: 'river', dur: 30 },
+      ] },
+      { id: 'pinky', arch: 'pinky_schoolgirl', start: [64.0, 73.6], yaw: -1.3, timeline: [
+        { do: 'idle', dur: 9.5 },
+        { do: 'walk', to: 'ghatTop', speed: 1.75 },
+        { do: 'walk', to: 'girlStop', speed: 1.5 },
+        { do: 'talk', at: 'mallah', dur: 30 },
+      ] },
+    ],
+    shots: [
+      { dur: 6.0, name: 'river establishing', lens: 'anamorphic', mm: 24, fstop: 5.6,
+        from: { at: [83.0, 64.5, 5.0] }, to: { at: [79.5, 62.0, 3.0] }, look: { at: [67.0, 60.0, 1.4] }, lookTo: { at: [66.0, 61.5, 1.6] }, focus: { at: [67.0, 60.0, 1.4] } },
+      { dur: 6.0, name: 'water-bearer descends', lens: 'cooke', mm: 50, fstop: 2.8,
+        from: { actor: 'lata', offset: [3.4, 1.6, 1.45] }, look: { actor: 'lata', bone: 'chest' }, focus: { actor: 'lata', bone: 'head' }, follow: 0.55 },
+      { dur: 4.0, name: 'boatman waits', lens: 'cooke', mm: 65, fstop: 2.8, focusSnap: true, handheld: 0.2,
+        from: { actor: 'mallah', offset: [2.2, -1.1, 1.55] }, look: { actor: 'mallah', bone: 'face' }, focus: { actor: 'mallah', bone: 'face' }, follow: 0.3 },
+      { dur: 5.0, name: 'run to the river', lens: 'cooke', mm: 35, fstop: 2.8,
+        from: { at: [62.6, 63.8, 1.3] }, to: { at: [63.4, 63.0, 1.3] }, look: { actor: 'pinky', bone: 'chest' }, focus: { actor: 'pinky', bone: 'head' }, follow: 0.3 },
+      { dur: 5.0, name: 'priest on the steps', lens: 'cooke', mm: 85, fstop: 2.0, focusSnap: true,
+        from: { actor: 'pujari', offset: [3.2, 0.9, 1.6] }, look: { actor: 'pujari', bone: 'face' }, focus: { actor: 'pujari', bone: 'face' }, follow: 0.4,
+        rack: { to: { actor: 'lata', bone: 'head' }, after: 2.6, dur: 1.1 } },
+      { dur: 6.0, name: 'at the water', lens: 'anamorphic', mm: 35, fstop: 2.8,
+        orbit: { actor: 'lata', radius: 3.2, height: 1.45, fromDeg: -40, degPerSec: 6 }, look: { actor: 'lata', bone: 'chest' }, focus: { actor: 'lata', bone: 'face' } },
+      { dur: 6.0, name: 'conversation', lens: 'cooke', mm: 50, fstop: 2.0,
+        from: { actor: 'lata', offset: [-1.1, 0.55, 1.62] }, look: { actor: 'mallah', bone: 'face' }, focus: { actor: 'mallah', bone: 'face' }, follow: 0.5 },
+      { dur: 7.0, name: 'ghat wide', lens: 'anamorphic', mm: 28, fstop: 5.6,
+        from: { at: [65.5, 64.0, 2.2] }, to: { at: [63.5, 66.0, 6.5] }, look: { at: [71.5, 55.5, 1.0] }, lookTo: { at: [74.0, 54.0, 1.2] }, focus: { at: [71.5, 55.5, 1.0] }, fadeOut: 2.0 },
+    ],
+  },
 };
+
+if (typeof AAINA_FILMS !== 'undefined') Object.assign(FILM_SCRIPTS, AAINA_FILMS);
 
 // -------------------------------------------------------------------------------------------
 function createFilmDirector(ctx) {
@@ -485,6 +543,8 @@ function createFilmDirector(ctx) {
     calm: { brow: 0, smile: 0.1, squint: 0.05 }, content: { brow: 0.15, smile: 0.45, squint: 0.15 },
     smile: { brow: 0.25, smile: 0.9, squint: 0.3 }, focused: { brow: -0.55, smile: -0.1, squint: 0.3 },
     tired: { brow: 0.35, smile: -0.35, squint: 0.4, open: 0.35 }, worried: { brow: 0.7, smile: -0.5, squint: 0.1 },
+    speak: { brow: 0.1, smile: 0.1, squint: 0.1, open: 0.6, talk: 1 }, scorn: { brow: -0.45, smile: -0.45, squint: 0.35 },
+    angry: { brow: -0.85, smile: -0.55, squint: 0.45, open: 0.7, talk: 1 }, ashamed: { brow: 0.75, smile: -0.45, squint: 0.25 },
   };
 
   function makeActor(spec, kit) {
@@ -501,10 +561,10 @@ function createFilmDirector(ctx) {
     root.traverse((o) => { if (o.isBone) { bones[norm(o.name)] = o; rest.push([o, o.quaternion.clone(), o.position.clone()]); } });
     const B = (...names) => { for (const n of names) { const b = bones[norm(n)]; if (b) return b; } return null; };
     const sk = {
-      hips: B('Hips'), abdomen: B('Abdomen'), torso: B('Torso'), chest: B('Chest', 'Torso'), neck: B('Neck'), head: B('Head'),
-      shR: B('Shoulder.R'), uaR: B('UpperArm.R'), laR: B('LowerArm.R'), hR: B('Wrist.R', 'Palm.R'),
-      shL: B('Shoulder.L'), uaL: B('UpperArm.L'), laL: B('LowerArm.L'), hL: B('Wrist.L', 'Palm.L'),
-      ulL: B('UpperLeg.L'), llL: B('LowerLeg.L'), ftL: B('Foot.L'), ulR: B('UpperLeg.R'), llR: B('LowerLeg.R'), ftR: B('Foot.R'),
+      hips: B('Hips'), abdomen: B('Abdomen'), torso: B('Torso'), chest: B('Chest', 'Torso', 'DEF-Chest', 'DEF-Spine3'), neck: B('Neck', 'DEF-Neck'), head: B('Head', 'DEF-Head'),
+      shR: B('Shoulder.R'), uaR: B('UpperArm.R'), laR: B('LowerArm.R'), hR: B('Wrist.R', 'Palm.R', 'DEF-Wrist.R', 'DEF-Hand.R'),
+      shL: B('Shoulder.L'), uaL: B('UpperArm.L'), laL: B('LowerArm.L'), hL: B('Wrist.L', 'Palm.L', 'DEF-Wrist.L', 'DEF-Hand.L'),
+      ulL: B('UpperLeg.L'), llL: B('LowerLeg.L'), ftL: B('Foot.L', 'DEF-Foot.L'), ulR: B('UpperLeg.R'), llR: B('LowerLeg.R'), ftR: B('Foot.R', 'DEF-Foot.R'),
       fingersR: ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => [1, 2, 3].map((k) => B(f + k + '.R')).filter(Boolean)),
       fingersL: ['Index', 'Middle', 'Ring', 'Pinky'].map((f) => [1, 2, 3].map((k) => B(f + k + '.L')).filter(Boolean)),
       thumbR: [1, 2, 3].map((k) => B('Thumb' + k + '.R')).filter(Boolean), thumbL: [1, 2, 3].map((k) => B('Thumb' + k + '.L')).filter(Boolean),
@@ -515,7 +575,7 @@ function createFilmDirector(ctx) {
     const clips = arch.gltf.animations || [];
     const clip = (re) => clips.find((c) => re.test(c.name));
     const acts = {};
-    for (const [k, re] of [['idle', /idle/i], ['walk', /walk/i], ['wave', /wave/i]]) {
+    for (const [k, re] of [['idle', /idle/i], ['walk', /walk/i], ['wave', /wave/i], ['talk', /talk/i]]) {
       const c = clip(re); if (!c) continue;
       const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); acts[k] = a;
     }
@@ -544,6 +604,7 @@ function createFilmDirector(ctx) {
       holder.traverse((o) => { if (/^vibe-hand[RL]-/.test(o.name || '') && !/bangles/.test(o.name)) o.visible = false; });
     }
     const A = {
+      stylized: !B('Hips'),            // Blender Studio cast rigs (DEF-* bones): clip-driven body, whole-body turns to look/talk
       spec, entry, holder, root, sk, rest, mixer, acts, stride, contacts, prop,
       pos: new V3(), yaw: spec.yaw ?? 0, speed: 0, queue: (spec.timeline || []).map((c) => ({ ...c })), cmd: null, cmdT: 0,
       path: null, pathS: 0, walkPhase: 0, walkW: 0, propMode: spec.propMode || 'none', face: 'calm', faceCur: { ...EXPR.calm },
@@ -554,8 +615,88 @@ function createFilmDirector(ctx) {
     return A;
   }
 
+  // ------------------------------------------------------------------------------------------
+  // Props: GLB set pieces (cars) placed on a mark or driven along keyed [t, x, y] points.
+  // Height and pitch follow the baked ground; wheels named wheel_* spin with distance travelled.
+  // `show: [t0, t1]` limits when a prop exists (a crashed car replaces the moving one on impact).
+  const propCache = {};
+  function loadProp(url) {
+    if (!propCache[url]) propCache[url] = new Promise((res, rej) => new window.KesarganjGLTFLoader().load(url, res, undefined, rej));
+    return propCache[url];
+  }
+  function propsReady(script) {
+    const need = (script.props || []).map((p) => p.glb);
+    if (!need.length || need.every((u) => propCache[u]?.done)) return true;
+    if (!F.propsLoading) {
+      F.propsLoading = true;
+      Promise.all(need.map((u) => loadProp(u).then((g) => { propCache[u].done = g; })))
+        .catch((e) => F.events.push({ t: 0, type: 'prop-error', msg: String(e?.message || e) }))
+        .finally(() => { F.propsLoading = false; F.pendingName = script; });
+    }
+    return false;
+  }
+  function makeProp(spec) {
+    const g = propCache[spec.glb].done;
+    const holder = new THREE.Group(); holder.name = 'film-prop-' + spec.id;
+    const inner = g.scene.clone(true); inner.rotation.x = Math.PI / 2;          // glTF Y-up -> town Z-up
+    holder.add(inner);
+    const wheels = [];
+    inner.traverse((o) => {
+      if (/^wheel_/i.test(o.name)) wheels.push([o, o.quaternion.clone()]);
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+    scene.add(holder);
+    if (window.__kesarganjDream?.patchScene) window.__kesarganjDream.patchScene();
+    return { spec, holder, wheels, dist: 0, last: null, pitch: 0 };
+  }
+  function propPose(spec, t) {
+    const P = spec.path;
+    if (!P) { const m = resolveMark(spec.at); return [m[0], m[1], spec.yaw ?? 0]; }
+    if (t <= P[0][0]) return [P[0][1], P[0][2], P[0][3] ?? Math.atan2(P[1][2] - P[0][2], P[1][1] - P[0][1])];
+    let i = 0; while (i < P.length - 2 && t > P[i + 1][0]) i++;
+    const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+    const u = clamp((t - b[0]) / (c[0] - b[0]), 0, 1);
+    // Catmull-Rom position, eased speed at the last segment (braking)
+    const cr = (k, uu) => 0.5 * ((2 * b[k]) + (-a[k] + c[k]) * uu + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * uu * uu + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * uu * uu * uu);
+    const uu = i === P.length - 2 && spec.brake ? 1 - (1 - u) * (1 - u) : u;
+    const x = cr(1, uu), y = cr(2, uu), x2 = cr(1, Math.min(1, uu + 0.02)), y2 = cr(2, Math.min(1, uu + 0.02));
+    let yaw = Math.hypot(x2 - x, y2 - y) > 1e-5 ? Math.atan2(y2 - y, x2 - x) : (c[3] ?? Math.atan2(c[2] - b[2], c[1] - b[1]));
+    if (t >= P[P.length - 1][0] && P[P.length - 1][3] !== undefined) yaw = P[P.length - 1][3];
+    return [x, y, yaw + (spec.slew ? spec.slew * smooth((t - (spec.slewAt ?? 0)) / 0.5) : 0)];
+  }
+  function updateProp(R, dt) {
+    const s = R.spec, t = F.t;
+    const on = !s.show || (t >= s.show[0] && t < s.show[1]);
+    R.holder.visible = on; if (!on) return;
+    const [x, y, yaw] = propPose(s, t);
+    const fx = Math.cos(yaw), fy = Math.sin(yaw), half = s.half ?? 1.25;
+    const zf = F.nav.groundAt(x + fx * half, y + fy * half), zb = F.nav.groundAt(x - fx * half, y - fy * half);
+    const pitch = Math.atan2(zf - zb, 2 * half);
+    R.holder.position.set(x, y, (zf + zb) / 2 + (s.z ?? 0));
+    R.holder.rotation.order = 'ZYX'; R.holder.rotation.set(s.roll ?? 0, -pitch + (s.pitch ?? 0), yaw);
+    if (R.last) {
+      const d = Math.hypot(x - R.last[0], y - R.last[1]); R.dist += d;
+      for (const [w, q0] of R.wheels) { w.quaternion.copy(q0); w.rotateY(-R.dist / 0.30); }
+      // dust off the rear wheels on dirt at speed
+      const v = d / Math.max(dt, 1e-4);
+      if (s.dust && v > 3 && (R.dustT = (R.dustT || 0) + dt) > 0.12) {
+        R.dustT = 0;
+        const rp = new V3(x - fx * 1.3, y - fy * 1.3, F.nav.groundAt(x - fx * 1.3, y - fy * 1.3));
+        detail.impact(rp, new V3(-fx, -fy, 0.2), Math.min(1, v / 12) * s.dust);
+      }
+    }
+    if (s.impactAt !== undefined && !R.hit && t >= s.impactAt) {
+      R.hit = true;
+      const fp = new V3(x + fx * 2.1, y + fy * 2.1, F.nav.groundAt(x + fx * 2.1, y + fy * 2.1) + 0.4);
+      detail.impact(fp, new V3(-fx, -fy, 0.6), 1); detail.impact(fp, new V3(fy, -fx, 0.4), 0.8);
+      F.events.push({ t, type: 'impact', actor: s.id });
+    }
+    R.last = [x, y];
+  }
+
   function resolveMark(m) {
     if (Array.isArray(m)) return m;
+    if (typeof m === 'string' && F.actors) { const A = F.actors.find((a) => a.spec.id === m); if (A) return [A.pos.x, A.pos.y, 1.55]; }
     if (typeof m === 'string' && F.marks[m]) return F.marks[m];
     return null;
   }
@@ -623,6 +764,9 @@ function createFilmDirector(ctx) {
         const dur = c.do === 'hoe' ? c.strokes * STROKE_SEC : c.dur || 1;
         if (A.cmdT >= dur) A.cmd = null;
         mode = c.do;
+        // cast rigs turn the whole body toward who/what they look at or talk to
+        if (A.stylized && c.at && (c.do === 'look' || c.do === 'talk')) { const at = resolveMark(c.at); if (at) wantYaw = Math.atan2(at[1] - A.pos.y, at[0] - A.pos.x); }
+        if (c.faceYaw !== undefined && c.do !== 'walk' && c.do !== 'step') wantYaw = c.faceYaw;
       }
     }
     // locomotion
@@ -646,7 +790,9 @@ function createFilmDirector(ctx) {
     if (A.acts.walk) { A.acts.walk.setEffectiveWeight(A.walkW); A.acts.walk.timeScale = rate; }
     const waving = mode === 'wave';
     if (A.acts.wave) A.acts.wave.setEffectiveWeight(waving ? 1 - A.walkW : 0);
-    if (A.acts.idle) A.acts.idle.setEffectiveWeight(Math.max(0, 1 - A.walkW - (waving ? 1 : 0)));
+    A.talkW = (A.talkW || 0) + ((mode === 'talk' && A.acts.talk ? 1 : 0) - (A.talkW || 0)) * Math.min(1, dt * 4);
+    if (A.acts.talk) A.acts.talk.setEffectiveWeight(A.talkW * (1 - A.walkW));
+    if (A.acts.idle) A.acts.idle.setEffectiveWeight(Math.max(0, 1 - A.walkW - (waving ? 1 : 0) - A.talkW * (1 - A.walkW)));
     // bones the clips do not key (abdomen, fingers, ...) must start each frame from rest,
     // or the procedural layers would accumulate frame over frame
     for (const [b, q, p] of A.rest) { b.quaternion.copy(q); b.position.copy(p); }
@@ -661,9 +807,13 @@ function createFilmDirector(ctx) {
         A.lastContact[i] = ph;
       });
     }
-    A.holder.position.copy(A.pos); A.holder.rotation.set(0, 0, A.yaw); A.holder.visible = true;
+    A.holder.position.copy(A.pos); A.holder.rotation.order = 'XYZ'; A.holder.rotation.set(0, 0, A.yaw);
+    A.holder.visible = !(c && c.do === 'hide');
+    if (c && c.do === 'lie') {                              // on the back, face up, head toward -forward
+      A.holder.rotation.order = 'ZYX'; A.holder.rotation.set(0, -Math.PI / 2, A.yaw); A.holder.position.z += 0.16;
+    }
     A.holder.updateMatrixWorld(true);
-    poseLayers(A, dt, mode, c);
+    if (!A.stylized) poseLayers(A, dt, mode, c);
     faceLayer(A, dt);
   }
 
@@ -866,7 +1016,8 @@ function createFilmDirector(ctx) {
     }
     const lidAdd = cur.squint * 0.28;
     if (rig.currentBlink < 0.5) { rig.upperLidL.rotation.x += lidAdd; rig.upperLidR.rotation.x += lidAdd; rig.lowerLidL.rotation.x -= lidAdd * 0.5; rig.lowerLidR.rotation.x -= lidAdd * 0.5; }
-    const open = clamp(cur.open || 0, 0, 1) * (0.5 + 0.5 * Math.sin(A.breath));
+    const open = want.talk ? clamp(cur.open || 0, 0, 1) * (0.2 + 0.8 * Math.abs(Math.sin(F.t * 10.7) * Math.sin(F.t * 3.9 + A.breath)))
+      : clamp(cur.open || 0, 0, 1) * (0.5 + 0.5 * Math.sin(A.breath));
     rig.mouthCavity.visible = open > 0.08; rig.mouthCavity.scale.set(0.9, Math.max(0.05, open * 0.6), 1);
     const w = 0.92 + cur.smile * 0.16;
     rig.upperLip.scale.set(w, 1, 1); rig.lowerLip.scale.set(w, 1, 1);
@@ -1278,11 +1429,13 @@ function createFilmDirector(ctx) {
     if (!script) throw new Error('Unknown film script: ' + nameOrScript);
     const kit = window.__kesarganjActorKit;
     if (!kit) { F.pendingName = nameOrScript; return false; }
+    if (!propsReady(script)) return false;
     stop();
     F.script = script; F.marks = { ...(script.marks || {}) }; F.t = 0; F.shotIdx = -1; F.events = []; F.adj = {}; occluders = null;
     F.curShot = undefined; F.curStart = 0; F.done = false;
     // nav region: everything the actors visit, plus margin
-    const pts = Object.values(F.marks).concat(script.actors.map((a) => resolveMark(a.start)));
+    const pts = Object.values(F.marks).concat(script.actors.map((a) => resolveMark(a.start)))
+      .concat((script.props || []).flatMap((p) => (p.path ? p.path.map((k) => [k[1], k[2]]) : [resolveMark(p.at)])));
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     const t0 = performance.now();
     F.nav = buildNav(Math.min(...xs) - 14, Math.min(...ys) - 14, Math.max(...xs) + 14, Math.max(...ys) + 14, 0.2);
@@ -1292,8 +1445,10 @@ function createFilmDirector(ctx) {
       const s = resolveMark(spec.start); A.pos.set(s[0], s[1], F.nav.groundAt(s[0], s[1])); A.yaw = spec.yaw ?? 0;
       return A;
     });
+    F.props = (script.props || []).map(makeProp);
+    window.__kesarganjFilmTown = script.town || 'keep';
     // macro detail around the work area
-    const work = F.marks.strip || resolveMark(script.actors[0].start);
+    const work = F.marks.work || F.marks.strip || resolveMark(script.actors[0].start);
     detail.useClodGeometry(window.__kesarganjFarmProps?.clodGeo);
     detail.scatter(F.nav, work[0], work[1], 4.5); detail.grp.visible = true;
     if (dream?.S) { dream.S.palette = script.palette || dream.S.palette; dream.S.weather = script.weather || 'clear'; if (!dream.S.on) dream.setOn(true); }
@@ -1304,6 +1459,8 @@ function createFilmDirector(ctx) {
   }
   function stop() {
     for (const A of F.actors) { A.holder.visible = false; A.holder.parent?.remove(A.holder); if (A.prop) scene.remove(A.prop); if (A.soilClump) scene.remove(A.soilClump); }
+    for (const R of (F.props || [])) scene.remove(R.holder);
+    F.props = []; window.__kesarganjFilmTown = 'keep';
     F.actors = []; F.active = false; detail.grp.visible = false;
     if (dream?.U?.uDrNearClear) dream.U.uDrNearClear.value = 0;
     camera.near = F.savedNear; camera.far = F.savedFar; camera.updateProjectionMatrix();
@@ -1321,6 +1478,7 @@ function createFilmDirector(ctx) {
       const u = clamp(F.t / (sc.todSpan || 60), 0, 1); window.__kesarganjCycle.setTime(sc.tod[0] + (sc.tod[1] - sc.tod[0]) * u);
     }
     for (const A of F.actors) updateActor(A, dt);
+    for (const R of (F.props || [])) updateProp(R, dt);
     const s = shotAt(F.t);
     const cut = s.i !== F.shotIdx; F.shotIdx = s.i;
     if (cut) F.events.push({ t: F.t, type: 'cut', shot: s.i, name: s.shot.name });

@@ -833,7 +833,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     document.body.append(fpsBadge, tog, dr);
   }
 
-  if (typeof window !== 'undefined') window.__kesarganjDream = { S, stats, PALETTES, ROLE_GRADE, setOn, resolvePalette, setZoom, get zoom() { return zoomTarget; }, U, roleU, postMat, renderer, refs, glowMat, get abyss() { return abyss; } };
+  if (typeof window !== 'undefined') window.__kesarganjDream = { S, stats, patchScene, PALETTES, ROLE_GRADE, setOn, resolvePalette, setZoom, get zoom() { return zoomTarget; }, U, roleU, postMat, renderer, refs, glowMat, get abyss() { return abyss; } };
   const castBudget = { count: 4, dist: 45 };
   // Film mode: same lighting prep, scene rendered into the caller's (depth-textured) target.
   function renderFilm(scenePass, cam, dt, time, glow, eye, target) {

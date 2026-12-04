@@ -40,6 +40,8 @@ Scripts live in `FILM_SCRIPTS` in `film-director.mjs`.
   - `walk` and `step` (`to`, `speed`, `faceYaw`)
   - `ready`, `hoe` (`strokes`)
   - `wipeBrow`, `inspectSoil`
+  - `talk` (`at`: a mark or actor id; plays the cast rig's Talk clip), `wave`, `hide` (off set), `lie` (on the back)
+  - Expressions: `calm`, `content`, `smile`, `focused`, `tired`, `worried`, `speak`, `angry`, `scorn`, `ashamed`
   - Any action can take `face` to set an expression.
 - **Shots** set:
   - lens and grade: `lens`, `mm`, `fstop`
@@ -47,6 +49,11 @@ Scripts live in `FILM_SCRIPTS` in `film-director.mjs`.
   - framing and focus: `look`/`lookTo`, `focus`, `rack`, `fadeOut`
   - Look and focus targets can name an actor bone: `head`, `face`, `chest`, `hands`, `handR`, `handL` or `blade`, or an actor-relative point (`actor` plus `at` in forward/left/up metres). `focusSnap` locks focus to the target with no lag.
   - If a wall, trunk or crop blocks the line of sight, the camera solver swings and lifts the camera until the subject is clear.
+
+- **`actors[].arch`** is any cast id from `models/cast_manifest.json`: `farmer` (full IK, tools, face rig) or one of the 16 stylized cast rigs (clip-driven body, turns to look and talk).
+- **`props`**: GLB set pieces, either placed (`at`, `yaw`) or driven (`path: [[t, x, y], ...]`, `brake`, `dust`, `slew`). They are shown during `show: [t0, t1]`, and `impactAt` throws debris. Wheels named `wheel_*` spin.
+- **`town: 'hide'`** clears the ambient residents so only the cast is on set.
+- **Multi-part films**: write one script per scene, list the scenes with subtitles and act cards in `films/<name>.json`, render each with `film-shoot.cjs`, then run `python3 tooling/film/assemble_film.py films/<name>.json <parts_dir> out.mp4`. `films/aaina.json` is the worked example.
 
 ## Limits
 

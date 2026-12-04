@@ -407,7 +407,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       pendingDt: 0,
       baseZ: groundZ ?? 0,
       isFilmActor: Boolean(isFilmActor),
-      isHuman: Boolean(isHuman),
+      isHuman: Boolean(isHuman || archetype?.meta?.__human),
       isStylized: Boolean(isStylized),
       baseCastShadow: Boolean(castShadow),
       meshes: entryMeshes,
@@ -884,7 +884,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
             const id = meta.id || `human_${i}`;
             state.loadedModels.push(`human:${id}`);
             state.loadedModelCount = state.loadedModels.length;
-            humanPool.push({ meta, gltf });
+            humanPool.push({ meta: { ...meta, __human: true }, gltf });
           }
         } catch (err) {
           state.errors.push(`human:${meta?.id || i}: ${err?.message || err}`);
@@ -1005,6 +1005,8 @@ function createCastPopulation(scene, index, world, helpers = {}) {
         }
         continue;
       }
+      // a film that casts its own townsfolk clears the ambient residents from the set
+      if (entry.isHuman && typeof window !== 'undefined' && window.__kesarganjFilmTown === 'hide') { entry.holder.visible = false; continue; }
 
       if (!eye || needsInitialTick) {
         nearAmbient.push({ entry, sortKey: 0, d2: 0 });
