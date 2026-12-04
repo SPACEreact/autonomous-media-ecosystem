@@ -39,11 +39,34 @@ function getMeshBuffer(){
     cachedMeshBuf=window.__DEV_MESH_BUFFER;
     return cachedMeshBuf;
   }
-  const raw=atob(elm('mesh-data').textContent.trim());
+  const node=elm('mesh-data');
+  const raw=atob(node.textContent.trim());
   const buf=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);
-  cachedMeshBuf=buf.buffer;
+  cachedMeshBuf=node.getAttribute&&node.getAttribute('data-enc')==='kz1'?decodeMeshKz1(buf,index.objects,+node.getAttribute('data-bytes')):buf.buffer;
   return cachedMeshBuf;
+}
+
+// Inverse of mesh_codec.py: byte-plane, zigzag, delta streams back to the mesh.bin layout.
+function decodeMeshKz1(enc,objects,nbytes){
+  const out=new ArrayBuffer(nbytes);let at=0;
+  const stream=(n,emit)=>{
+    const b0=at,b1=at+n,b2=at+2*n,b3=at+3*n;let acc=0;
+    for(let k=0;k<n;k++){
+      const u=(enc[b0+k]|enc[b1+k]<<8|enc[b2+k]<<16|enc[b3+k]<<24)>>>0;
+      acc+=(u>>>1)^-(u&1);emit(k,acc);
+    }
+    at+=n*4;
+  };
+  for(const o of objects){
+    const n=o.vc,P=new Float32Array(out,o.p,n*3),C=new Uint8Array(out,o.c,n*4),I=new Uint32Array(out,o.i,o.ic);
+    for(let a=0;a<3;a++)stream(n,(k,v)=>{P[k*3+a]=v/1000;});
+    for(let ch=0;ch<4;ch++){let acc=0;const base=at+ch*n;for(let k=0;k<n;k++){acc=(acc+enc[base+k])&255;C[k*4+ch]=acc;}}
+    at+=n*4;
+    stream(o.ic,(k,v)=>{I[k]=v;});
+  }
+  if(at!==enc.length)throw new Error('mesh-data decode size mismatch');
+  return out;
 }
 
 function start3D(){

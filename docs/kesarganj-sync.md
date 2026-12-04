@@ -219,3 +219,16 @@ The founder shares screenshots of tools, repos and techniques. For each one, dec
 - **Founder instruction (2026-12-03):** every push also goes to `main` and the live gh-pages site.
 - **Blender diorama render (done):** `roam/tooling/blender/` exports the live scene from the browser, rebuilds it in Blender (about 673k triangles) and renders the diorama camera with Cycles. The ground colour comes from a top-down capture of the game's painted ground shader, projected back onto the terrain. The film API now exposes `scene` and `camera` for this hand-off.
 - **Crown-cloud leaf normals (done, from a founder reference video):** every leaf card on a tree now shades with the normal of its whole crown cloud instead of its own flat card. Each canopy instance carries `aCrown` (crown centre and radius), and `kp_makeMaterial({ cloudNormalAttr })` derives the normal from it in the vertex shader, both for the paper lighting and for three.js lights. Crowns now read as one soft painted volume, with sunlit tops and cool undersides. Not adopted from the video: growing branches into crown lobes. Our trunks come from the baked town meshes, so that would mean regenerating the trees.
+- **Abyssal Garden (Noniv/abyssal-garden, MIT): what makes it work, and what we took (2026-12-04).** It fits a live ocean in one 96 KB HTML file because it ships code, not data:
+  - The seabed is sculpted on the GPU at load.
+  - Kelp, rocks, fish, the ship and the whale tail are generated from maths.
+  - Sound is synthesised live.
+  - Quality steps down resolution, then draw distance, to hold 60 fps.
+
+  Our page was 9.8 MB to download, and 8.7 MB of that was the town mesh as raw float32 in base64.
+  - **Done (mesh encoding):** `roam/mesh_codec.py` encodes the mesh with 1 mm positions, delta and zigzag coding, and byte planes. `app.mjs` (`decodeMeshKz1`) decodes it back to the same buffer layout.
+  - **Result:** the download is now 5.65 MB, 42% smaller. Colours and indices are exact, positions are within 0.5 mm, and the render is the same as before.
+  - **Next, in the same spirit:**
+    - Generate the tree leaf and wood meshes (leaf0–7, peepal, wood, about 9 MB raw) in code from a seed, as Abyssal does for kelp.
+    - Build the terrain from a small heightmap.
+    - Make the quality ladder adaptive. The look techniques are listed in `docs/kesarganj-roadmap.md`.

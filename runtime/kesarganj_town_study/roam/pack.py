@@ -104,7 +104,16 @@ html = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <div id="menu"></div>
 </div>'''
 html += payload('route-data', route) + payload('mesh-index', mesh) + payload('foot-data', walk)
-html += '<script type="text/plain" id="mesh-data">' + base64.b64encode(blob).decode() + '</script>'
+import sys; sys.path.insert(0, str(s)); import mesh_codec
+enc = mesh_codec.encode(blob, mesh['objects'])
+check = mesh_codec.decode(enc, mesh['objects'], len(blob))
+import numpy as _np
+_a, _b = _np.frombuffer(blob, _np.uint8), _np.frombuffer(check, _np.uint8)
+for o in mesh['objects']:   # colours and indices exact, positions within 0.5 mm
+    assert check[o['c']:o['c'] + o['vc'] * 4] == blob[o['c']:o['c'] + o['vc'] * 4] and check[o['i']:o['i'] + o['ic'] * 4] == blob[o['i']:o['i'] + o['ic'] * 4]
+    _pa = _np.frombuffer(blob, _np.float32, o['vc'] * 3, o['p']); _pb = _np.frombuffer(check, _np.float32, o['vc'] * 3, o['p'])
+    assert float(_np.abs(_pa - _pb).max(initial=0)) <= 0.00051
+html += '<script type="text/plain" id="mesh-data" data-enc="kz1" data-bytes="' + str(len(blob)) + '">' + base64.b64encode(enc).decode() + '</script>'
 html += '<script type="module">' + code + '</script></body></html>'
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(html, encoding='utf-8')
