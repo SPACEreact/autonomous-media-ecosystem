@@ -115,6 +115,9 @@ function createWatercolorMaterial(opts = {}) {
   const glowUniform = opts.glowUniform || { value: 0.50 };
   const lanternsUniform = opts.lanternsUniform || { value: getSharedWatercolorLanterns() };
   const uvRectAttr = opts.uvRectAttr ? (typeof opts.uvRectAttr === 'string' ? opts.uvRectAttr : 'aUvRect') : null;
+  // Crown-cloud normals: each leaf card shades with the normal of its whole crown cloud (per-instance
+  // centre xyz + radius w), not its own flat card, so a crown reads as one soft painted volume.
+  const cloudNormalAttr = opts.cloudNormalAttr ? (typeof opts.cloudNormalAttr === 'string' ? opts.cloudNormalAttr : 'aCrown') : null;
   const hasEdgeMap = Boolean(opts.edgeMap);
   const hasSecondWash = Boolean(opts.secondWashMap);
   const worldScale =
@@ -135,6 +138,7 @@ function createWatercolorMaterial(opts = {}) {
     hasSecondWash ? 'm' : '0',
     hasDeckleRim ? 'r' : '0',
     uvRectAttr ? 'a' : '0',
+    cloudNormalAttr ? 'c' : '0',
     hasWind ? (opts.windOpts?.cacheKey || 'wd') : '0',
   ].join('-');
 
@@ -163,7 +167,7 @@ function createWatercolorMaterial(opts = {}) {
       });
     }
 
-    const vertAttrDecl = uvRectAttr ? `attribute vec4 ${uvRectAttr};\n` : '';
+    const vertAttrDecl = (uvRectAttr ? `attribute vec4 ${uvRectAttr};\n` : '') + (cloudNormalAttr ? `attribute vec4 ${cloudNormalAttr};\n` : '');
     shader.vertexShader =
       vertAttrDecl +
       'varying vec3 wpWorldPos;\nvarying vec3 wpWorldNormal;\n' +
@@ -192,8 +196,24 @@ function createWatercolorMaterial(opts = {}) {
         wpWorldPos = (modelMatrix * wpLocalPos).xyz;
         vec3 wpWN = (modelMatrix * vec4(wpLocalNorm, 0.0)).xyz;
         wpWorldNormal = wpWN / max(length(wpWN), 0.0001);
+        ${cloudNormalAttr ? `
+        {
+          vec3 wpCloudC = (modelMatrix * vec4(${cloudNormalAttr}.xyz, 1.0)).xyz;
+          vec3 wpCloudN = wpWorldPos - wpCloudC;
+          wpCloudN.z += ${cloudNormalAttr}.w * 0.30;
+          wpCloudN = wpCloudN / max(length(wpCloudN), 0.0001);
+          wpWorldNormal = normalize(mix(wpWorldNormal, wpCloudN, 0.88));
+          vNormal = normalize((viewMatrix * vec4(wpWorldNormal, 0.0)).xyz);
+        }` : ''}
       }`
     );
+    if (cloudNormalAttr) {
+      shader.fragmentShader = '#define WP_CLOUD_NORMAL\n' + shader.fragmentShader.replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        normal = normalize(vNormal);`
+      );
+    }
 
     const fragUniforms = `
       varying vec3 wpWorldPos;
@@ -416,7 +436,9 @@ function createWatercolorMaterial(opts = {}) {
       `#include <lights_fragment_end>
       {
         vec3 wpN = wpWorldNormal / max(length(wpWorldNormal), 0.0001);
+        #ifndef WP_CLOUD_NORMAL
         if (!gl_FrontFacing) wpN = -wpN;
+        #endif
         vec3 wpV = (cameraPosition - wpWorldPos);
         float wpCamDist = length(wpV);
         wpV = wpV / max(wpCamDist, 0.0001);

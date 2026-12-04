@@ -905,6 +905,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       ry: (rng() - 0.5) * 0.24,
       yaw: rng() * Math.PI * 2,
       tint: coreTint,
+      crown: [c.x, c.y, c.z, outerScale],
     });
 
     // Tiered layered watercolor foliage rosettes across the WHOLE TOWN (zero bare trunks, capped <= 2500 for 60+ FPS)
@@ -943,6 +944,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
         ry: (rng() - 0.5) * 0.78,
         yaw: ang + (rng() - 0.5) * 1.15,
         tint: rTint,
+        crown: [c.x, c.y, c.z, outerScale],
       });
     }
   }
@@ -950,6 +952,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   const canopyGeo = kp_buildSculptedPaperCanopyGeo();
   const canopyMat = kp_makeMaterial({
     role: 'canopy',
+    cloudNormalAttr: 'aCrown',
     washMap: paperTex ? paperTex.watercolorMeadow : null,
     paperMap: paperMap,
     tint: 0xffffff,
@@ -973,6 +976,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   canopyMesh.frustumCulled = false;
 
   const canopyPhases = new Float32Array(Math.max(1, canopyLobes.length));
+  const canopyCrowns = new Float32Array(Math.max(1, canopyLobes.length) * 4);
   for (let i = 0; i < canopyLobes.length; i++) {
     const it = canopyLobes[i];
     dummy.position.set(it.x, it.y, it.z);
@@ -983,7 +987,9 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     color.setHex(it.tint, THREE.SRGBColorSpace);
     canopyMesh.setColorAt(i, color);
     canopyPhases[i] = (i * 0.6180339887) % 1;
+    canopyCrowns.set(it.crown, i * 4);
   }
+  canopyGeo.setAttribute('aCrown', new THREE.InstancedBufferAttribute(canopyCrowns, 4));
   canopyGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(canopyPhases, 1));
   canopyMesh.instanceMatrix.needsUpdate = true;
   if (canopyMesh.instanceColor) canopyMesh.instanceColor.needsUpdate = true;
@@ -994,6 +1000,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   const rosetteGeo = kp_buildCanopyRosetteGeo();
   const rosetteMat = kp_makeMaterial({
     role: 'canopy',
+    cloudNormalAttr: 'aCrown',
     washMap: paperTex ? paperTex.paperCanopyAtlas : null,
     paperMap: paperMap,
     tint: 0xffffff,
@@ -1021,6 +1028,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
 
   const rosetteUvRects = new Float32Array(Math.max(1, canopyRosettes.length) * 4);
   const rosettePhases = new Float32Array(Math.max(1, canopyRosettes.length));
+  const rosetteCrowns = new Float32Array(Math.max(1, canopyRosettes.length) * 4);
   for (let i = 0; i < canopyRosettes.length; i++) {
     const it = canopyRosettes[i];
     dummy.position.set(it.x, it.y, it.z);
@@ -1036,7 +1044,9 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     rosetteUvRects[i * 4 + 2] = uvTile.uMax;
     rosetteUvRects[i * 4 + 3] = uvTile.vMax;
     rosettePhases[i] = (i * 0.3819660113) % 1;
+    rosetteCrowns.set(it.crown, i * 4);
   }
+  rosetteGeo.setAttribute('aCrown', new THREE.InstancedBufferAttribute(rosetteCrowns, 4));
   rosetteGeo.setAttribute('aUvRect', new THREE.InstancedBufferAttribute(rosetteUvRects, 4));
   rosetteGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(rosettePhases, 1));
   rosetteMesh.instanceMatrix.needsUpdate = true;
