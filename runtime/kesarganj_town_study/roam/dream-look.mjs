@@ -163,6 +163,23 @@ function createDreamLook(renderer, scene, camera, refs) {
             vec3 drBedCap = uDrWaterShallow * 0.30 + uDrShadowCol * 0.08;
             reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, min(reflectedLight.directDiffuse * 0.55, drBedCap), drSub);
             reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, min(reflectedLight.indirectDiffuse, drBedCap * 0.8), drSub);
+            // Caustics: the wavy surface focuses sunlight into a drifting net of bright lines on the ghat
+            // steps and the shallow bed. Two scrolling ridged-noise layers, min-combined, sampled where the
+            // sun ray through this point crossed the waterline; strongest in shallows, gone in the deep.
+            {
+              float drUw = 0.18 - drW.z;
+              if (drUw > 0.0 && drSub > 0.0) {
+                vec3 drS = normalize(uDrSun);
+                vec2 drCp = drW.xy + drS.xy / max(drS.z, 0.2) * drUw;
+                vec2 drQ1 = drCp * 1.45 + vec2(uDrTime * 0.21, uDrTime * 0.12);
+                vec2 drQ2 = drCp * 1.85 - vec2(uDrTime * 0.16, -uDrTime * 0.18) + 11.3;
+                float drN1 = (drNoise(drQ1) + 0.5 * drNoise(drQ1 * 2.07 + 3.1)) / 1.5;
+                float drN2 = (drNoise(drQ2) + 0.5 * drNoise(drQ2 * 2.11 + 7.7)) / 1.5;
+                float drC = min(pow(1.0 - abs(drN1 * 2.0 - 1.0), 6.0), pow(1.0 - abs(drN2 * 2.0 - 1.0), 6.0));
+                float drCm = smoothstep(0.0, 0.04, drUw) * exp(-drUw * 1.7) * drSub * (1.0 - smoothstep(14.0, 38.0, length(cameraPosition - drW)));
+                reflectedLight.directDiffuse += mix(uDrLitCol, uDrWaterShallow * 1.6, 0.25) * drC * drCm * 1.35 * uDrLightGain * (0.2 + 0.8 * drLitVis);
+              }
+            }
           #endif
           #ifdef DR_FOLIAGE
             vec3 drWN = normalize((vec4(drN, 0.0) * viewMatrix).xyz);           // world normal (z up)
