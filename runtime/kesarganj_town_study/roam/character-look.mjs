@@ -711,7 +711,7 @@ function clInjectPreservePbrClamp(mat) {
 
   const prevCompile = mat.onBeforeCompile;
   const prevKey = typeof mat.customProgramCacheKey === 'function' ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (prevKey ? prevKey() + '|pbr-albedo-clamp-v1' : 'pbr-albedo-clamp-v1');
+  mat.customProgramCacheKey = () => (prevKey ? prevKey() + '|pbr-albedo-clamp-v2' : 'pbr-albedo-clamp-v2');
 
   mat.onBeforeCompile = (shader, renderer) => {
     if (typeof prevCompile === 'function') {
@@ -725,14 +725,17 @@ function clInjectPreservePbrClamp(mat) {
         `#include <color_fragment>
         {
           // Clamp high-value pale khadi / skin / socks albedo before Dream Look lighting to prevent chalk blowout
+          // Soft knee from 0.42 to a 0.70 ceiling: pale khadi stays cloth-white without chalking,
+          // while skin and dyed cloth keep their full value range (the old hard 0.48 cap flattened
+          // every costume into the same beige).
           float pbrLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-          if (pbrLuma > 0.25) {
-            float pbrTargetL = 0.25 + (pbrLuma - 0.25) / (1.0 + (pbrLuma - 0.25) * 2.6);
-            pbrTargetL = min(pbrTargetL, 0.45);
+          if (pbrLuma > 0.42) {
+            float pbrTargetL = 0.42 + (pbrLuma - 0.42) / (1.0 + (pbrLuma - 0.42) * 3.2);
+            pbrTargetL = min(pbrTargetL, 0.70);
             vec3 pbrChroma = diffuseColor.rgb - vec3(pbrLuma);
-            diffuseColor.rgb = vec3(pbrTargetL) + pbrChroma * (pbrTargetL / max(pbrLuma, 0.0001)) * 1.12;
+            diffuseColor.rgb = vec3(pbrTargetL) + pbrChroma * (pbrTargetL / max(pbrLuma, 0.0001)) * 1.08;
           }
-          diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.0), vec3(0.48));
+          diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.0), vec3(0.78));
         }`
       );
     }
@@ -742,12 +745,11 @@ function clInjectPreservePbrClamp(mat) {
         `{
           // Soft exposure highlight rolloff after Dream Look + painterly rim passes
           float pbrOutL = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
-          if (pbrOutL > 0.48) {
-            float pbrNewL = 0.48 + (pbrOutL - 0.48) / (1.0 + (pbrOutL - 0.48) * 2.4);
-            pbrNewL = min(pbrNewL, 0.78);
+          if (pbrOutL > 0.62) {
+            float pbrNewL = 0.62 + (pbrOutL - 0.62) / (1.0 + (pbrOutL - 0.62) * 2.0);
+            pbrNewL = min(pbrNewL, 0.92);
             outgoingLight *= (pbrNewL / max(pbrOutL, 0.0001));
           }
-          outgoingLight = min(outgoingLight, vec3(0.84));
         }
         #include <opaque_fragment>`
       );
