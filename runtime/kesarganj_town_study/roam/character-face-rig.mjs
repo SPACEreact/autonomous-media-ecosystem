@@ -19,8 +19,9 @@ function frMakeRng(seed) {
 function frIsAnimalRoot(root) {
   if (!root) return false;
   if (root.userData && root.userData.isAnimal !== undefined) return Boolean(root.userData.isAnimal);
+  if (root.userData && root.userData.isStylizedCast) return false;
   let animal = false;
-  const animalRe = /(cow|bull|calf|dog|puppy|cat|kitten|goat|squirrel|peacock|peafowl|parrot|stork|bird|animalarmature|muzzle|hoof|hooves|horn|horns|beak|snout|wing_l|wing_r|fan_l|fan_r|goat_mat|cat_albedo|lambert2sg|eyes_pupil|tail_)/i;
+  const animalRe = /(cow|bull|calf|dog|puppy|cat|kitten|goat|squirrel|peacock|peafowl|parrot|stork|bird|animalarmature|muzzle|hoof|hooves|horn|horns|beak|snout|wing_l|wing_r|fan_l|fan_r|goat_mat|cat_albedo|lambert2sg|tail_)/i;
   if (typeof root.traverse === 'function') {
     root.traverse((o) => {
       if (animal || !o) return;

@@ -278,6 +278,14 @@ function createCastPopulation(scene, index, world, helpers = {}) {
     return a;
   }
 
+  const LOD_MAX_DIST = 45.0;
+  const LOD_MAX_DIST_SQ = LOD_MAX_DIST * LOD_MAX_DIST;
+  const LOD_FULL_COUNT = 4;
+  const LOD_MID_INTERVAL = 0.09;
+  const lodProjMatrix = new THREE.Matrix4();
+  const lodFrustum = typeof THREE.Frustum === 'function' ? new THREE.Frustum() : null;
+  const lodSphere = new THREE.Sphere(new THREE.Vector3(), 1.15);
+
   const walkers = [];
   const animActors = [];
   const flyers = [];
@@ -297,6 +305,8 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       castShadow = true,
       noNormalInk = false,
       groundZ = null,
+      isFilmActor = false,
+      isHuman = false,
     } = options;
 
     const cloneFn = typeof window.KesarganjCloneSkinned === 'function'
@@ -339,13 +349,17 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       state.mixerCount++;
     }
 
+    const entryMeshes = [];
     cloned.traverse((o) => {
+      if (o.isMesh) entryMeshes.push(o);
       if (o.isSkinnedMesh && o.skeleton) {
         o.updateMatrixWorld(true);
         o.skeleton.update();
       }
     });
     holder.updateMatrixWorld(true);
+    holder.userData.isCastActor = true;
+    if (isFilmActor) holder.userData.isFilmActor = true;
 
     let normScale = 1.0;
     const box = new THREE.Box3().setFromObject(yawPivot);
@@ -384,7 +398,21 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       preservePBR: isStylized,
       faceRig: !isStylized,
     });
-    const entry = { holder, yawPivot, mixer, hasClip: Boolean(clip), phase, pendingDt: 0, baseZ: groundZ ?? 0 };
+    const entry = {
+      holder,
+      yawPivot,
+      mixer,
+      hasClip: Boolean(clip),
+      phase,
+      pendingDt: 0,
+      baseZ: groundZ ?? 0,
+      isFilmActor: Boolean(isFilmActor),
+      isHuman: Boolean(isHuman),
+      isStylized: Boolean(isStylized),
+      baseCastShadow: Boolean(castShadow),
+      meshes: entryMeshes,
+      lodRank: 0,
+    };
     animActors.push(entry);
     return entry;
   }
@@ -396,7 +424,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
     const filmFarmer=createRiggedActor(farmerArch,{
       targetHeightM:farmerArch.meta?.heightM||DEFAULT_HEIGHTS.human,
       instanceScale:1, tintHex:0xb88d51, clipPrefs:[farmerArch.meta?.walkClip],
-      clipFallbacks:['walk','idle'],castShadow:true,groundZ:5.5,
+      clipFallbacks:['walk','idle'],castShadow:true,groundZ:5.5,isFilmActor:true,isHuman:true,
     });
     filmFarmer.holder.visible=false;
     const hoe=new THREE.Group();hoe.visible=false;
@@ -412,7 +440,12 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       walk(){hoe.visible=false;filmFarmer.yawPivot.rotation.x=0;},
     };
     // Film director builds its own scripted actors from the same archetypes and look pipeline.
-    if (typeof window !== 'undefined') window.__kesarganjActorKit = { humanPool, createRiggedActor };
+    if (typeof window !== 'undefined') {
+      window.__kesarganjActorKit = {
+        humanPool,
+        createRiggedActor: (arch, opts = {}) => createRiggedActor(arch, { ...opts, isFilmActor: true, isHuman: true }),
+      };
+    }
     const stylizedTown = humanPool.filter((a) => {
       const id = a.meta?.id ?? a.id;
       return Boolean(a.meta?.stylizedCast) && !['kabir', 'rhea', 'vikram', 'aarav'].includes(id);
@@ -462,6 +495,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
         castShadow: true,
         noNormalInk: true,
         groundZ: pose.z,
+        isHuman: true,
       });
       actor.holder.position.set(pose.x, pose.y, pose.z);
       actor.holder.rotation.z = spec.dir > 0 ? pose.yaw : pose.yaw + Math.PI;
@@ -544,6 +578,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
         castShadow: true,
         noNormalInk: true,
         groundZ: gz,
+        isHuman: true,
       });
       actor.holder.position.set(sp.x, sp.y, gz);
       const yaw = Math.atan2(sp.face[1] - sp.y, sp.face[0] - sp.x);
@@ -884,10 +919,11 @@ function createCastPopulation(scene, index, world, helpers = {}) {
 
   initCast();
 
-  function update(time, dt, eye, night = 0) {
+  function update(time, dt, eye, night = 0, camArg = null) {
     if (!loadedReady) return;
     const stepDt = Number.isFinite(dt) && dt > 0 ? Math.min(0.15, dt) : 1 / 60;
     const nightSlow = 1.0 - Math.min(0.35, Math.max(0, night) * 0.35);
+    const filmActive = typeof window !== 'undefined' && Boolean(window.__kesarganjFilm?.active);
 
     // 1. Patrol route walkers
     for (const w of walkers) {
@@ -915,6 +951,11 @@ function createCastPopulation(scene, index, world, helpers = {}) {
 
     // 2. Gentle wandering ground animals (cows, goats, dogs, squirrels)
     for (const a of wanderers) {
+      if (!needsInitialTick && eye) {
+        const dx = a.cx - eye[0];
+        const dy = a.cy - eye[1];
+        if (dx * dx + dy * dy > (LOD_MAX_DIST + 4) * (LOD_MAX_DIST + 4)) continue;
+      }
       const t = time * a.speed + a.phase;
       const nx = a.cx + Math.cos(t) * a.radius;
       const ny = a.cy + Math.sin(t * 0.85) * a.radius * 0.8;
@@ -940,18 +981,83 @@ function createCastPopulation(scene, index, world, helpers = {}) {
       f.actor.holder.rotation.x = Math.sin(ang * 2.0) * 0.12;
     }
 
-    // 4. Advance AnimationMixers (full rate near camera; throttled beyond 95m for CPU/iGPU budget)
+    // 4. Distance LOD & AnimationMixer budget:
+    //    - Film actors (filmFarmer / ?film=farmer-returns) are never culled by ambient LOD.
+    //    - Ambient actors beyond 45m are hidden and paused.
+    //    - Nearest ~4 visible ambient actors run at full detail (full mixer rate + castShadow);
+    //      more distant ambient actors within 45m drop shadows and throttle mixer updates.
+    const cam = camArg || helpers.camera || null;
+    let hasFrustum = false;
+    if (cam && lodFrustum && cam.projectionMatrix && cam.matrixWorldInverse) {
+      cam.updateMatrixWorld();
+      cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+      lodProjMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      lodFrustum.setFromProjectionMatrix(lodProjMatrix);
+      hasFrustum = true;
+    }
+
+    const nearAmbient = [];
     for (const entry of animActors) {
-      if (!entry.mixer) continue;
-      entry.pendingDt += stepDt;
-      if (!needsInitialTick && eye) {
-        const p = entry.holder.position;
-        const d2 = (p.x - eye[0]) * (p.x - eye[0]) + (p.y - eye[1]) * (p.y - eye[1]);
-        if (d2 > 9025 && entry.pendingDt < 0.065) continue;
+      if (entry.isFilmActor) {
+        if (entry.mixer && (entry.holder.visible || filmActive || needsInitialTick)) {
+          entry.mixer.update(stepDt + entry.pendingDt);
+          entry.pendingDt = 0;
+        }
+        continue;
       }
+
+      if (!eye || needsInitialTick) {
+        nearAmbient.push({ entry, sortKey: 0, d2: 0 });
+        continue;
+      }
+
+      const p = entry.holder.position;
+      const dx = p.x - eye[0];
+      const dy = p.y - eye[1];
+      const d2 = dx * dx + dy * dy;
+      if (d2 > LOD_MAX_DIST_SQ) {
+        entry.holder.visible = false;
+        entry.lodRank = 999;
+        continue;
+      }
+
+      const baseKey = (!entry.isHuman && d2 > 9.0) ? (d2 * 1.8 + 25.0) : d2;
+      let sortKey = baseKey;
+      if (hasFrustum) {
+        lodSphere.center.set(p.x, p.y, p.z + 0.9);
+        const inFrustum = d2 <= 6.25 || lodFrustum.intersectsSphere(lodSphere);
+        sortKey = inFrustum ? baseKey : baseKey + 16000;
+      }
+      nearAmbient.push({ entry, sortKey, d2 });
+    }
+
+    nearAmbient.sort((a, b) => a.sortKey - b.sortKey);
+
+    for (let rank = 0; rank < nearAmbient.length; rank++) {
+      const entry = nearAmbient[rank].entry;
+      entry.lodRank = rank;
+      const isFullDetail = rank < LOD_FULL_COUNT;
+      if (hasFrustum && !filmActive && !needsInitialTick) {
+        entry.holder.visible = isFullDetail;
+      } else if (!needsInitialTick) {
+        // When camera frustum isn't passed to castSystem.update, keep within-45m visible for paper-view frustum pass
+        entry.holder.visible = true;
+      }
+
+      const wantShadow = entry.baseCastShadow && isFullDetail;
+      for (let mIdx = 0; mIdx < entry.meshes.length; mIdx++) {
+        if (entry.meshes[mIdx].castShadow !== wantShadow) {
+          entry.meshes[mIdx].castShadow = wantShadow;
+        }
+      }
+
+      if (!entry.mixer || !entry.holder.visible) continue;
+      entry.pendingDt += stepDt;
+      if (!needsInitialTick && !isFullDetail && entry.pendingDt < LOD_MID_INTERVAL) continue;
       entry.mixer.update(entry.pendingDt);
       entry.pendingDt = 0;
     }
+
     needsInitialTick = false;
   }
 

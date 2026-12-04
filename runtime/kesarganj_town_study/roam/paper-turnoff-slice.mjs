@@ -339,7 +339,7 @@ function kp_extractComponents(buffer, obj, minVerts = 3) {
 
 // Compact inner watercolor-paper canopy core (36 tris, recessed inside layered leaf rosettes across whole town)
 function kp_buildSculptedPaperCanopyGeo() {
-  const geo = new THREE.SphereGeometry(0.46, 6, 4);
+  const geo = new THREE.SphereGeometry(0.42, 4, 3);
   const pos = geo.attributes.position;
   const sway = new Float32Array(pos.count);
 
@@ -351,12 +351,12 @@ function kp_buildSculptedPaperCanopyGeo() {
     const theta = Math.atan2(y, x);
     const phi = Math.acos(kp_clamp(z / r, -1, 1));
     const cloud =
-      1.0 +
-      0.08 * Math.sin(theta * 3.0 + 0.4) * Math.sin(phi * 2.0) +
-      0.05 * Math.cos(theta * 4.0 - phi * 3.0);
-    const zSquash = z > 0 ? 0.86 : 0.72;
-    pos.setXYZ(i, x * cloud, y * cloud, z * cloud * zSquash);
-    sway[i] = kp_clamp((z / 0.46) * 0.5 + 0.5, 0.08, 1.0);
+      0.92 +
+      0.22 * Math.sin(theta * 3.0 + 0.4) * Math.sin(phi * 2.0) +
+      0.14 * Math.cos(theta * 5.0 - phi * 3.0);
+    const zSquash = z > 0 ? 0.72 : 0.56;
+    pos.setXYZ(i, x * cloud, y * cloud * 0.92, z * cloud * zSquash);
+    sway[i] = kp_clamp((z / 0.42) * 0.5 + 0.5, 0.08, 1.0);
   }
   geo.computeVertexNormals();
   const nrm = geo.attributes.normal;
@@ -382,8 +382,9 @@ function kp_buildCanopyRosetteGeo() {
   const indices = [];
 
   const planes = [
-    { yaw: 0.0, tilt: 0.24 },
-    { yaw: Math.PI * 0.38, tilt: -0.22 },
+    { yaw: 0.0, tilt: 0.28 },
+    { yaw: Math.PI * 0.34, tilt: -0.26 },
+    { yaw: Math.PI * 0.68, tilt: 0.38 },
   ];
 
   for (let p = 0; p < planes.length; p++) {
@@ -426,14 +427,13 @@ function kp_buildCanopyRosetteGeo() {
   return geo;
 }
 
-// Sculpted 5-buttress mossy watercolor root collar (20×4 segments)
+// Sculpted 5-buttress mossy watercolor root collar (10x3 segments)
 function kp_buildRootCollarGeo() {
-  const segs = 20;
+  const segs = 10;
   const rings = [
     { z: -0.22, r: 1.56, lobe: 0.42, moss: 0.94 },
-    { z: 0.02, r: 1.14, lobe: 0.26, moss: 0.62 },
-    { z: 0.24, r: 0.72, lobe: 0.10, moss: 0.22 },
-    { z: 0.50, r: 0.44, lobe: 0.02, moss: 0.04 },
+    { z: 0.08, r: 1.02, lobe: 0.22, moss: 0.52 },
+    { z: 0.40, r: 0.56, lobe: 0.06, moss: 0.12 },
     { z: 0.76, r: 0.31, lobe: 0.00, moss: 0.0 },
   ];
   const positions = [], uvs = [], colors = [], indices = [];
@@ -452,11 +452,11 @@ function kp_buildRootCollarGeo() {
       positions.push(Math.cos(ang) * rad, Math.sin(ang) * rad, zw);
       uvs.push(u * 1.5, v * 0.45);
 
-      // Convert sRGB bark/moss tones to linear: dark sepia-umber bark [0.22, 0.15, 0.10] -> dark velvety moss [0.16, 0.24, 0.11]
+      // Convert sRGB bark/moss tones to linear: warm chestnut bark [0.42, 0.28, 0.18] -> moss [0.24, 0.34, 0.16]
       const m = ring.moss * (0.58 + 0.42 * buttress);
-      const sr = 0.22 * (1 - m) + 0.16 * m;
-      const sg = 0.15 * (1 - m) + 0.24 * m;
-      const sb = 0.10 * (1 - m) + 0.11 * m;
+      const sr = 0.42 * (1 - m) + 0.24 * m;
+      const sg = 0.28 * (1 - m) + 0.34 * m;
+      const sb = 0.18 * (1 - m) + 0.16 * m;
       cTmp.setRGB(sr, sg, sb, THREE.SRGBColorSpace);
       colors.push(cTmp.r, cTmp.g, cTmp.b);
     }
@@ -497,11 +497,9 @@ function kp_buildFoldedPaperFanGeo() {
   for (let w = 0; w < wings.length; w++) {
     const wg = wings[w];
     const b0 = positions.length / 3;
-    // 3 height rows so the paper cutout gently arches backward/outward at the top
     const rows = [
       { z: -0.02, curveY: 0.0, v: 0.0, sway: 0.0 },
-      { z: 0.50, curveY: -0.06, v: 0.5, sway: 0.48 },
-      { z: 1.00, curveY: -0.15, v: 1.0, sway: 1.0 },
+      { z: 1.00, curveY: -0.14, v: 1.0, sway: 1.0 },
     ];
     for (let r = 0; r < rows.length; r++) {
       const rw = rows[r];
@@ -517,7 +515,6 @@ function kp_buildFoldedPaperFanGeo() {
       sways.push(rw.sway);
     }
     indices.push(b0, b0 + 1, b0 + 3, b0, b0 + 3, b0 + 2);
-    indices.push(b0 + 2, b0 + 3, b0 + 5, b0 + 2, b0 + 5, b0 + 4);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -540,19 +537,19 @@ function kp_buildMeadowRibbonClump() {
   const tip = new THREE.Color(0xc2cd86);
   const color = new THREE.Color();
 
-  for (let i = 0; i < 10; i++) {
-    const angle = i * 2.39996 + seed() * 0.55;
+  for (let i = 0; i < 4; i++) {
+    const angle = i * 2.39996 + seed() * 0.65;
     const dx = Math.cos(angle), dy = Math.sin(angle);
-    const px = dx * (0.025 + seed() * 0.105), py = dy * (0.025 + seed() * 0.105);
-    const height = 0.59 + seed() * 0.43;
-    const lean = 0.12 + seed() * 0.28;
-    const width = 0.013 + seed() * 0.014;
+    const px = dx * (0.03 + seed() * 0.11), py = dy * (0.03 + seed() * 0.11);
+    const height = 0.56 + seed() * 0.44;
+    const lean = 0.14 + seed() * 0.28;
+    const width = 0.017 + seed() * 0.016;
     const tint = 0.85 + seed() * 0.24;
     const start = positions.length / 3;
 
-    for (const [h, taper] of [[0, 0.52], [0.36, 1.0], [0.72, 0.70], [1, 0]]) {
-      color.copy(h <= 0.36 ? root : leaf)
-        .lerp(h <= 0.36 ? leaf : tip, h <= 0.36 ? h / 0.36 : (h - 0.36) / 0.64)
+    for (const [h, taper] of [[0, 0.56], [0.48, 0.92], [1, 0]]) {
+      color.copy(h <= 0.48 ? root : leaf)
+        .lerp(h <= 0.48 ? leaf : tip, h <= 0.48 ? h / 0.48 : (h - 0.48) / 0.52)
         .multiplyScalar(tint);
       const reach = lean * h * h;
       for (const side of taper > 0 ? [-1, 1] : [0]) {
@@ -566,8 +563,7 @@ function kp_buildMeadowRibbonClump() {
       }
     }
     indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3,
-      start + 2, start + 4, start + 3, start + 3, start + 4, start + 5,
-      start + 4, start + 6, start + 5);
+      start + 2, start + 4, start + 3);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -872,77 +868,77 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
 
   const canopyLobes = [];
   const canopyRosettes = [];
-  const maxRosettes = 2500;
+  const maxRosettes = 2100;
   for (const c of orderedCanopies) {
     const cb = colZBounds.get(`${Math.round(c.x / 6)}:${Math.round(c.y / 6)}`) || { minZ: c.z - 2, maxZ: c.z + 2 };
     const crownT = kp_clamp((c.z - cb.minZ) / Math.max(1.8, cb.maxZ - cb.minZ), 0, 1);
     const tone = kp_clamp(crownT * 0.78 + (rng() - 0.5) * 0.14, 0, 1);
 
-    // Compact recessed inner wash core (~0.70x) tucked well inside airy outer watercolor rosettes
+    // Compact recessed inner wash core (~0.52x) tucked well inside airy outer leaf-spray boughs
     const coreScale = c.inHero
-      ? kp_clamp(c.rad * 0.64, 0.75, 1.38)
+      ? kp_clamp(c.rad * 0.44, 0.55, 1.02)
       : c.inHub
-        ? kp_clamp(c.rad * 0.78, 0.95, 1.72)
-        : kp_clamp(c.rad * 0.96, 1.25, 2.15);
+        ? kp_clamp(c.rad * 0.54, 0.68, 1.24)
+        : kp_clamp(c.rad * 0.66, 0.85, 1.48);
     const outerScale = c.inHero
-      ? kp_clamp(c.rad * 0.92, 1.05, 1.98)
+      ? kp_clamp(c.rad * 0.96, 1.08, 2.04)
       : c.inHub
-        ? kp_clamp(c.rad * 1.10, 1.30, 2.35)
-        : kp_clamp(c.rad * 1.30, 1.65, 2.85);
+        ? kp_clamp(c.rad * 1.14, 1.32, 2.40)
+        : kp_clamp(c.rad * 1.32, 1.65, 2.85);
     const coreTint = tone > 0.62
       ? (rng() > 0.45 ? 0xb4d25a : 0xa6c650)
       : tone > 0.32
         ? (rng() > 0.5 ? 0x7ca64e : 0x6e9846)
         : (rng() > 0.5 ? 0x46725a : 0x4e7c62);
     canopyLobes.push({
-      x: c.x + (rng() - 0.5) * 0.28,
-      y: c.y + (rng() - 0.5) * 0.28,
-      z: c.z + (crownT > 0.5 ? 0.16 : 0.02) + (rng() - 0.5) * 0.18,
-      sx: coreScale * (0.92 + rng() * 0.16),
-      sy: coreScale * (0.92 + rng() * 0.16),
-      sz: coreScale * (0.74 + rng() * 0.16),
-      rx: (rng() - 0.5) * 0.24,
-      ry: (rng() - 0.5) * 0.24,
+      x: c.x + (rng() - 0.5) * 0.65,
+      y: c.y + (rng() - 0.5) * 0.65,
+      z: c.z + (crownT > 0.5 ? 0.16 : -0.04) + (rng() - 0.5) * 0.34,
+      sx: coreScale * (0.85 + rng() * 0.42),
+      sy: coreScale * (0.85 + rng() * 0.42),
+      sz: coreScale * (0.58 + rng() * 0.24),
+      rx: (rng() - 0.5) * 0.34,
+      ry: (rng() - 0.5) * 0.34,
       yaw: rng() * Math.PI * 2,
       tint: coreTint,
       crown: [c.x, c.y, c.z, outerScale],
     });
 
-    // Tiered layered watercolor foliage rosettes across the WHOLE TOWN (zero bare trunks, capped <= 2500 for 60+ FPS)
+    // Tiered layered watercolor foliage rosettes across the WHOLE TOWN (airy asymmetric boughs, capped <= 2500)
     const rosetteCount = c.isFallback
       ? (c.inHero ? 4 : 3)
       : (c.inHero ? (crownT > 0.45 ? 4 : 3) : (c.inHub ? 3 : 2));
     for (let r = 0; r < rosetteCount && canopyRosettes.length < maxRosettes; r++) {
-      const ang = (r / rosetteCount) * Math.PI * 2 + rng() * 1.45;
-      const radial = outerScale * (c.inHero ? (0.42 + rng() * 0.46) : (0.46 + rng() * 0.48));
-      const zBias = (crownT - 0.42) * 0.90 + (rng() - 0.42) * outerScale * 0.58;
+      const ang = (r / rosetteCount) * Math.PI * 2 + rng() * 1.85;
+      const radial = outerScale * (c.inHero ? (0.48 + rng() * 0.68) : (0.52 + rng() * 0.72));
+      const zBias = (crownT - 0.40) * 1.05 + (rng() - 0.45) * outerScale * 0.88;
       const rTone = kp_clamp(crownT * 0.72 + (zBias > 0.15 ? 0.18 : -0.10) + (rng() - 0.5) * 0.18, 0, 1);
 
       let tileIdx = 1; // sage_mid_rosette
-      let rTint = 0xe4f2d6;
+      let rTint = 0xcfe0a8;
       if (rTone > 0.64) {
         tileIdx = (rng() < 0.34) ? 3 : 0; // warm_banyan_spray or sunlit_chartreuse_cluster
-        rTint = tileIdx === 3 ? 0xfbf4d2 : (rng() > 0.45 ? 0xf6fad6 : 0xecf7be);
+        rTint = tileIdx === 3 ? 0xe8e49a : (rng() > 0.45 ? 0xe6ee98 : 0xd6e682);
       } else if (rTone > 0.34) {
         tileIdx = (rng() < 0.22) ? 3 : 1;
-        rTint = tileIdx === 3 ? 0xf2ebca : 0xdfefd2;
+        rTint = tileIdx === 3 ? 0xded994 : 0xc0d89e;
       } else {
         tileIdx = 2; // viridian_shade_bough
-        rTint = rng() > 0.5 ? 0xd2e8de : 0xc6e0d8;
+        rTint = rng() > 0.5 ? 0x9ac4aa : 0x8ab89c;
       }
 
-      const rScale = outerScale * (c.inHero ? (1.16 + rng() * 0.42) : (c.inHub ? (1.36 + rng() * 0.44) : (1.55 + rng() * 0.48)));
+      const rScale = outerScale * (c.inHero ? (1.02 + rng() * 0.56) : (c.inHub ? (1.22 + rng() * 0.58) : (1.42 + rng() * 0.58)));
       canopyRosettes.push({
         x: c.x + Math.cos(ang) * radial,
         y: c.y + Math.sin(ang) * radial,
         z: c.z + zBias,
         tileIdx,
-        sx: rScale * (0.94 + rng() * 0.26),
-        sy: rScale * (0.94 + rng() * 0.26),
-        sz: rScale * (0.80 + rng() * 0.26),
-        rx: (rng() - 0.5) * 0.78,
-        ry: (rng() - 0.5) * 0.78,
-        yaw: ang + (rng() - 0.5) * 1.15,
+        sx: rScale * (0.80 + rng() * 0.48),
+        sy: rScale * (0.80 + rng() * 0.48),
+        sz: rScale * (0.68 + rng() * 0.44),
+        rx: (rng() - 0.5) * 0.92,
+        ry: (rng() - 0.5) * 0.92,
+        yaw: ang + (rng() - 0.5) * 1.45,
         tint: rTint,
         crown: [c.x, c.y, c.z, outerScale],
       });
@@ -1022,7 +1018,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   });
   const rosetteMesh = new THREE.InstancedMesh(rosetteGeo, rosetteMat, Math.max(1, canopyRosettes.length));
   rosetteMesh.name = 'paper-tree-canopy-rosettes';
-  rosetteMesh.castShadow = true;
+  rosetteMesh.castShadow = false;
   rosetteMesh.receiveShadow = true;
   rosetteMesh.frustumCulled = false;
 
@@ -1765,14 +1761,13 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   // glades, cottage doors and the worn center of the lane keep their own shapes.
   const meadowRandom = kp_makeRng(678052);
   const meadowClumps = [];
-  for (const [cx, cy, rx, ry, rowStep] of [[61.1, 167.7, 6.5, 10.0, 0.26],
-                                           [55.1, 177.2, 3.8, 5.9, 0.28],
-                                           [49.4, 171.5, 4.0, 5.9, 0.26],
-                                           [61.35, 154.7, 5.0, 5.2, 0.31],
-                                           [37, 155, 9, 14, 0.70], [31, 126, 11, 16, 0.72],
-                                           [56, 116, 12, 15, 0.73], [84, 142, 10, 16, 0.75],
-                                           [106, 109, 12, 18, 0.79], [130, 93, 13, 16, 0.81],
-                                           [89, 181, 9, 8, 0.67]]) {
+  for (const [cx, cy, rx, ry, rowStep] of [[61.1, 167.7, 6.5, 10.0, 0.52],
+                                           [55.1, 177.2, 3.8, 5.9, 0.54],
+                                           [49.4, 171.5, 4.0, 5.9, 0.52],
+                                           [61.35, 154.7, 5.0, 5.2, 0.58],
+                                           [37, 155, 9, 14, 1.85],
+                                           [56, 116, 12, 15, 1.75],
+                                           [84, 142, 10, 16, 1.95]]) {
     for (let gy = -ry; gy <= ry; gy += rowStep) {
       for (let gx = -rx; gx <= rx; gx += rowStep) {
         const ox = gx + (meadowRandom() - 0.5) * 0.32;
@@ -1825,33 +1820,51 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   group.add(meadowMesh);
 
   // A small field house faces the windmill. Its eastern window is physically open:
-  // the mill stays in the sightline from inside after the lamps come on.
-  const homeSite=[64.0,161.0];
-  const homeZ=sampler.sampleGroundZ(...homeSite);
-  const farmHome=new THREE.Group();farmHome.name='windmill-view-farmhouse';
-  farmHome.position.set(homeSite[0],homeSite[1],homeZ);group.add(farmHome);
-  const homePlaster=new THREE.MeshStandardMaterial({color:0xd4b99b,roughness:1,side:THREE.DoubleSide});
-  const homeWood=new THREE.MeshStandardMaterial({color:0x624939,roughness:1});
-  const homeRoof=new THREE.MeshStandardMaterial({color:0x986349,roughness:1});
-  const homeBox=(w,d,h,x,y,z,mat)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),mat);mesh.position.set(x,y,z);farmHome.add(mesh);};
-  homeBox(4.6,4.2,.18,0,0,.08,homeWood);
-  homeBox(4.6,.16,3.15,0,2.1,1.68,homePlaster);
-  homeBox(4.6,.16,.65,0,-2.1,2.90,homePlaster);
-  homeBox(1.55,.16,2.50,-1.53,-2.1,1.33,homePlaster);
-  homeBox(1.55,.16,2.50,1.53,-2.1,1.33,homePlaster);
-  homeBox(.18,4.2,3.15,-2.3,0,1.68,homePlaster);
-  const winY=0,winHalf=1.18;
-  homeBox(.18,2.1-winHalf,3.15,2.3,-(2.1+winHalf)/2,1.68,homePlaster);
-  homeBox(.18,2.1-winHalf,3.15,2.3,(2.1+winHalf)/2,1.68,homePlaster);
-  homeBox(.18,2*winHalf,.80,2.3,winY,.48,homePlaster);
-  homeBox(.18,2*winHalf,.32,2.3,winY,3.09,homePlaster);
-  homeBox(.25,2.55,.12,2.43,winY,.93,homeWood);
-  homeBox(.25,2.55,.12,2.43,winY,2.88,homeWood);
-  for(const side of [-1,1])homeBox(.25,.10,1.95,2.43,winY+side*winHalf,1.92,homeWood);
-  homeBox(4.85,4.5,.30,0,0,3.40,homeRoof);
-  homeBox(4.6,4.2,.24,0,0,3.67,homeRoof);
-  const windowLamp=new THREE.PointLight(0xffaa64,0,7,2);
-  windowLamp.position.set(2.12,.25,2.0);farmHome.add(windowLamp);
+  // the mill stays in the sightline from inside after the lamps come on (batched into 1 draw).
+  const homeSite = [64.0, 161.0];
+  const homeZ = sampler.sampleGroundZ(...homeSite);
+  const farmHome = new THREE.Group();
+  farmHome.name = 'windmill-view-farmhouse';
+  farmHome.position.set(homeSite[0], homeSite[1], homeZ);
+  group.add(farmHome);
+  const homeParts = [];
+  const homeUnitBox = new THREE.BoxGeometry(1, 1, 1);
+  const homeBox = (w, d, h, x, y, z, hex) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(w, d, h);
+    dummy.updateMatrix();
+    homeParts.push({ geometry: homeUnitBox, matrix: dummy.matrix.clone(), color: new THREE.Color(hex) });
+  };
+  const cHomePlaster = 0xd4b99b, cHomeWood = 0x624939, cHomeRoof = 0x986349;
+  homeBox(4.6, 4.2, .18, 0, 0, .08, cHomeWood);
+  homeBox(4.6, .16, 3.15, 0, 2.1, 1.68, cHomePlaster);
+  homeBox(4.6, .16, .65, 0, -2.1, 2.90, cHomePlaster);
+  homeBox(1.55, .16, 2.50, -1.53, -2.1, 1.33, cHomePlaster);
+  homeBox(1.55, .16, 2.50, 1.53, -2.1, 1.33, cHomePlaster);
+  homeBox(.18, 4.2, 3.15, -2.3, 0, 1.68, cHomePlaster);
+  const winY = 0, winHalf = 1.18;
+  homeBox(.18, 2.1 - winHalf, 3.15, 2.3, -(2.1 + winHalf) / 2, 1.68, cHomePlaster);
+  homeBox(.18, 2.1 - winHalf, 3.15, 2.3, (2.1 + winHalf) / 2, 1.68, cHomePlaster);
+  homeBox(.18, 2 * winHalf, .80, 2.3, winY, .48, cHomePlaster);
+  homeBox(.18, 2 * winHalf, .32, 2.3, winY, 3.09, cHomePlaster);
+  homeBox(.25, 2.55, .12, 2.43, winY, .93, cHomeWood);
+  homeBox(.25, 2.55, .12, 2.43, winY, 2.88, cHomeWood);
+  for (const side of [-1, 1]) homeBox(.25, .10, 1.95, 2.43, winY + side * winHalf, 1.92, cHomeWood);
+  homeBox(4.85, 4.5, .30, 0, 0, 3.40, cHomeRoof);
+  homeBox(4.6, 4.2, .24, 0, 0, 3.67, cHomeRoof);
+  const farmHomeMesh = new THREE.Mesh(
+    kp_mergeNonIndexed(homeParts),
+    sliceMat({ role: 'plaster', vertexColors: true, doubleSide: true })
+  );
+  farmHomeMesh.name = 'windmill-view-farmhouse-mesh';
+  farmHomeMesh.castShadow = true;
+  farmHomeMesh.receiveShadow = true;
+  farmHome.add(farmHomeMesh);
+  homeUnitBox.dispose();
+  const windowLamp = new THREE.PointLight(0xffaa64, 0, 7, 2);
+  windowLamp.position.set(2.12, .25, 2.0);
+  farmHome.add(windowLamp);
 
   // Frost collects slowly on open ground and in shaded tree pockets during prolonged snow.
   const frostCanvas = document.createElement('canvas');frostCanvas.width=frostCanvas.height=64;
@@ -1902,7 +1915,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     wheatInk.moveTo(base, 254);
     wheatInk.quadraticCurveTo(base - 6, 164, tip, top);
     wheatInk.stroke();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       for (const side of [-1, 1]) {
         wheatInk.fillStyle = i % 2 ? '#d29542' : '#f0c877';
         wheatInk.beginPath();
@@ -2262,7 +2275,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   // Additional sculpted town lantern posts at Village Chowk, Riverbank Ghat & East Temple Terrace (shared 6-hub Night spill)
   const extraTownPosts = [
     { x: 70.2, y: 96.4, armX: 0.28, armY: -0.08, defZ: 2.75 },  // Village Chowk / Kabir's tapri
-    { x: 69.6, y: 56.2, armX: 0.26, armY: -0.14, defZ: 1.35 },  // Riverbank Ghat
+    { x: 66.2, y: 60.8, armX: 0.24, armY: -0.14, defZ: 1.75 },  // Riverbank Ghat approach (clear of camera->cast view)
     { x: 127.3, y: 68.7, armX: -0.26, armY: 0.10, defZ: 7.76 }, // East Bank Temple terrace
   ];
   const lanternSpots = [
@@ -2841,7 +2854,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
 
   const stats = {
     drawCalls: 19,
-    meadowBladeInstances: meadowClumps.length * 10,
+    meadowBladeInstances: meadowClumps.length * 4,
     wheatInstances: wheatItems.length,
     canopyCores: canopyLobes.length,
     canopyRosettes: canopyRosettes.length,

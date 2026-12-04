@@ -703,6 +703,61 @@ function clResolveClothTex(paperTex, key) {
   return null;
 }
 
+function clInjectPreservePbrClamp(mat) {
+  if (!mat || typeof THREE === 'undefined') return mat;
+  if (!mat.userData) mat.userData = {};
+  if (mat.userData.__pbrClampPatched) return mat;
+  mat.userData.__pbrClampPatched = true;
+
+  const prevCompile = mat.onBeforeCompile;
+  const prevKey = typeof mat.customProgramCacheKey === 'function' ? mat.customProgramCacheKey.bind(mat) : null;
+  mat.customProgramCacheKey = () => (prevKey ? prevKey() + '|pbr-albedo-clamp-v1' : 'pbr-albedo-clamp-v1');
+
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (typeof prevCompile === 'function') {
+      prevCompile.call(mat, shader, renderer);
+    }
+    if (typeof shader.fragmentShader !== 'string') return;
+    let fs = shader.fragmentShader;
+    if (fs.includes('#include <color_fragment>')) {
+      fs = fs.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        {
+          // Clamp high-value pale khadi / skin / socks albedo before Dream Look lighting to prevent chalk blowout
+          float pbrLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+          if (pbrLuma > 0.25) {
+            float pbrTargetL = 0.25 + (pbrLuma - 0.25) / (1.0 + (pbrLuma - 0.25) * 2.6);
+            pbrTargetL = min(pbrTargetL, 0.45);
+            vec3 pbrChroma = diffuseColor.rgb - vec3(pbrLuma);
+            diffuseColor.rgb = vec3(pbrTargetL) + pbrChroma * (pbrTargetL / max(pbrLuma, 0.0001)) * 1.12;
+          }
+          diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.0), vec3(0.48));
+        }`
+      );
+    }
+    if (fs.includes('#include <opaque_fragment>')) {
+      fs = fs.replace(
+        '#include <opaque_fragment>',
+        `{
+          // Soft exposure highlight rolloff after Dream Look + painterly rim passes
+          float pbrOutL = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+          if (pbrOutL > 0.48) {
+            float pbrNewL = 0.48 + (pbrOutL - 0.48) / (1.0 + (pbrOutL - 0.48) * 2.4);
+            pbrNewL = min(pbrNewL, 0.78);
+            outgoingLight *= (pbrNewL / max(pbrOutL, 0.0001));
+          }
+          outgoingLight = min(outgoingLight, vec3(0.84));
+        }
+        #include <opaque_fragment>`
+      );
+    }
+    shader.fragmentShader = fs;
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
 function enhanceCharacterMaterial(root, opts = {}) {
   if (!root || typeof THREE === 'undefined') return root;
   const options = typeof opts === 'number' ? { tintHex: opts } : (opts || {});
@@ -712,11 +767,11 @@ function enhanceCharacterMaterial(root, opts = {}) {
   const skinWarm = new THREE.Color(0xf6d8ba);
   const hsl = { h: 0, s: 0, l: 0 };
 
-  let isAnimal = Boolean(options.isAnimal) || clDetectAnimalRoot(root);
   const preservePBR = Boolean(options.preservePBR);
   if (!root.userData) root.userData = {};
-  root.userData.isAnimal = isAnimal;
   if (preservePBR) root.userData.isStylizedCast = true;
+  let isAnimal = Boolean(options.isAnimal) || (!preservePBR && clDetectAnimalRoot(root));
+  root.userData.isAnimal = isAnimal;
 
   const vibe = !isAnimal && !preservePBR ? clResolveVibe(root, options.roleSeed ?? 0, options) : null;
   if (!isAnimal && vibe) {
@@ -773,11 +828,21 @@ function enhanceCharacterMaterial(root, opts = {}) {
         let targetColor = mat.color && typeof mat.color.clone === 'function' ? mat.color.clone() : new THREE.Color(0xffffff);
         let washMap = mat.map || null;
         let slotKey = 'other';
+        const hasVCols = Boolean(mat.vertexColors || (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color));
 
         if (preservePBR) {
           slotKey = `pbr_${origName || 'mat'}`;
           if (washMap && !washMap.colorSpace && THREE.SRGBColorSpace) {
             washMap.colorSpace = THREE.SRGBColorSpace;
+          }
+          if (tintCol && !isEyeOrTeeth && typeof targetColor.lerp === 'function') {
+            targetColor.lerp(tintCol, (washMap || hasVCols) ? 0.38 : 0.56);
+          }
+          if (!washMap && !hasVCols && typeof targetColor.getHSL === 'function' && typeof targetColor.setHSL === 'function') {
+            targetColor.getHSL(hsl);
+            if (hsl.l > 0.66) {
+              targetColor.setHSL(hsl.h, hsl.s, 0.66);
+            }
           }
         } else if (isEyeOrTeeth) {
           slotKey = 'eye';
@@ -847,7 +912,6 @@ function enhanceCharacterMaterial(root, opts = {}) {
           }
         }
 
-        const hasVCols = Boolean(mat.vertexColors || (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color));
         const cacheKey = materialCache
           ? [
               preservePBR ? 'pbr' : (vibe ? vibe.id : 'plain'),
@@ -893,6 +957,7 @@ function enhanceCharacterMaterial(root, opts = {}) {
           if (!m.userData) m.userData = {};
           m.userData.kpStyled = true;
           m.userData.__charLookEnhanced = true;
+          if (preservePBR) clInjectPreservePbrClamp(m);
           if (cacheKey) materialCache.set(cacheKey, m);
           return m;
         }
@@ -909,13 +974,13 @@ function enhanceCharacterMaterial(root, opts = {}) {
             opacity: mat.opacity !== undefined ? mat.opacity : 1,
             alphaTest: mat.alphaTest !== undefined ? mat.alphaTest : 0,
             side: mat.side !== undefined ? mat.side : THREE.FrontSide,
-            vertexColors: Boolean(mat.vertexColors || (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color)),
+            vertexColors: hasVCols,
           });
         }
         m.name = origName;
         if (m.color && typeof m.color.copy === 'function') m.color.copy(targetColor);
         if (washMap && !m.map) m.map = washMap;
-        if (obj.geometry && obj.geometry.attributes && obj.geometry.attributes.color) m.vertexColors = true;
+        m.vertexColors = hasVCols;
         if (m.map && !m.map.colorSpace && THREE.SRGBColorSpace) m.map.colorSpace = THREE.SRGBColorSpace;
         m.roughness = preservePBR && Number.isFinite(mat.roughness)
           ? mat.roughness
@@ -939,6 +1004,7 @@ function enhanceCharacterMaterial(root, opts = {}) {
           wrapAmt: isEyeOrTeeth ? 0.08 : (isSkinOrFur ? 0.34 : 0.26),
           brushAmp: isEyeOrTeeth ? 0.0 : 0.10,
         });
+        if (preservePBR) clInjectPreservePbrClamp(m);
         if (cacheKey) materialCache.set(cacheKey, m);
         return m;
       });
@@ -1511,10 +1577,11 @@ function clResolveActorTarget(actorRoot) {
 function clDetectAnimalRoot(root) {
   if (!root) return false;
   if (root.userData && root.userData.isAnimal !== undefined) return Boolean(root.userData.isAnimal);
+  if (root.userData && root.userData.isStylizedCast) return false;
   let animal = false;
   let hasHumanSig = false;
-  const animalRe = /(cow|bull|calf|dog|puppy|cat|kitten|goat|squirrel|peacock|peafowl|parrot|stork|bird|animalarmature|muzzle|hoof|hooves|horn|horns|beak|snout|wing_l|wing_r|fan_l|fan_r|goat_mat|cat_albedo|lambert2sg|eyes_pupil|tail_)/i;
-  const humanRe = /(humanarmature|characterarmature|shirt|pants|dress|farmer_|casual2_|beach_)/i;
+  const animalRe = /(cow|bull|calf|dog|puppy|cat|kitten|goat|squirrel|peacock|peafowl|parrot|stork|bird|animalarmature|muzzle|hoof|hooves|horn|horns|beak|snout|wing_l|wing_r|fan_l|fan_r|goat_mat|cat_albedo|lambert2sg|tail_)/i;
+  const humanRe = /(humanarmature|characterarmature|rig-snow|rig-rain|geo-snow|geo-rain|mat-rain|snow\.|_flat|shirt|pants|dress|farmer_|casual2_|beach_)/i;
   if (typeof root.traverse === 'function') {
     root.traverse((o) => {
       if (animal || !o) return;

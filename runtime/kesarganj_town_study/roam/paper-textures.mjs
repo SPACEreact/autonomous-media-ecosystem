@@ -881,16 +881,12 @@ function ptDrawWatercolorBlade(ctx, x0, y0, cx, cy, x1, y1, halfW, colBase, colT
   ctx.closePath();
   ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = rimCol || 'rgba(56, 40, 28, 0.60)';
-  ctx.lineWidth = 1.25;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
 
-  // Delicate sepia center leaf rib along blade
+  // Delicate internal leaf rib along blade (no outer dark comic stroke)
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.quadraticCurveTo(cx, cy, x1 * 0.92 + x0 * 0.08, y1 * 0.92 + y0 * 0.08);
-  ctx.strokeStyle = 'rgba(56, 40, 28, 0.34)';
+  ctx.strokeStyle = 'rgba(72, 92, 46, 0.24)';
   ctx.lineWidth = 0.95;
   ctx.stroke();
 }
@@ -914,9 +910,6 @@ function ptDrawPaperPetalFlower(ctx, cx, cy, petals, radius, outerCol, innerCol,
     g.addColorStop(1.0, outerCol);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = rimCol || 'rgba(56, 40, 28, 0.56)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
     if (veinCol) {
       ctx.beginPath();
       ctx.moveTo(pr * 0.18, 0);
@@ -931,9 +924,6 @@ function ptDrawPaperPetalFlower(ctx, cx, cy, petals, radius, outerCol, innerCol,
   ctx.arc(0, 0, Math.max(4.5, radius * 0.30), 0, Math.PI * 2);
   ctx.fillStyle = centerCol;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 40, 28, 0.54)';
-  ctx.lineWidth = 1.15;
-  ctx.stroke();
   ctx.restore();
 }
 
@@ -953,9 +943,6 @@ function ptDrawMarigoldPom(ctx, cx, cy, r, rng) {
       ctx.ellipse(px, py, rr * 0.48, rr * 0.34, a, 0, Math.PI * 2);
       ctx.fillStyle = tier.col;
       ctx.fill();
-      ctx.strokeStyle = tier.rim;
-      ctx.lineWidth = 1.15;
-      ctx.stroke();
     }
   }
   ctx.beginPath();
@@ -977,14 +964,10 @@ function ptDrawWatercolorLeaf(ctx, cx, cy, len, wid, ang, colBase, colTip, veinC
   ctx.bezierCurveTo(len * 0.78, wid * 0.72, len * 0.28, wid, 0, 0);
   ctx.fillStyle = g;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 40, 28, 0.58)';
-  ctx.lineWidth = 1.25;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(len * 0.08, 0);
   ctx.lineTo(len * 0.86, 0);
-  ctx.strokeStyle = veinCol || 'rgba(56, 40, 28, 0.42)';
+  ctx.strokeStyle = veinCol || 'rgba(64, 88, 42, 0.26)';
   ctx.lineWidth = 1.05;
   ctx.stroke();
   ctx.restore();
@@ -1211,101 +1194,88 @@ function ptBuildBotanicalAtlas() {
 
 function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
   const cellCanvas = ptMakeCanvas2D(cellSize, cellSize);
-  const inkCanvas = ptMakeCanvas2D(cellSize, cellSize);
   if (!cellCanvas) return;
   const ctx = cellCanvas.getContext('2d');
   ctx.clearRect(0, 0, cellSize, cellSize);
 
   const cx = cellSize * 0.5;
   const cy = cellSize * 0.5;
-  const maxR = cellSize * 0.34; // Leaves >= 40px transparent border on all 4 sides of 512px cell
+  const maxR = cellSize * 0.38;
 
   const palettes = [
     {
-      // 0: Sunlit upper crown (Ghibli/storybook golden-lime -> olive-sage -> dusty teal-slate)
-      topWash: 'rgba(228, 228, 104, 0.88)',
-      midWash: 'rgba(133, 164, 82, 0.86)',
-      shadeWash: 'rgba(58, 96, 94, 0.86)',
+      // 0: Sunlit upper crown (golden-lime -> olive-sage -> dusty teal-slate)
+      topWash: 'rgba(228, 228, 104, 0.54)',
+      midWash: 'rgba(133, 164, 82, 0.52)',
+      shadeWash: 'rgba(58, 96, 94, 0.54)',
       leaves: ['#e4e468', '#cad652', '#85a452', '#3a605e', '#f8f1aa'],
     },
     {
       // 1: Olive-sage mid-crown rosette
-      topWash: 'rgba(202, 214, 82, 0.86)',
-      midWash: 'rgba(105, 141, 74, 0.88)',
-      shadeWash: 'rgba(46, 78, 82, 0.88)',
+      topWash: 'rgba(202, 214, 82, 0.52)',
+      midWash: 'rgba(105, 141, 74, 0.54)',
+      shadeWash: 'rgba(46, 78, 82, 0.56)',
       leaves: ['#cad652', '#85a452', '#698d4a', '#2e4e52', '#f8f1aa'],
     },
     {
-      // 2: Cool airy dusty teal-slate shaded bough (never murky black-green)
-      topWash: 'rgba(133, 164, 82, 0.84)',
-      midWash: 'rgba(78, 120, 96, 0.88)',
-      shadeWash: 'rgba(46, 78, 82, 0.90)',
+      // 2: Cool airy dusty teal-slate shaded bough
+      topWash: 'rgba(133, 164, 82, 0.50)',
+      midWash: 'rgba(78, 120, 96, 0.56)',
+      shadeWash: 'rgba(46, 78, 82, 0.58)',
       leaves: ['#85a452', '#698d4a', '#3a605e', '#2e4e52', '#cad652'],
     },
     {
       // 3: Warm dappled storybook banyan leaf spray
-      topWash: 'rgba(218, 224, 96, 0.86)',
-      midWash: 'rgba(116, 152, 78, 0.88)',
-      shadeWash: 'rgba(52, 88, 86, 0.88)',
+      topWash: 'rgba(218, 224, 96, 0.54)',
+      midWash: 'rgba(116, 152, 78, 0.54)',
+      shadeWash: 'rgba(52, 88, 86, 0.56)',
       leaves: ['#e4e468', '#a8c256', '#698d4a', '#3a605e', '#f8f1aa'],
     },
   ];
   const pal = palettes[index % palettes.length];
 
-  // 1. Layered 3-tone gouache lobes: cool dusty teal-slate underside -> olive-sage mid -> golden-lime top
+  // 1. Separated asymmetrical sub-bough soft washes (leaving sky gaps so silhouettes stay airy, not solid discs)
   const subLobes = [
-    [-0.26, 0.40, 0.44, 'shade'],
-    [0.24, 0.38, 0.44, 'shade'],
-    [-0.48, 0.10, 0.48, 'mid'],
-    [0.48, 0.06, 0.46, 'mid'],
-    [0.0, 0.02, 0.68, 'mid'],
-    [-0.22, -0.42, 0.46, 'top'],
-    [0.26, -0.38, 0.44, 'top'],
+    [-0.38, 0.44, 0.34, 'shade'],
+    [0.34, 0.36, 0.32, 'shade'],
+    [-0.58, 0.04, 0.36, 'mid'],
+    [0.54, -0.04, 0.34, 'mid'],
+    [-0.08, 0.06, 0.38, 'mid'],
+    [-0.30, -0.48, 0.36, 'top'],
+    [0.32, -0.44, 0.34, 'top'],
   ];
   for (let i = 0; i < subLobes.length; i++) {
     const [lx, ly, lr, zone] = subLobes[i];
-    const px = cx + lx * maxR + (rng() - 0.5) * 12;
-    const py = cy + ly * maxR + (rng() - 0.5) * 12;
-    const rad = maxR * lr * (0.92 + rng() * 0.16);
-    const rx = rad * (0.94 + rng() * 0.16);
-    const ry = rad * (0.88 + rng() * 0.16);
+    const px = cx + lx * maxR + (rng() - 0.5) * 18;
+    const py = cy + ly * maxR + (rng() - 0.5) * 18;
+    const rad = maxR * lr * (0.86 + rng() * 0.22);
+    const rx = rad * (0.85 + rng() * 0.28);
+    const ry = rad * (0.78 + rng() * 0.24);
     const rot = rng() * Math.PI;
     const col = zone === 'top' ? pal.topWash : zone === 'shade' ? pal.shadeWash : pal.midWash;
-    const g = ctx.createRadialGradient(px - rad * 0.18, py - rad * 0.24, rad * 0.08, px, py, rad);
+    const g = ctx.createRadialGradient(px - rad * 0.14, py - rad * 0.18, rad * 0.08, px, py, rad);
     g.addColorStop(0.0, col);
-    g.addColorStop(0.78, col);
-    g.addColorStop(1.0, zone === 'shade' ? 'rgba(46, 78, 82, 0.72)' : zone === 'top' ? 'rgba(178, 198, 76, 0.68)' : 'rgba(92, 128, 72, 0.68)');
+    g.addColorStop(0.62, col);
+    g.addColorStop(1.0, 'rgba(68, 102, 72, 0.0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(px, py, rx, ry, rot, 0, Math.PI * 2);
     ctx.fill();
-
-    // Delicate inner foliage cluster contour arcs (1.35px warm sepia)
-    ctx.save();
-    ctx.beginPath();
-    const arcStart = zone === 'top' ? Math.PI * 0.96 : zone === 'shade' ? Math.PI * 0.08 : Math.PI * 0.24;
-    const arcEnd = arcStart + Math.PI * (0.82 + rng() * 0.30);
-    ctx.ellipse(px, py, rx * 0.96, ry * 0.96, rot, arcStart, arcEnd);
-    ctx.strokeStyle = zone === 'top' ? 'rgba(68, 56, 36, 0.34)' : 'rgba(54, 39, 28, 0.52)';
-    ctx.lineWidth = 1.35;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-    ctx.restore();
   }
 
-  // 2. Gouache leaf clusters with delicate warm sepia ink on shaded/mid leaves (no dark ink on sunlit highlights)
-  const leafCount = 86;
+  // 2. Crisp gouache leaf sprays radiating into irregular scalloped boughs (zero dark ink outlines)
+  const leafCount = 128;
   for (let i = 0; i < leafCount; i++) {
     const lobe = subLobes[i % subLobes.length];
     const zone = lobe[3];
     const a = rng() * Math.PI * 2;
-    const dist = Math.sqrt(rng()) * maxR * lobe[2] * 0.94;
+    const dist = (0.18 + 0.88 * Math.sqrt(rng())) * maxR * lobe[2] * 1.18;
     const lx = cx + lobe[0] * maxR + Math.cos(a) * dist;
     const ly = cy + lobe[1] * maxR + Math.sin(a) * dist;
-    const len = 30 + rng() * 30;
-    const wid = 11.5 + rng() * 11;
-    const rot = Math.atan2(ly - cy, lx - cx) + (rng() - 0.5) * 1.05;
-    const isHighlight = zone === 'top' && i > leafCount - 22;
+    const len = 26 + rng() * 28;
+    const wid = 9.5 + rng() * 10;
+    const rot = Math.atan2(ly - cy, lx - cx) + (rng() - 0.5) * 1.15;
+    const isHighlight = zone === 'top' && i > leafCount - 34;
     const cBase = isHighlight
       ? pal.leaves[0]
       : zone === 'shade'
@@ -1324,7 +1294,7 @@ function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(rot);
-    ctx.globalAlpha = isHighlight ? 0.82 + rng() * 0.14 : 0.88 + rng() * 0.10;
+    ctx.globalAlpha = isHighlight ? 0.88 + rng() * 0.10 : 0.86 + rng() * 0.12;
     const lg = ctx.createLinearGradient(-len * 0.4, 0, len * 0.5, 0);
     lg.addColorStop(0.0, cBase);
     lg.addColorStop(1.0, cTip);
@@ -1335,57 +1305,16 @@ function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
     ctx.fillStyle = lg;
     ctx.fill();
 
-    // Omit dark ink on sunlit highlight leaves; delicate 1.15px warm sepia contour on shaded/mid outer leaves
-    if (!isHighlight && (dist > maxR * lobe[2] * 0.46 || rng() > 0.50)) {
-      ctx.strokeStyle = 'rgba(54, 39, 28, 0.52)';
-      ctx.lineWidth = 1.15;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-    }
     ctx.beginPath();
     ctx.moveTo(-len * 0.28, 0);
     ctx.lineTo(len * 0.40, 0);
-    ctx.strokeStyle = isHighlight ? 'rgba(252, 246, 224, 0.48)' : 'rgba(54, 39, 28, 0.24)';
+    ctx.strokeStyle = isHighlight ? 'rgba(252, 246, 224, 0.42)' : 'rgba(46, 74, 48, 0.20)';
     ctx.lineWidth = 1.0;
     ctx.stroke();
     ctx.restore();
   }
 
-  // 3. Delicate warm sepia-olive broken perimeter contour (inkRad = 1.25, lighter on upper sunlit crown)
-  if (inkCanvas) {
-    const iCtx = inkCanvas.getContext('2d');
-    iCtx.clearRect(0, 0, cellSize, cellSize);
-    const inkRad = 1.25;
-    for (let a = 0; a < 8; a++) {
-      const th = (a / 8) * Math.PI * 2;
-      iCtx.drawImage(cellCanvas, Math.cos(th) * inkRad, Math.sin(th) * inkRad);
-    }
-    iCtx.globalCompositeOperation = 'source-in';
-    const inkGrad = iCtx.createLinearGradient(0, cellSize * 0.16, 0, cellSize * 0.84);
-    inkGrad.addColorStop(0.0, 'rgba(72, 60, 42, 0.24)');
-    inkGrad.addColorStop(0.45, 'rgba(59, 45, 34, 0.52)');
-    inkGrad.addColorStop(1.0, 'rgba(59, 45, 34, 0.64)');
-    iCtx.fillStyle = inkGrad;
-    iCtx.fillRect(0, 0, cellSize, cellSize);
-
-    // Subtle organic gaps in the outer ink fringe so it reads as broken hand-sketched pen work
-    iCtx.globalCompositeOperation = 'destination-out';
-    for (let k = 0; k < 14; k++) {
-      const ang = (k / 14) * Math.PI * 2 + rng() * 0.3;
-      const gx = cx + Math.cos(ang) * maxR * (0.94 + rng() * 0.16);
-      const gy = cy + Math.sin(ang) * maxR * (0.94 + rng() * 0.16);
-      iCtx.beginPath();
-      iCtx.arc(gx, gy, 10 + rng() * 14, 0, Math.PI * 2);
-      iCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-      iCtx.fill();
-    }
-
-    iCtx.globalCompositeOperation = 'source-over';
-    iCtx.drawImage(cellCanvas, 0, 0);
-    atlasCtx.drawImage(inkCanvas, ox, oy);
-  } else {
-    atlasCtx.drawImage(cellCanvas, ox, oy);
-  }
+  atlasCtx.drawImage(cellCanvas, ox, oy);
 }
 
 function ptApplyHandloomCottonWeave(ctx, size, seed, opts = {}) {

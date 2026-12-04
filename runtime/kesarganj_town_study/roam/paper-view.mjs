@@ -1,6 +1,66 @@
 // Kesarganj Paper + Watercolor 100 FPS Vertical Slice Scene (Turnoff Hero Slice, Z-up).
 // Plain script module (no import/export or closing script tags) bundled by pack.py and lookdev_server.py.
 
+function kp_computeSplitNormals(pos, tri, vc, cosCrease = 0.615) {
+  const numTris = (tri.length / 3) | 0;
+  const faceN = new Float32Array(numTris * 3);
+  const unitN = new Float32Array(numTris * 3);
+  const head = new Int32Array(vc).fill(-1);
+  const next = new Int32Array(numTris * 3);
+  const cornerTri = new Int32Array(numTris * 3);
+
+  for (let ti = 0; ti < numTris; ti++) {
+    const t = ti * 3;
+    const ia = tri[t], ib = tri[t + 1], ic = tri[t + 2];
+    const a = ia * 3, b = ib * 3, c = ic * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    faceN[t] = nx; faceN[t + 1] = ny; faceN[t + 2] = nz;
+    const len = Math.hypot(nx, ny, nz);
+    if (len > 1e-8) {
+      unitN[t] = nx / len; unitN[t + 1] = ny / len; unitN[t + 2] = nz / len;
+    } else {
+      unitN[t + 2] = 1.0;
+    }
+    for (let k = 0; k < 3; k++) {
+      const ci = t + k;
+      const vi = tri[ci];
+      cornerTri[ci] = ti;
+      next[ci] = head[vi];
+      head[vi] = ci;
+    }
+  }
+
+  const out = new Float32Array(numTris * 9);
+  for (let ci = 0; ci < numTris * 3; ci++) {
+    const ti = (ci / 3) | 0;
+    const t = ti * 3;
+    const n0x = unitN[t], n0y = unitN[t + 1], n0z = unitN[t + 2];
+    const vi = tri[ci];
+    let sx = 0, sy = 0, sz = 0;
+    for (let e = head[vi]; e !== -1; e = next[e]) {
+      const tj = cornerTri[e] * 3;
+      const dot = n0x * unitN[tj] + n0y * unitN[tj + 1] + n0z * unitN[tj + 2];
+      if (dot >= cosCrease) {
+        sx += faceN[tj];
+        sy += faceN[tj + 1];
+        sz += faceN[tj + 2];
+      }
+    }
+    const len = Math.hypot(sx, sy, sz);
+    const o = ci * 3;
+    if (len > 1e-8) {
+      out[o] = sx / len; out[o + 1] = sy / len; out[o + 2] = sz / len;
+    } else {
+      out[o] = n0x; out[o + 1] = n0y; out[o + 2] = n0z;
+    }
+  }
+  return out;
+}
+
 function kp_computeNormals(pos, tri, vc) {
   const nrm = new Float32Array(vc * 3);
   for (let t = 0; t + 2 < tri.length; t += 3) {
@@ -52,9 +112,12 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setPixelRatio(1.0);
   renderer.info.autoReset = false;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(61.9, 1, 0.065, 560);
+  const camera = new THREE.PerspectiveCamera(61.9, 1, 0.12, 560);
   camera.up.set(0, 0, 1);
 
   const perf = typeof createPerfTracker === 'function' ? createPerfTracker(renderer, envConfig) : null;
@@ -98,6 +161,17 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   scene.add(bounce);
 
   const sun = new THREE.DirectionalLight(0xffd696, 2.75);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 5;
+  sun.shadow.camera.far = 180;
+  sun.shadow.camera.left = -42;
+  sun.shadow.camera.right = 42;
+  sun.shadow.camera.top = 42;
+  sun.shadow.camera.bottom = -42;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.04;
+  sun.shadow.radius = 2.0;
   scene.add(sun, sun.target);
 
   // Build cached role materials via createWatercolorMaterial (#75, #118)
@@ -164,7 +238,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
 
   function classifyObject(m) {
     if (!m || !m.name) return null;
-    if (m.flag === 5 || grassNames.has(m.name) || flowerNames.has(m.name) || wallFoliageNames.has(m.name)) return null;
+    if (m.flag === 5 || grassNames.has(m.name) || flowerNames.has(m.name) || wallFoliageNames.has(m.name) || m.name.startsWith('fleck')) return null;
 
     if (m.flag === 1) {
       return { role: 'river', castShadow: false, receiveShadow: true, filterMode: 'none' };
@@ -271,18 +345,56 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const warmPaper = new THREE.Color(0xfaf4e8);
   const warmPlasterPaper = new THREE.Color(0xf3e4c7);
   const riverTintCol = new THREE.Color(0x4b87a8);
+  const barkWarmLo = new THREE.Color(0x8e5d3a);
+  const barkWarmHi = new THREE.Color(0xb87e52);
+  const ghatStoneLift = new THREE.Color(0x5c6448);
   let staticMeshCount = 0;
   let staticTriCount = 0;
+
+  function pushBucketVertex(bucket, vi, xyz, rgba, nx, ny, nz, spec, isGhatRiser) {
+    const mapped = bucket.vertCount++;
+    const p3 = vi * 3;
+    const c4 = vi * 4;
+    const px = xyz[p3];
+    const py = xyz[p3 + 1];
+    const pz = xyz[p3 + 2];
+    if (spec.walkSurface) recordTerrainSample(px, py, pz);
+    bucket.pos.push(px, py, pz);
+    bucket.nrm.push(nx, ny, nz);
+    const r8 = rgba[c4];
+    const g8 = rgba[c4 + 1];
+    const b8 = rgba[c4 + 2];
+    tmpCol.setRGB(r8 / 255, g8 / 255, b8 / 255, THREE.SRGBColorSpace);
+    if (spec.role === 'river') {
+      tmpCol.lerp(riverTintCol, 0.32);
+    } else if (spec.role === 'bark') {
+      const lumT = THREE.MathUtils.clamp((g8 - 30) / 48, 0, 1);
+      const wave = 0.5 + 0.5 * Math.sin(px * 0.7 + py * 0.5 + pz * 0.9);
+      tmpCol.copy(barkWarmLo).lerp(barkWarmHi, THREE.MathUtils.clamp(lumT * 0.65 + wave * 0.35, 0, 1));
+    } else if (spec.role !== 'warm_window' && spec.role !== 'emissive_lamp') {
+      if (isGhatRiser) tmpCol.lerp(ghatStoneLift, 0.48);
+      const chromaSpread = Math.max(r8, g8, b8) - Math.min(r8, g8, b8);
+      const isDistantLandmark = spec.role === 'prop' && (chromaSpread < 22 || py < 130 || px > 82);
+      if (isDistantLandmark) {
+        tmpCol.lerp(warmPlasterPaper, 0.42);
+      } else {
+        tmpCol.lerp(warmPaper, 0.14);
+      }
+    }
+    bucket.col.push(tmpCol.r, tmpCol.g, tmpCol.b);
+    return mapped;
+  }
 
   for (const m of (index.objects || [])) {
     const spec = classifyObject(m);
     if (!spec) continue;
     if (!m.vc || !m.ic) continue;
+    const isGhatRiser = m.name === 'Storybook curved ghat, physical tread mesh' && m.vc === 4032;
 
     const xyz = new Float32Array(buffer, m.p, m.vc * 3);
     const rgba = new Uint8Array(buffer, m.c, m.vc * 4);
     const tri = new Uint32Array(buffer, m.i, m.ic);
-    const nrm = kp_computeNormals(xyz, tri, m.vc);
+    const cornerNrm = kp_computeSplitNormals(xyz, tri, m.vc, 0.615);
 
     const touchedBuckets = [];
     const isUnchunked = spec.filterMode === 'none';
@@ -303,40 +415,44 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       const bucket = getBucket(spec, chunkTag);
       if (!bucket.remap) {
         bucket.remap = new Int32Array(m.vc).fill(-1);
+        bucket.splitRemap = new Map();
         touchedBuckets.push(bucket);
       }
 
       const vIndices = [ia, ib, ic];
       for (let k = 0; k < 3; k++) {
         const vi = vIndices[k];
+        const c3 = (t + k) * 3;
+        const nx = cornerNrm[c3];
+        const ny = cornerNrm[c3 + 1];
+        const nz = cornerNrm[c3 + 2];
+
         let mapped = bucket.remap[vi];
-        if (mapped === -1) {
-          mapped = bucket.vertCount++;
-          bucket.remap[vi] = mapped;
-          const p3 = vi * 3;
-          const c4 = vi * 4;
-          const px = xyz[p3];
-          const py = xyz[p3 + 1];
-          const pz = xyz[p3 + 2];
-          if (spec.walkSurface) recordTerrainSample(px, py, pz);
-          bucket.pos.push(px, py, pz);
-          bucket.nrm.push(nrm[p3], nrm[p3 + 1], nrm[p3 + 2]);
-          const r8 = rgba[c4];
-          const g8 = rgba[c4 + 1];
-          const b8 = rgba[c4 + 2];
-          tmpCol.setRGB(r8 / 255, g8 / 255, b8 / 255, THREE.SRGBColorSpace);
-          if (spec.role === 'river') {
-            tmpCol.lerp(riverTintCol, 0.32);
-          } else if (spec.role !== 'warm_window' && spec.role !== 'emissive_lamp') {
-            const chromaSpread = Math.max(r8, g8, b8) - Math.min(r8, g8, b8);
-            const isDistantLandmark = spec.role === 'prop' && (chromaSpread < 22 || py < 130 || px > 82);
-            if (isDistantLandmark) {
-              tmpCol.lerp(warmPlasterPaper, 0.42);
-            } else {
-              tmpCol.lerp(warmPaper, 0.14);
+        if (mapped !== -1) {
+          const m3 = mapped * 3;
+          const dot = bucket.nrm[m3] * nx + bucket.nrm[m3 + 1] * ny + bucket.nrm[m3 + 2] * nz;
+          if (dot < 0.995) {
+            mapped = -1;
+            const list = bucket.splitRemap.get(vi);
+            if (list) {
+              for (let s = 0; s < list.length; s++) {
+                const sm = list[s];
+                const sm3 = sm * 3;
+                if (bucket.nrm[sm3] * nx + bucket.nrm[sm3 + 1] * ny + bucket.nrm[sm3 + 2] * nz >= 0.995) {
+                  mapped = sm;
+                  break;
+                }
+              }
+            }
+            if (mapped === -1) {
+              mapped = pushBucketVertex(bucket, vi, xyz, rgba, nx, ny, nz, spec, isGhatRiser);
+              if (list) list.push(mapped);
+              else bucket.splitRemap.set(vi, [mapped]);
             }
           }
-          bucket.col.push(tmpCol.r, tmpCol.g, tmpCol.b);
+        } else {
+          mapped = pushBucketVertex(bucket, vi, xyz, rgba, nx, ny, nz, spec, isGhatRiser);
+          bucket.remap[vi] = mapped;
         }
         bucket.idx.push(mapped);
       }
@@ -345,6 +461,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
 
     for (let i = 0; i < touchedBuckets.length; i++) {
       touchedBuckets[i].remap = null;
+      touchedBuckets[i].splitRemap = null;
     }
   }
 
@@ -482,6 +599,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
 
   const castSystem = typeof createCastPopulation === 'function'
     ? createCastPopulation(scene, index, world, {
+        camera,
         waterTime: timeUniform,
         sunDirUniform,
         applyCastWatercolor: (root) => (charLook ? root : kp_styleCastWithNames(root)),
@@ -588,7 +706,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
         style: 'paper-watercolor-slice',
         contactWash: Boolean(turnoff),
         postProcessing: false,
-        shadowMaps: false,
+        shadowMaps: true,
         staticBatches: staticMeshCount,
         staticTriangles: staticTriCount,
         sliceStats: slice ? slice.stats : null,
@@ -635,6 +753,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   if (typeof createFarmProps === 'function') createFarmProps({ scene });
   if (typeof createSplinePaths === 'function') createSplinePaths({ scene });
   const film = typeof createFilmDirector === 'function' && dream ? createFilmDirector({ renderer, scene, camera, dream }) : null;
+  for (const h of (window.__kesarganjFrameHooks || [])) { try { h.init?.(scene, { index, world, timeUniform, sunDirUniform, camera }); } catch (e) { console.error(e); } }
 
   const direction = new THREE.Vector3();
   const todScratch = {
@@ -668,7 +787,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
 
   const cShTintMorning = new THREE.Color(0x3e6aa8);
   const cShTintDay = new THREE.Color(0x4e6e9e);
-  const cShTintGolden = new THREE.Color(0x56548a);
+  const cShTintGolden = new THREE.Color(0x555686);
   const cShTintNight = new THREE.Color(0x1b2952);
   const cWarmLiftDay = new THREE.Color(0xfff6e2);
   const cWarmLiftGolden = new THREE.Color(0xfff0c8);
@@ -694,6 +813,10 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   const tmpCastSphere = new THREE.Sphere(new THREE.Vector3(), 2.2);
   let previous = null;
   let eyeHeight = null;
+  let shadowBaked = false;
+  const lastShadowFocus = new THREE.Vector3(1e9, 1e9, 1e9);
+  const lastShadowSunDir = new THREE.Vector3(0, 0, 1);
+  const curShadowFocus = new THREE.Vector3();
 
   function placeNear(object, pose, yaw = 0, pitch = 0, eye = null) {
     if (!object) return;
@@ -847,6 +970,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     placeNear(witness, shot?.actor, shot?.yaw, 0, eye);
 
     castSystem?.update(time, dt, eye, effNight);
+    for (const h of (window.__kesarganjFrameHooks || [])) { try { h.update?.(time, dt, eye, effNight); } catch (e) { console.error(e); } }
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -855,9 +979,13 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     const activeCast = [];
     const castBudget = dream?.on && !film?.active ? dream.castBudget : null;   // dream look: nearest N people at full detail
     const maxCastDistSq = castBudget ? castBudget.dist * castBudget.dist : 105 * 105;
-    const nearRadiusSq = 28 * 28;
+    const nearRadiusSq = 2.5 * 2.5;
     for (const hObj of castHolders) {
       if (!hObj || !hObj.position) continue;
+      if (!film?.active && hObj.userData?.isFilmActor) {
+        hObj.visible = false;
+        continue;
+      }
       const hx = hObj.position.x;
       const hy = hObj.position.y;
       const hz = hObj.position.z;
@@ -897,6 +1025,35 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     charLook?.update(time, dt, eye, effNight);
     faceRig?.update(time, dt, eye);
     film?.update(dt);
+
+    // Directional shadow map: texel-snapped focus, static/rarely updated for mobile budget
+    curShadowFocus.set(
+      eye[0] + Math.cos(heading) * 14,
+      eye[1] + Math.sin(heading) * 14,
+      eye[2] - 1.2
+    );
+    const focusMoved = curShadowFocus.distanceToSquared(lastShadowFocus) > 36.0;
+    const sunMoved = sunDirUniform.value.distanceToSquared(lastShadowSunDir) > 0.0004;
+    if (!shadowBaked || focusMoved || sunMoved || film?.active) {
+      const snap = 84 / 1024;
+      sun.target.position.set(
+        Math.round(curShadowFocus.x / snap) * snap,
+        Math.round(curShadowFocus.y / snap) * snap,
+        Math.round(curShadowFocus.z / snap) * snap
+      );
+      sun.target.updateMatrixWorld();
+      sun.position.copy(sun.target.position).addScaledVector(sunDirUniform.value, 75);
+      sun.updateMatrixWorld();
+      sun.shadow.camera.updateProjectionMatrix();
+      for (const hObj of castHolders) {
+        const castShadow = Boolean(hObj.visible);
+        hObj.traverse?.((o) => { if (o.isMesh || o.isSkinnedMesh) o.castShadow = castShadow; });
+      }
+      renderer.shadowMap.needsUpdate = true;
+      lastShadowFocus.copy(curShadowFocus);
+      lastShadowSunDir.copy(sunDirUniform.value);
+      shadowBaked = true;
+    }
 
     renderer.info.reset();
     if (film?.active) film.render(scene, dt, time, sliceGlow);

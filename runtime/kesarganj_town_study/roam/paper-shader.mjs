@@ -70,12 +70,7 @@ function createWatercolorMaterial(opts = {}) {
   const isBarkRole = role === 'bark';
   const isWaterRole = role === 'water';
   const isBotanicalRole = role === 'botanical';
-  const isInkRole =
-    role === 'bark' ||
-    role === 'plaster' ||
-    role === 'roof' ||
-    role === 'prop' ||
-    role === 'character';
+  const isInkRole = false;
 
   const matParams = {
     color: opts.tint !== undefined ? opts.tint : 0xffffff,
@@ -202,7 +197,7 @@ function createWatercolorMaterial(opts = {}) {
           vec3 wpCloudN = wpWorldPos - wpCloudC;
           wpCloudN.z += ${cloudNormalAttr}.w * 0.30;
           wpCloudN = wpCloudN / max(length(wpCloudN), 0.0001);
-          wpWorldNormal = normalize(mix(wpWorldNormal, wpCloudN, 0.88));
+          wpWorldNormal = normalize(mix(wpWorldNormal, wpCloudN, 0.56));
           vNormal = normalize((viewMatrix * vec4(wpWorldNormal, 0.0)).xyz);
         }` : ''}
       }`
@@ -579,21 +574,6 @@ function createWatercolorMaterial(opts = {}) {
           if (uWpEvening > 0.05) {
             float wpBotBack = pow(max(dot(-wpV, wpS), 0.0001), 1.8) * smoothstep(-0.2, 0.85, wpN.z * 0.5 + 0.5);
             reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.46, 0.44, 0.14) * (0.35 + 0.65 * wpBotBack) * uWpEvening * wpDayScale;
-          }
-        ` : ''}
-
-        ${isInkRole ? `
-          if (wpCamDist < 48.0) {
-            // Delicate variable-weight warm sepia fountain-pen ink contour (14..48m fade; attenuated on sunlit highlights)
-            float wpInkFade = 1.0 - smoothstep(14.0, 48.0, wpCamDist);
-            float wpInkTooth = (wpPaper.r - 0.5) * 0.14 + (wpPaper.g - 0.5) * 0.08;
-            float wpInkEdge = smoothstep(0.56, 0.78, pow(max(1.0 - wpNdotV, 0.0001), 1.48) + wpInkTooth);
-            float wpInkSunAtten = 1.0 - wpSunLit * 0.40;
-            float wpInkAmt = wpInkEdge * wpInkFade * wpInkSunAtten * ${isBarkRole ? '0.62' : isCharacterRole ? '0.42' : '0.50'};
-            vec3 wpInkSepia = vec3(0.24, 0.16, 0.12) * mix(vec3(1.0), vec3(0.58, 0.65, 0.88), uWpNight * 0.55);
-            vec3 wpInkTarget = min(diffuseColor.rgb * wpInkSepia * 1.45, wpInkSepia);
-            reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, wpInkTarget, wpInkAmt);
-            reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, wpInkTarget * 0.90, wpInkAmt);
           }
         ` : ''}
 
