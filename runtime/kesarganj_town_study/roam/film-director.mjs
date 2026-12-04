@@ -1014,6 +1014,129 @@ function createFilmDirector(ctx) {
   const sceneRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: true });
   sceneRT.depthTexture = new THREE.DepthTexture(2, 2); sceneRT.depthTexture.type = THREE.UnsignedIntType;
   const accRT = new THREE.WebGLRenderTarget(2, 2, { type: THREE.FloatType, depthBuffer: false });
+  // Film lighting: a 6-level bloom pyramid (Karis-weighted 13-tap downsample, tent upsample) and
+  // half-resolution crepuscular rays marched from the sun through the depth buffer.
+  const BLOOM_LEVELS = 6;
+  const bloomRTs = Array.from({ length: BLOOM_LEVELS }, () => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }));
+  const raysRT = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }));
+  const FS_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const bloomDownMat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { t: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 1 }, uThresh: { value: 1.0 }, uKnee: { value: 0.6 }, uExposure: { value: 1 } },
+    vertexShader: FS_VERT,
+    fragmentShader: `uniform sampler2D t; uniform vec2 uTexel; uniform float uFirst, uThresh, uKnee, uExposure; varying vec2 vUv;
+      vec3 S(vec2 o){ return texture2D(t, vUv + o * uTexel).rgb; }
+      float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+      vec3 pre(vec3 c){                                    // soft-knee threshold on exposed radiance
+        c *= uExposure; float br = max(c.r, max(c.g, c.b));
+        float rq = clamp(br - uThresh + uKnee, 0.0, 2.0 * uKnee); rq = rq * rq / (4.0 * uKnee + 1e-4);
+        return c * max(rq, br - uThresh) / max(br, 1e-4);
+      }
+      void main(){
+        vec3 a = S(vec2(-2, 2)), b = S(vec2(0, 2)), c = S(vec2(2, 2));
+        vec3 d = S(vec2(-2, 0)), e = S(vec2(0, 0)), f = S(vec2(2, 0));
+        vec3 g = S(vec2(-2, -2)), h = S(vec2(0, -2)), i = S(vec2(2, -2));
+        vec3 j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));
+        if (uFirst > 0.5) {
+          // Karis average per 2x2 group: kills single-pixel fireflies (lantern glints, sun specks)
+          vec3 g0 = (j + k + l + m) * 0.25, g1 = (a + b + d + e) * 0.25, g2 = (b + c + e + f) * 0.25, g3 = (d + e + g + h) * 0.25, g4 = (e + f + h + i) * 0.25;
+          g0 = pre(g0); g1 = pre(g1); g2 = pre(g2); g3 = pre(g3); g4 = pre(g4);
+          float w0 = 1.0 / (1.0 + lum(g0)), w1 = 1.0 / (1.0 + lum(g1)), w2 = 1.0 / (1.0 + lum(g2)), w3 = 1.0 / (1.0 + lum(g3)), w4 = 1.0 / (1.0 + lum(g4));
+          gl_FragColor = vec4((g0 * w0 * 0.5 + (g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) * 0.125) / (w0 * 0.5 + (w1 + w2 + w3 + w4) * 0.125), 1.0);
+        } else {
+          gl_FragColor = vec4(e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125, 1.0);
+        }
+      }`,
+  });
+  const bloomUpMat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false, transparent: true,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation,
+    uniforms: { t: { value: null }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 1.0 } },
+    vertexShader: FS_VERT,
+    fragmentShader: `uniform sampler2D t; uniform vec2 uTexel; uniform float uRadius; varying vec2 vUv;
+      vec3 S(vec2 o){ return texture2D(t, vUv + o * uTexel * uRadius).rgb; }
+      void main(){
+        vec3 c = S(vec2(0)) * 4.0 + (S(vec2(-1, 0)) + S(vec2(1, 0)) + S(vec2(0, -1)) + S(vec2(0, 1))) * 2.0
+               + S(vec2(-1, -1)) + S(vec2(1, -1)) + S(vec2(-1, 1)) + S(vec2(1, 1));
+        gl_FragColor = vec4(c / 16.0, 1.0);
+      }`,
+  });
+  const raysMat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { tColor: { value: null }, tDepth: { value: null }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uOn: { value: 0 }, uAspect: { value: 1 }, uFrame: { value: 0 } },
+    vertexShader: FS_VERT,
+    fragmentShader: `uniform sampler2D tColor, tDepth; uniform vec2 uSun; uniform float uOn, uAspect, uFrame; varying vec2 vUv;
+      float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+      void main(){
+        if (uOn <= 0.0) { gl_FragColor = vec4(0.0); return; }
+        const int N = 48;
+        vec2 dv = (uSun - vUv) / float(N);
+        float j = ign(gl_FragCoord.xy + uFrame * 5.588238);
+        vec2 p = vUv + dv * j;
+        vec3 acc = vec3(0.0); float decay = 1.0;
+        for (int i = 0; i < N; i++) {
+          // light passes where the ray sees open sky (far depth); roofs, trunks, canopies and people block it
+          float sky = step(0.99995, texture2D(tDepth, p).x);
+          vec3 c = texture2D(tColor, p).rgb;
+          acc += sky * min(c, vec3(4.0)) * decay;
+          decay *= 0.975; p += dv;
+        }
+        vec2 d = (vUv - uSun) * vec2(uAspect, 1.0);
+        float falloff = 1.0 / (1.0 + dot(d, d) * 3.5);
+        gl_FragColor = vec4(acc / float(N) * falloff * uOn, 1.0);
+      }`,
+  });
+  const raysBlurMat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { t: { value: null }, uTexel: { value: new THREE.Vector2() } },
+    vertexShader: FS_VERT,
+    fragmentShader: `uniform sampler2D t; uniform vec2 uTexel; varying vec2 vUv;
+      void main(){ vec3 c = vec3(0.0); float w = 0.0;
+        for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float k = 1.0 / (1.0 + float(x * x + y * y)); c += texture2D(t, vUv + vec2(x, y) * uTexel * 1.5).rgb * k; w += k; }
+        gl_FragColor = vec4(c / w, 1.0); }`,
+  });
+  const fxScene = new THREE.Scene(); const fxCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const fxQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bloomDownMat); fxQuad.frustumCulled = false; fxScene.add(fxQuad);
+  function fx(mat, target) { fxQuad.material = mat; renderer.setRenderTarget(target); renderer.render(fxScene, fxCam); }
+  const sunNdc = new THREE.Vector3();
+  function filmLighting(size, exposure, frame) {
+    // bloom pyramid
+    let w = Math.max(1, size.x >> 1), h = Math.max(1, size.y >> 1);
+    for (const rt of bloomRTs) { if (rt.width !== w || rt.height !== h) rt.setSize(w, h); w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); }
+    const ac = renderer.autoClear;
+    let src = sceneRT.texture, sw = size.x, sh = size.y;
+    for (let i = 0; i < BLOOM_LEVELS; i++) {
+      const D = bloomDownMat.uniforms; D.t.value = src; D.uTexel.value.set(1 / sw, 1 / sh); D.uFirst.value = i === 0 ? 1 : 0; D.uExposure.value = exposure;
+      fx(bloomDownMat, bloomRTs[i]); src = bloomRTs[i].texture; sw = bloomRTs[i].width; sh = bloomRTs[i].height;
+    }
+    renderer.autoClear = false;
+    for (let i = BLOOM_LEVELS - 1; i > 0; i--) {
+      const Uu = bloomUpMat.uniforms; Uu.t.value = bloomRTs[i].texture; Uu.uTexel.value.set(1 / bloomRTs[i].width, 1 / bloomRTs[i].height);
+      fx(bloomUpMat, bloomRTs[i - 1]);
+    }
+    renderer.autoClear = ac;
+    // crepuscular rays from the sun's screen position
+    const R = raysMat.uniforms, rw = Math.max(1, size.x >> 1), rh = Math.max(1, size.y >> 1);
+    for (const rt of raysRT) if (rt.width !== rw || rt.height !== rh) rt.setSize(rw, rh);
+    const sd = window.__kesarganjDream?.refs?.sunDir?.value;
+    let on = 0;
+    if (sd && sd.z > -0.02) {
+      sunNdc.copy(camera.position).addScaledVector(sd, 500).project(camera);
+      const fwd = camera.getWorldDirection(new THREE.Vector3());
+      const facing = fwd.dot(sd);
+      if (facing > 0.05 && sunNdc.z < 1) {
+        R.uSun.value.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
+        const offscreen = Math.max(Math.abs(sunNdc.x), Math.abs(sunNdc.y));
+        on = smooth((facing - 0.05) / 0.5) * (1 - smooth((offscreen - 1.4) / 1.2)) * smooth((sd.z + 0.02) / 0.12) * (F.rays ?? 1);
+      }
+    }
+    R.uOn.value = on; R.tColor.value = sceneRT.texture; R.tDepth.value = sceneRT.depthTexture; R.uAspect.value = size.x / size.y; R.uFrame.value = frame;
+    fx(raysMat, raysRT[0]);
+    raysBlurMat.uniforms.t.value = raysRT[0].texture; raysBlurMat.uniforms.uTexel.value.set(1 / rw, 1 / rh);
+    fx(raysBlurMat, raysRT[1]);
+    renderer.setRenderTarget(null);
+    return on;
+  }
   const postMat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, toneMapped: false, transparent: true,
     uniforms: {
@@ -1023,6 +1146,7 @@ function createFilmDirector(ctx) {
       uStreak: { value: 0 }, uHal: { value: 0.2 }, uExposure: { value: 1 }, uSlope: { value: new V3(1, 1, 1) }, uOffset: { value: new V3() }, uPower: { value: new V3(1, 1, 1) },
       uSat: { value: 1 }, uContrast: { value: 0.2 }, uShadow: { value: new V3(0.5, 0.5, 0.5) }, uHigh: { value: new V3(0.5, 0.5, 0.5) }, uSplit: { value: 0 },
       uGrain: { value: 0.04 }, uBlack: { value: 0.01 }, uGate: { value: 0 }, uFade: { value: 1 }, uTime: { value: 0 }, uWeight: { value: 1 }, uFrame: { value: 0 },
+      tBloom: { value: null }, tRays: { value: null }, uBloom: { value: 0.0 }, uRays: { value: 0.0 }, uRaysCol: { value: new V3(1.0, 0.78, 0.5) },
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `
@@ -1030,6 +1154,7 @@ function createFilmDirector(ctx) {
       uniform sampler2D tColor, tDepth; uniform vec2 uRes;
       uniform float uNear, uFar, uFocus, uFocal, uFstop, uSensorW, uMaxCoc, uSqueeze, uCat, uCA, uDistort, uVig, uStreak, uHal, uExposure;
       uniform vec3 uSlope, uOffset, uPower, uShadow, uHigh; uniform float uSat, uContrast, uSplit, uGrain, uBlack, uGate, uFade, uTime, uWeight, uFrame;
+      uniform sampler2D tBloom, tRays; uniform float uBloom, uRays; uniform vec3 uRaysCol;
       varying vec2 vUv;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float dist(vec2 uv){ float d = texture2D(tDepth, uv).x; return -perspectiveDepthToViewZ(d, uNear, uFar); }
@@ -1092,6 +1217,9 @@ function createFilmDirector(ctx) {
         }
         col += hal / 12.0 * uHal * vec3(1.0, 0.55, 0.35);
         col += dot(stk / 12.0, vec3(0.33)) * uStreak * vec3(0.35, 0.6, 1.2);
+        // bloom pyramid (scene-referred, before the tone curve) and sun shafts through the air
+        col += texture2D(tBloom, uv).rgb / max(uExposure, 1e-3) * uBloom;
+        col += texture2D(tRays, uv).rgb * uRaysCol * uRays;
         // natural vignette (cos^4 with focal length) + artistic
         float fovK = uSensorW / (2.0 * uFocal);
         float cosT = 1.0 / sqrt(1.0 + r2 * fovK * fovK * 4.0);
@@ -1207,6 +1335,9 @@ function createFilmDirector(ctx) {
     U.uGrain.value = grade.grain; U.uBlack.value = grade.black;
     const fadeIn = smooth(F.t / 0.8), fadeOut = s.shot.fadeOut && s.shot.dur ? 1 - smooth((s.local - (s.shot.dur - s.shot.fadeOut)) / s.shot.fadeOut) : 1;
     U.uFade.value = fadeIn * fadeOut;
+    F.rays = s.shot.rays ?? sc.rays ?? 1; F.bloom = s.shot.bloom ?? sc.bloom ?? 0.085;
+    { const fw = camera.getWorldDirection(new THREE.Vector3()); const fd = Math.min(Math.max(res.focus || 8, 2), 26);
+      F.shadowFocus = [camera.position.x + fw.x * fd, camera.position.y + fw.y * fd, camera.position.z + fw.z * fd]; }
     detail.update(dt, F.nav, renderer.domElement.height);
     F.eye = [camera.position.x, camera.position.y, camera.position.z];
     return F.eye;
@@ -1214,6 +1345,7 @@ function createFilmDirector(ctx) {
 
   // Render the frame. When capturing, sub-frames accumulate (motion blur) before the blit.
   let frameNo = 0;
+  const cap0 = () => (F.capture ? F.capture.frame : frameNo);
   function render(scenePass, dt, time, glow) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (sceneRT.width !== size.x || sceneRT.height !== size.y) { sceneRT.setSize(size.x, size.y); accRT.setSize(size.x, size.y); }
@@ -1221,6 +1353,11 @@ function createFilmDirector(ctx) {
     const exp0 = renderer.toneMappingExposure;
     dream.renderFilm(scenePass, camera, dt, time, glow, eye, sceneRT);
     postMat.uniforms.uExposure.value *= exp0;       // palette/time-of-day exposure feeds the film exposure
+    const PU = postMat.uniforms;
+    const raysOn = filmLighting(size, PU.uExposure.value, cap0());
+    PU.tBloom.value = bloomRTs[0].texture; PU.tRays.value = raysRT[1].texture;
+    PU.uBloom.value = F.bloom ?? 0.085; PU.uRays.value = raysOn > 0 ? 0.55 : 0;
+    const sc0 = window.__kesarganjDream?.refs?.sun?.color; if (sc0) PU.uRaysCol.value.set(sc0.r, sc0.g * 0.96, sc0.b * 0.86);
     postMat.uniforms.uRes.value.set(size.x, size.y);
     postMat.uniforms.uTime.value = time;
     const cap = F.capture;
@@ -1268,5 +1405,5 @@ function createFilmDirector(ctx) {
   }
   const want = qs.get('film');
   if (want) F.pendingName = want;
-  return { update, render, get active() { return F.active; }, get eye() { return F.eye || null; }, play, stop };
+  return { update, render, get active() { return F.active; }, get eye() { return F.eye || null; }, get shadowFocus() { return F.shadowFocus || null; }, play, stop };
 }

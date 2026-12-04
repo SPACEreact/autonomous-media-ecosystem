@@ -814,6 +814,7 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
   let previous = null;
   let eyeHeight = null;
   let shadowBaked = false;
+  let shadowFilmMode = false;
   const lastShadowFocus = new THREE.Vector3(1e9, 1e9, 1e9);
   const lastShadowSunDir = new THREE.Vector3(0, 0, 1);
   const curShadowFocus = new THREE.Vector3();
@@ -1032,10 +1033,23 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
       eye[1] + Math.sin(heading) * 14,
       eye[2] - 1.2
     );
+    // Film mode: a 4096 map over +-24 m centred on what the shot looks at (crisp contact shadows
+    // under feet, tools and props); roam keeps the 1024 map over +-42 m.
+    const filmShadow = Boolean(film?.active && film.shadowFocus);
+    if (filmShadow) curShadowFocus.set(film.shadowFocus[0], film.shadowFocus[1], film.shadowFocus[2]);
+    if (filmShadow !== shadowFilmMode) {
+      shadowFilmMode = filmShadow;
+      const res = filmShadow ? 4096 : 1024, ext = filmShadow ? 24 : 42;
+      sun.shadow.mapSize.set(res, res);
+      sun.shadow.camera.left = -ext; sun.shadow.camera.right = ext; sun.shadow.camera.top = ext; sun.shadow.camera.bottom = -ext;
+      sun.shadow.normalBias = filmShadow ? 0.02 : 0.04;
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      shadowBaked = false;
+    }
     const focusMoved = curShadowFocus.distanceToSquared(lastShadowFocus) > 36.0;
     const sunMoved = sunDirUniform.value.distanceToSquared(lastShadowSunDir) > 0.0004;
     if (!shadowBaked || focusMoved || sunMoved || film?.active) {
-      const snap = 84 / 1024;
+      const snap = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x;
       sun.target.position.set(
         Math.round(curShadowFocus.x / snap) * snap,
         Math.round(curShadowFocus.y / snap) * snap,
