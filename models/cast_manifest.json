@@ -42,7 +42,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2689200
+      "bytes": 2185520,
+      "tris": 14159,
+      "skins": 1
     },
     {
       "id": "rhea",
@@ -62,7 +64,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 3694892
+      "bytes": 2639728,
+      "tris": 19263,
+      "skins": 1
     },
     {
       "id": "vikram",
@@ -82,7 +86,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2682456
+      "bytes": 2177048,
+      "tris": 13987,
+      "skins": 1
     },
     {
       "id": "aarav",
@@ -102,7 +108,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2758556
+      "bytes": 2211360,
+      "tris": 14603,
+      "skins": 1
     },
     {
       "id": "sharmaji_postman",
@@ -122,7 +130,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2711036
+      "bytes": 2177476,
+      "tris": 14087,
+      "skins": 1
     },
     {
       "id": "raghav_kaka",
@@ -142,7 +152,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2700596
+      "bytes": 2173684,
+      "tris": 14003,
+      "skins": 1
     },
     {
       "id": "mandir_pujari",
@@ -162,7 +174,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2728420
+      "bytes": 2182952,
+      "tris": 13897,
+      "skins": 1
     },
     {
       "id": "ghat_mallah",
@@ -182,7 +196,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2655080
+      "bytes": 2142956,
+      "tris": 13339,
+      "skins": 1
     },
     {
       "id": "tailor_masterji",
@@ -202,7 +218,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2708224
+      "bytes": 2203548,
+      "tris": 14163,
+      "skins": 1
     },
     {
       "id": "bhola_milkman",
@@ -222,7 +240,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2701852
+      "bytes": 2172472,
+      "tris": 13859,
+      "skins": 1
     },
     {
       "id": "munna_tapri",
@@ -242,7 +262,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 2642060
+      "bytes": 2127856,
+      "tris": 13079,
+      "skins": 1
     },
     {
       "id": "sabziwali_aunty",
@@ -262,7 +284,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 3660576
+      "bytes": 2670748,
+      "tris": 19186,
+      "skins": 1
     },
     {
       "id": "pinky_schoolgirl",
@@ -282,7 +306,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 3671844
+      "bytes": 2612904,
+      "tris": 18263,
+      "skins": 1
     },
     {
       "id": "kiran_flowers",
@@ -302,7 +328,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 3636968
+      "bytes": 2666732,
+      "tris": 19074,
+      "skins": 1
     },
     {
       "id": "savitri_dadi",
@@ -322,7 +350,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 3566328
+      "bytes": 2630668,
+      "tris": 18883,
+      "skins": 1
     },
     {
       "id": "lata_waterbearer",
@@ -342,7 +372,9 @@
       "upAxis": "Y",
       "minY": 0.0,
       "stylizedCast": true,
-      "bytes": 3599924
+      "bytes": 2631712,
+      "tris": 19170,
+      "skins": 1
     }
   ],
   "animals": {
