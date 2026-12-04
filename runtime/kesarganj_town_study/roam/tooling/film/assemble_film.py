@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Assemble a multi-part Kesarganj film: title cards + rendered parts + burned Hindi subtitles.
 
-    python3 assemble_film.py films/aaina.json <parts_dir> <out.mp4> [--w 1280 --h 720]
+    python3 assemble_film.py films/aaina.json <parts_dir> <out.mp4> [--w 1280 --h 720] [--voice <dir>]
 
 <parts_dir> holds <film>.mp4 for every part (rendered by film-shoot.cjs). Subtitles and cards
 are rendered with libass (HarfBuzz shaping, Noto Sans/Serif Devanagari). Cards carry a silent
 audio track only because they are title cards; parts keep the audio film-shoot.cjs mixed.
+With --voice, each part's "voice" cues ([start_s, id]) place <dir>/<id>.wav over the part audio,
+which is ducked under speech. A missing line file is an error, never silence.
 """
 import json, os, subprocess, sys, tempfile
 
@@ -13,6 +15,7 @@ args = sys.argv[1:]
 spec, parts_dir, out = args[0], args[1], args[2]
 W = int(args[args.index('--w') + 1]) if '--w' in args else 1280
 H = int(args[args.index('--h') + 1]) if '--h' in args else 720
+VOICE = args[args.index('--voice') + 1] if '--voice' in args else None
 FPS = 24
 S = json.load(open(spec, encoding='utf-8'))
 tmp = tempfile.mkdtemp(prefix='kg-asm-')
@@ -74,8 +77,27 @@ def part(p):
         for t0, t1, style, text in p.get('subs', []):
             f.write(f'Dialogue: 0,{ts(t0)},{ts(t1)},{style},,0,0,0,,{{\\fad(180,220)}}{text}\n')
     o = os.path.join(tmp, p['film'] + '_s.mp4')
-    run(['ffmpeg', '-y', '-loglevel', 'error', '-i', src, '-vf', f'scale={W}:{H}:flags=lanczos,ass={a}', '-r', str(FPS),
-         '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', o])
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-i', src]
+    cues = p.get('voice', []) if VOICE else []
+    for _, vid in cues:
+        w = os.path.join(VOICE, vid + '.wav')
+        if not os.path.isfile(w):
+            sys.exit(f'missing voice line {w}')
+        cmd += ['-i', w]
+    vf = f'scale={W}:{H}:flags=lanczos,ass={a}'
+    if cues:
+        fc = [f'[0:v]{vf}[v]', '[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.8[amb]']
+        for k, (t, _) in enumerate(cues):
+            ms = int(round(t * 1000))
+            fc.append(f'[{k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={ms}|{ms},volume=1.0[v{k}]')
+        fc.append(''.join(f'[v{k}]' for k in range(len(cues))) + f'amix=inputs={len(cues)}:normalize=0:duration=longest,asplit[vo][key]')
+        fc.append('[amb][key]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=450[duck]')
+        fc.append('[duck][vo]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]')
+        cmd += ['-filter_complex', ';'.join(fc), '-map', '[v]', '-map', '[a]']
+    else:
+        cmd += ['-vf', vf]
+    run(cmd + ['-r', str(FPS), '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p',
+               '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', o])
     return o
 
 

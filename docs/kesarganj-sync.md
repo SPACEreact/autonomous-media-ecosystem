@@ -240,6 +240,6 @@ The founder shares screenshots of tools, repos and techniques. For each one, dec
   - **New actions:** `talk`, `hide`, `lie` and `wave`, plus the expressions `speak`, `angry`, `scorn` and `ashamed`.
   - **Props:** scripts take `props` (GLB cars driven along keyed points, with spinning wheels, dust, slew and an impact). With `town: 'hide'`, the ambient residents are cleared from the set.
 - **"आईना" (founder-supplied story, 2026-12-04):** shot as six scripts in `roam/film-aaina.mjs`. Subtitles and act cards are in `roam/films/aaina.json`, and `roam/tooling/film/assemble_film.py` assembles the film. Cars come from `roam/tooling/props/make_car.py`, an original procedural sedan in intact, crashed and dark variants; the GLBs are deployed to gh-pages `models/props/`.
-  - Dialogue is shown as Hindi subtitles. There is no voice track.
+  - Voice: the founder generated four voice recordings (narrator, Ramdin, Seth, Buzurg). They are cut into 45 lines by silence detection and are not committed. The six scripts are retimed so actions and lip flaps land on the measured lines. Each part in `aaina.json` lists `voice` cues (`[start_s, id]`). `assemble_film.py --voice <dir>` mixes `<id>.wav` over the part's audio and ducks the ambience under speech; a missing line file stops assembly. Subtitles are regenerated from the same cues.
   - The repository has no rain, engine or crash audio, so those moments carry only the existing ambience.
   - The tractor in part 2 is off-screen. Ramdin flags it down.

@@ -53,7 +53,7 @@ Scripts live in `FILM_SCRIPTS` in `film-director.mjs`.
 - **`actors[].arch`** is any cast id from `models/cast_manifest.json`: `farmer` (full IK, tools, face rig) or one of the 16 stylized cast rigs (clip-driven body, turns to look and talk).
 - **`props`**: GLB set pieces, either placed (`at`, `yaw`) or driven (`path: [[t, x, y], ...]`, `brake`, `dust`, `slew`). They are shown during `show: [t0, t1]`, and `impactAt` throws debris. Wheels named `wheel_*` spin.
 - **`town: 'hide'`** clears the ambient residents so only the cast is on set.
-- **Multi-part films**: write one script per scene, list the scenes with subtitles and act cards in `films/<name>.json`, render each with `film-shoot.cjs`, then run `python3 tooling/film/assemble_film.py films/<name>.json <parts_dir> out.mp4`. `films/aaina.json` is the worked example.
+- **Multi-part films**: write one script per scene, list the scenes with subtitles and act cards in `films/<name>.json`, render each with `film-shoot.cjs`, then run `python3 tooling/film/assemble_film.py films/<name>.json <parts_dir> out.mp4 [--voice <dir>]`. With `--voice`, each part's `voice` cues (`[start_s, id]`) place `<dir>/<id>.wav` over the part audio, and the ambience is ducked under them. `films/aaina.json` is the worked example.
 
 ## Limits
 
