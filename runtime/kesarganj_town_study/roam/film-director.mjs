@@ -966,6 +966,13 @@ function createFilmDirector(ctx) {
     if (A.prop && A.propMode === 'shoulder' && !/^(hoe|ready|wipeBrow|kneel|inspectSoil|tend|wave|point)$/.test(mode)) {
       Object.assign(want, { 'armR.aimW': 1, 'armR.upF': 0.35, 'armR.upL': -0.45, 'armR.upU': -0.8, 'armR.foF': 0.05, 'armR.foL': 0.2, 'armR.foU': 1, 'armR.grip': 0.8 });
     }
+    // a small prop in hand (kulhad, lota, envelope, ledger): carry it at the waist, forearm forward, while idle or talking
+    if (/^(idle|look|talk|turn)$/.test(mode)) for (const h of A.spec.holds || []) {
+      if (h.at || F.t < h.t[0] || F.t >= h.t[1]) continue;
+      const S = (h.hand || 'R').toUpperCase(), sg = S === 'R' ? -1 : 1;
+      Object.assign(want, { ['arm' + S + '.aimW']: 1, ['arm' + S + '.upF']: 0.18, ['arm' + S + '.upL']: 0.12 * sg, ['arm' + S + '.upU']: -0.97,
+        ['arm' + S + '.foF']: 0.9, ['arm' + S + '.foL']: -0.2 * sg, ['arm' + S + '.foU']: 0.32, ['arm' + S + '.grip']: 0.7 });
+    }
     for (const [k, v] of Object.entries(ATTITUDE[A.face] || {})) want[k] = (want[k] || 0) + v;
     if (fexp.chinUp) want.headFwd = (want.headFwd || 0) - fexp.chinUp;
     const br = Math.sin(T * 1.55 + rnd(A, 'br') * 6);

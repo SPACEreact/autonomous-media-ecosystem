@@ -82,11 +82,10 @@ const AAINA_FILMS = {
       // pride: a lower angle that makes him a little bigger than he is
       { dur: 3.1, name: 'pride', lens: 'cooke', mm: 35, fstop: 2.0, focusSnap: true, drift: 0.12,
         from: { actor: 'ramdin', offset: [1.35, -0.45, 1.15] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
-      { dur: 3.9, name: 'they listen', lens: 'cooke', mm: 85, fstop: 2.0, focusSnap: true,
-        from: { actor: 'bhola', offset: [1.9, 0.5, 1.6] }, look: { actor: 'bhola', bone: 'face' }, focus: { actor: 'bhola', bone: 'face' },
-        rack: { to: { actor: 'sharma', bone: 'head' }, after: 1.8, dur: 0.9 } },
+      { dur: 3.9, name: 'they listen', lens: 'cooke', mm: 50, fstop: 2.8, focusSnap: true, drift: 0.08,
+        from: { actor: 'bhola', offset: [2.2, 0.7, 1.62] }, look: { actor: 'bhola', bone: 'face' }, focus: { actor: 'bhola', bone: 'face' } },
       { dur: 6.5, name: 'arc away', lens: 'anamorphic', mm: 32, fstop: 4,
-        orbit: { actor: 'ramdin', radius: 2.0, radiusTo: 4.4, height: 1.6, heightTo: 3.0, fromDeg: 35, degPerSec: 7 }, look: { actor: 'ramdin', bone: 'chest' }, focus: { actor: 'ramdin', bone: 'head' }, fadeOut: 1.8 },
+        orbit: { actor: 'ramdin', radius: 2.0, radiusTo: 4.4, height: 1.6, heightTo: 3.0, fromDeg: 35, degPerSec: 7 }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'head' }, fadeOut: 1.8 },
     ],
   },
 
