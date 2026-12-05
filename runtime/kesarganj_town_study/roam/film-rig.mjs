@@ -125,7 +125,7 @@ function filmRigCreateSnowRig(root) {
     // body: spine bend forward / sideways / twist about the spine root
     if (bones.defspine && !SK.includes('spine')) {
       const pv = pos(bones.defspine);
-      rotate(upperG, pv, base.l, -(P.spineFwd || 0));
+      rotate(upperG, pv, base.l, P.spineFwd || 0);           // + about the left axis tips the chain forward
       rotate(upperG, pv, base.f, P.spineSide || 0);
       rotate(upperG, pv, base.u, P.spineTwist || 0);
     }
@@ -179,14 +179,14 @@ function filmRigCreateSnowRig(root) {
     // neck and head
     if (bones.defneck && !SK.includes('neck')) {
       const pv = pos(bones.defneck);
-      rotate(neckG, pv, chest.l, -(P.neckFwd || 0));
+      rotate(neckG, pv, chest.l, P.neckFwd || 0);
     }
     const hb = bones.defhead;
     if (!SK.includes('head')) {
       const pv = pos(hb);
       const fr = frame(hb, base);
       rotate(headG, pv, fr.u, P.headYaw || 0);
-      rotate(headG, pv, fr.l, -(P.headFwd || 0));
+      rotate(headG, pv, fr.l, P.headFwd || 0);
       rotate(headG, pv, fr.f, P.headRoll || 0);
     }
     // face, in the head's frame
