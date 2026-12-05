@@ -70,7 +70,7 @@ for fname in (
     'paper-shader.mjs',
     'character-look.mjs',
     'character-face-rig.mjs',
-    'paper-turnoff-slice.mjs', 'abyss-look.mjs', 'dream-look.mjs', 'farm-props.mjs', 'spline-paths.mjs', 'film-rig.mjs', 'film-aaina-lips.mjs', 'film-aaina.mjs', 'film-director.mjs', 'roam-life.mjs',
+    'paper-turnoff-slice.mjs', 'abyss-look.mjs', 'dream-look.mjs', 'farm-props.mjs', 'spline-paths.mjs', 'film-rig.mjs', 'film-aaina-lips.mjs', 'film-aaina.mjs', 'film-director.mjs', 'roam-life.mjs', 'vis-lod.mjs',
     'paper-view.mjs',
 ):
     chunks.append((s / fname).read_text(encoding='utf-8').replace('\r\n', '\n'))

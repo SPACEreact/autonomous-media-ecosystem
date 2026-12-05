@@ -1705,7 +1705,8 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     return mesh;
   }
 
-  const grassFernMesh = makeBotanicalBatch('paper-grass-and-ferns', grassFernItems, 0.28);
+  // grass, ferns, flowers and vines: one atlas type table (aUvRect per instance), one instanced draw
+  const grassFernMesh = makeBotanicalBatch('paper-grass-and-ferns', grassFernItems.concat(flowerVineItems), 0.26);
   const meadowWalker = { value: new THREE.Vector4(0, 0, 0, 0) };
   const meadowBend = { value: new THREE.Vector4(1.10, 0.24, 0.13, 0) };
   function applyMeadowParting(grassMaterial, detailScale = 1) {
@@ -1754,8 +1755,7 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
     };
   }
   applyMeadowParting(grassFernMesh.material);
-  const flowerVineMesh = makeBotanicalBatch('paper-flowers-and-vines', flowerVineItems, 0.22);
-  group.add(grassFernMesh, flowerVineMesh);
+  group.add(grassFernMesh);
 
   // Let the tall grass connect across the shoulders in this stretch. Open
   // glades, cottage doors and the worn center of the lane keep their own shapes.

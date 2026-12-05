@@ -255,3 +255,24 @@ The founder shares screenshots of tools, repos and techniques. For each one, dec
   - **Sound:** `roam/tooling/film/synth_sfx.py` synthesises rain, car pass, crash, tractor and car arrival. `assemble_film.py --sfx <dir>` places each part's `sfx` cues under the voices. A missing effect file stops assembly.
   - **Lipsync:** driven from per-line jaw, width and sibilance tracks measured from the voice WAVs (`film-aaina-lips.mjs`, derived data only). Word-level speech recognition was not used: the permission system blocked the ASR model download.
   - **Not fixed:** Ramdin's original hair is blocky at the back of the head under the pagdi.
+
+## 2026-12-05 — Roam visibility + tree impostors (`roam/vis-lod.mjs`)
+
+- **Draw only what the camera sees.** Static vegetation and prop instances are packed into each `InstancedMesh` again whenever the camera moves. Only instances inside the padded view frustum and within that kind's draw distance are kept. Each kind is still one draw call. Instances within 18 m are always kept, so shadows don't pop.
+- **Merged statics split.** Ground, road, prop, stone, plaster and roof are split into 64 m chunks, so the renderer can frustum-cull them.
+- **Tree impostors.** There are 987 trees, found from the canopy crowns. Bark is split per 30 m tree cell.
+  - Near cells draw the real 3D tree: bark, canopy lobes, rosettes and root collars.
+  - Far cells draw one camera-facing card per tree, all in one instanced draw.
+  - Card pictures come from an atlas shot at startup: 12 real trees, side view and 40° view, real materials and lights. The atlas is re-shot when the light changes.
+  - The near/far switch uses screen-normalised distance, so the telephoto diorama keeps 3D trees around the walker.
+- **One draw for grass and flowers.** Grass, ferns, flowers and vines are now one instanced draw. The per-instance atlas rectangle acts as the type table.
+- **Off switch.** `?lod=0` turns all of this off. It also skips itself under `?film`.
+- **Measured** (swiftshader, 960×540, triangles per frame, before → after):
+
+  | View | Triangles | Draw calls |
+  |---|---|---|
+  | Diorama | 371k → 197k | 288 → 323 |
+  | Ground (windmill) | 327k → 110k | 91 → 131 |
+  | Ground (east) | 335k → 142k | 66 → 108 |
+
+  Draw calls rise slightly because of the chunks. Frame time could not be measured here: swiftshader is software rasterisation, so its frame time doesn't show what a real GPU would do. A real GPU FPS reading needs a device.
