@@ -326,8 +326,9 @@ function createDreamLook(renderer, scene, camera, refs) {
     uniforms: { uCol: { value: C('#FFE28A') }, uCol2: { value: C('#D96B43') }, uAmt: { value: 0 }, uScale: { value: 300 }, uTime: U.uDrTime },
     vertexShader: `attribute float aLamp; uniform float uScale, uTime; varying float vLamp; varying float vFlick;
       void main(){ vLamp = aLamp; vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vFlick = 0.88 + 0.12 * sin(uTime * (3.0 + aLamp * 4.0) + position.x * 3.7 + position.y);
+        vFlick = 1.0 - aLamp * (0.07 + 0.05 * sin(uTime * 2.3 + position.x * 3.7 + position.y));   // windows steady, lantern flames breathe gently
         gl_PointSize = clamp(uScale * (aLamp > 0.5 ? 1.5 : 1.0) / max(-mv.z, 0.5), 2.0, 220.0);
+        mv.xyz += normalize(-mv.xyz) * min(0.3, -mv.z * 0.5);   // lift off the wall plane: no depth-fight shimmer round the frame
         gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uCol, uCol2; uniform float uAmt; varying float vLamp; varying float vFlick;
       void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; float r = dot(p, p); if (r > 1.0) discard;

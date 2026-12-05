@@ -21,7 +21,8 @@
   const CELL = 30;                             // tree/bark cell size (m)
   const STATIC_CELL = 64;                      // chunk size for the other merged static meshes (m)
   const STATIC_RE = /^paper-static-(ground|road|prop|stone|plaster|roof)/;
-  const KEEP_NEAR = 18;                        // always keep instances this close (shadow casters)
+  const KEEP_NEAR = 18;                        // always keep instances this close
+  const SHADOW_BOX = 50;                       // 3D tree parts within this of the walker stay in (sun shadow map covers +-42 m)
   const DIST = [                               // per-kind draw distance (screen-normalised metres)
     [/^paper-grass-and-ferns/, 62], [/^turnoff-meadow-ribbons/, 70], [/frost/, 60],
     [/curb/, 95], [/boulder/, 120], [/^paper-root-collars/, 70],
@@ -214,41 +215,54 @@
     m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.count = idxs.length;
     return m;
   }
+  // The photo shoot renders inside the real scene on a private layer, lit by the real lights (all
+  // lights also join that layer). Same light set and shadow setup as the game frame, so no shader
+  // recompiles and no light flicker; the atlas target owns its own viewport, so the game viewport
+  // is never touched.
+  const BAKE_LAYER = 7;
   function bake() {
     const W = TILE * VARIANTS, H = TILE * VIEWS;
     if (!atlasRT) {
-      atlasRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+      const ext = renderer.extensions, hdr = renderer.capabilities?.isWebGL2 && (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float'));
+      atlasRT = new THREE.WebGLRenderTarget(W, H, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     }
-    const bs = new THREE.Scene();
-    scene.traverse((o) => { if (!o.isLight || !o.visible) return; const l = o.clone(false); o.updateMatrixWorld(true); l.position.setFromMatrixPosition(o.matrixWorld); l.castShadow = false; if (o.target) { o.target.updateMatrixWorld(true); l.target = new THREE.Object3D(); l.target.position.setFromMatrixPosition(o.target.matrixWorld); bs.add(l.target); } bs.add(l); });
+    scene.traverse((o) => { if (o.isLight) o.layers.enable(BAKE_LAYER); });
     const D = window.__kesarganjDream?.U || {};
     const saved = {}; for (const k of ['uDrCut', 'uDrMistAmt']) if (D[k]) { saved[k] = D[k].value; D[k].value = 0; }
     const prevT = renderer.getRenderTarget(), prevC = new THREE.Color(), prevA = renderer.getClearAlpha(); renderer.getClearColor(prevC);
-    const prevAuto = renderer.autoClear, prevTM = renderer.toneMapping;
-    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 200); cam.up.set(0, 0, 1);
+    const prevAuto = renderer.autoClear, prevBg = scene.background, prevFog = scene.fog, prevShadowUpd = renderer.shadowMap.needsUpdate;
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 200); cam.up.set(0, 0, 1); cam.layers.set(BAKE_LAYER);
+    scene.background = null; scene.fog = null; renderer.shadowMap.needsUpdate = false;
+    atlasRT.scissorTest = false; atlasRT.viewport.set(0, 0, W, H); atlasRT.scissor.set(0, 0, W, H);
     renderer.setRenderTarget(atlasRT); renderer.setClearColor(0x000000, 0); renderer.autoClear = false; renderer.clear(true, true, true);
-    const fogPrev = scene.fog; bs.fog = null;
-    for (let k = 0; k < VARIANTS; k++) {
-      const T = trees[variants[k]]; const group = new THREE.Group();
-      group.add(subInstanced(canopyC.mesh, canopyC, T.lobes));
-      if (rosetteC && T.ros.length) group.add(subInstanced(rosetteC.mesh, rosetteC, T.ros));
-      if (rootC && T.roots.length) group.add(subInstanced(rootC.mesh, rootC, T.roots));
-      for (const [bm, s, c] of T.bark) { const m = new THREE.Mesh(bm.geometry, bm.material); m.geometry = bm.geometry.clone(); m.geometry.setDrawRange(s, c); m.matrix.copy(bm.matrixWorld); m.matrixAutoUpdate = false; m.frustumCulled = false; group.add(m); }
-      bs.add(group);
-      for (let v = 0; v < VIEWS; v++) {
-        const el = v === 0 ? 0.05 : (40 * Math.PI) / 180, az = -Math.PI / 2 + 0.35;   // photo from the south-ish side
-        const d = T.R * 3 + 4;
-        cam.position.set(T.cx + Math.cos(az) * Math.cos(el) * d, T.cy + Math.sin(az) * Math.cos(el) * d, T.cz + Math.sin(el) * d);
-        cam.left = -T.R; cam.right = T.R; cam.top = T.R; cam.bottom = -T.R; cam.near = d - T.R * 1.6; cam.far = d + T.R * 1.6;
-        cam.updateProjectionMatrix(); cam.lookAt(T.cx, T.cy, T.cz); cam.updateMatrixWorld(true);
-        renderer.setViewport(k * TILE, v * TILE, TILE, TILE); renderer.setScissor(k * TILE, v * TILE, TILE, TILE); renderer.setScissorTest(true);
-        renderer.render(bs, cam);
+    try {
+      for (let k = 0; k < VARIANTS; k++) {
+        const T = trees[variants[k]]; const group = new THREE.Group();
+        group.add(subInstanced(canopyC.mesh, canopyC, T.lobes));
+        if (rosetteC && T.ros.length) group.add(subInstanced(rosetteC.mesh, rosetteC, T.ros));
+        if (rootC && T.roots.length) group.add(subInstanced(rootC.mesh, rootC, T.roots));
+        for (const [bm, s, c] of T.bark) { const g = bm.geometry.clone(); g.setDrawRange(s, c); const m = new THREE.Mesh(g, bm.material); m.matrix.copy(bm.matrixWorld); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; group.add(m); }
+        group.traverse((o) => o.layers.set(BAKE_LAYER));
+        scene.add(group);
+        for (let v = 0; v < VIEWS; v++) {
+          const el = v === 0 ? 0.05 : (40 * Math.PI) / 180, az = -Math.PI / 2 + 0.35;   // photo from the south-ish side
+          const d = T.R * 3 + 4;
+          cam.position.set(T.cx + Math.cos(az) * Math.cos(el) * d, T.cy + Math.sin(az) * Math.cos(el) * d, T.cz + Math.sin(el) * d);
+          cam.left = -T.R; cam.right = T.R; cam.top = T.R; cam.bottom = -T.R; cam.near = Math.max(0.05, d - T.R * 1.6); cam.far = d + T.R * 1.6;
+          cam.updateProjectionMatrix(); cam.lookAt(T.cx, T.cy, T.cz); cam.updateMatrixWorld(true);
+          atlasRT.viewport.set(k * TILE, v * TILE, TILE, TILE); atlasRT.scissor.set(k * TILE, v * TILE, TILE, TILE); atlasRT.scissorTest = true;
+          renderer.setRenderTarget(atlasRT);
+          renderer.render(scene, cam);
+        }
+        scene.remove(group); group.traverse((o) => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose?.(); } else if (o.isMesh) o.geometry.dispose(); });
       }
-      bs.remove(group); group.traverse((o) => { if (o.geometry && o.geometry !== canopyC.mesh.geometry) o.geometry.dispose?.(); });
+    } finally {
+      atlasRT.scissorTest = false; atlasRT.viewport.set(0, 0, W, H); atlasRT.scissor.set(0, 0, W, H);
+      renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); renderer.autoClear = prevAuto;
+      scene.background = prevBg; scene.fog = prevFog; renderer.shadowMap.needsUpdate = prevShadowUpd || renderer.shadowMap.needsUpdate;
+      for (const k in saved) D[k].value = saved[k];
     }
-    renderer.setScissorTest(false); renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); renderer.autoClear = prevAuto; renderer.toneMapping = prevTM;
-    for (const k in saved) D[k].value = saved[k];
-    scene.fog = fogPrev; stats.bakes++;
+    stats.bakes++;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -359,13 +373,14 @@
     const k = Math.tan(((camera.fov || 50) * Math.PI) / 360) / TAN_REF;   // screen-normalised distance factor
     const cx = camPos.x, cy = camPos.y, cz = camPos.z;
     const ex = eye ? eye[0] : cx, ey = eye ? eye[1] : cy;
-    let inN = 0, outN = 0;
+    let inN = 0, outN = 0, cellsChanged = false;
 
     // tree cells: near (3D) or far (cards)
     for (const c of cells.values()) {
       const dx = Math.max(c.minx - cx, 0, cx - c.maxx), dy = Math.max(c.miny - cy, 0, cy - c.maxy), dz = Math.max(c.minz - cz, 0, cz - c.maxz);
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz) * k;
-      c.near = c.near ? d < NEAR_OUT : d < NEAR_IN;
+      const was = c.near; c.near = c.near ? d < NEAR_OUT : d < NEAR_IN;
+      if (was !== c.near) cellsChanged = true;
       for (const m of c.bark) m.visible = c.near;
     }
     // canopy / rosette / root instances of near trees, frustum-tested (shadow casters near the camera kept)
@@ -378,7 +393,7 @@
         const x = s[i * 4], y = s[i * 4 + 1], z = s[i * 4 + 2], r = s[i * 4 + 3];
         const ddx = x - cx, ddy = y - cy, ddz = z - cz, d = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
         if (t < 0 && d * k > C.maxDist) continue;
-        const nearKeep = d < KEEP_NEAR + r || ((x - ex) ** 2 + (y - ey) ** 2) < KEEP_NEAR * KEEP_NEAR;
+        const nearKeep = d < KEEP_NEAR + r || ((x - ex) ** 2 + (y - ey) ** 2) < SHADOW_BOX * SHADOW_BOX;
         if (!nearKeep && !sphereVisible(x, y, z, r + 1.5)) continue;
         C.list[cnt++] = i;
       }
@@ -407,6 +422,7 @@
     impAttr.g.instanceCount = nc; imp.visible = nc > 0;
     impAttr.aT.needsUpdate = true; impAttr.aV.needsUpdate = true;
     if (impAttr.aT.clearUpdateRanges) { impAttr.aT.clearUpdateRanges(); impAttr.aT.addUpdateRange(0, Math.max(1, nc) * 4); impAttr.aV.clearUpdateRanges(); impAttr.aV.addUpdateRange(0, Math.max(1, nc)); }
+    if (cellsChanged) renderer.shadowMap.needsUpdate = true;   // the cached sun shadow map must match which trees are 3D
     stats.near = near; stats.cards = nc; stats.instIn = inN; stats.instOut = outN;
   }
 
@@ -425,10 +441,10 @@
       if (filmWas) { filmWas = false; restored = false; dirty = true; }
       // re-shoot the tree photos when the light changes
       const D = window.__kesarganjDream?.U;
-      const sig = [effNight, D?.uDrLitCol?.value, D?.uDrShadowCol?.value, window.__kesarganjDream?.refs?.sunDir?.value].map((v) => (v && v.getHexString ? v.getHexString() : v && v.x !== undefined ? `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}` : typeof v === 'number' ? v.toFixed(2) : '')).join('|');
-      if (sig !== bakeSig && time - lastBake > 1.5) { bakeSig = sig; lastBake = time; try { bake(); } catch (e) { console.warn('[vis-lod] bake', e); } }
+      const sig = [effNight, D?.uDrLitCol?.value, D?.uDrShadowCol?.value, window.__kesarganjDream?.refs?.sunDir?.value].map((v) => (v && v.r !== undefined ? `${(v.r * 8) | 0}${(v.g * 8) | 0}${(v.b * 8) | 0}` : v && v.x !== undefined ? `${v.x.toFixed(1)},${v.y.toFixed(1)},${v.z.toFixed(1)}` : typeof v === 'number' ? v.toFixed(1) : '')).join('|');
+      if (sig !== bakeSig && time - lastBake > 20) { bakeSig = sig; lastBake = time; try { bake(); } catch (e) { console.warn('[vis-lod] bake', e); } }
       update(eye);
     },
   });
-  window.__kesarganjVisLod = { stats, get trees() { return trees; }, get cells() { return cells; }, setDirty() { dirty = true; }, get atlas() { return atlasRT; } };
+  window.__kesarganjVisLod = { stats, rebake: () => bake(), get trees() { return trees; }, get cells() { return cells; }, setDirty() { dirty = true; }, get atlas() { return atlasRT; } };
 })();

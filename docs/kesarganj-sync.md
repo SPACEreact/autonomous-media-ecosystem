@@ -276,3 +276,24 @@ The founder shares screenshots of tools, repos and techniques. For each one, dec
   | Ground (east) | 335k → 142k | 66 → 108 |
 
   Draw calls rise slightly because of the chunks. Frame time could not be measured here: swiftshader is software rasterisation, so its frame time doesn't show what a real GPU would do. A real GPU FPS reading needs a device.
+
+## 2026-12-05 — Black screen and flicker fixes
+
+**Black screen.** The impostor photo shoot changed the canvas viewport and scissor, so the post pass could draw into a 256 px tile.
+- Fix: the atlas target now owns its viewport. All renderer state is restored in `finally`.
+
+**Light flicker.**
+- *Shader recompiles.* The shoot used a second scene with cloned lights, so every lit material recompiled each time it rebaked, about every 1.5 s.
+  - Fix: the shoot now runs in the real scene on layer 7, with the real lights also enabled on that layer, so the light set is identical and nothing recompiles. Measured: program count is unchanged across a rebake.
+  - Rebakes are now limited to coarse light changes, at most every 20 s.
+- *Shadow pops.* The sun shadow map is cached. Culled tree parts were missing from it, then popped back in when it refreshed.
+  - Fix: tree parts within 50 m of the walker always stay in.
+  - The shadow map is refreshed whenever a tree cell switches between 3D and card.
+
+**Atlas format.** The atlas now falls back to 8-bit on devices that can't render to half-float targets.
+
+**Window border shimmer** (this was present before the culling work):
+- *Glow sprites.* The additive window glow sprites sat exactly on the wall plane and depth-fought with it.
+  - Fix: they are lifted 0.3 m toward the camera.
+  - Windows no longer flicker; only lantern flames breathe gently.
+- *Window and lamp planes.* These materials now use a polygon offset, so they no longer z-fight the wall.

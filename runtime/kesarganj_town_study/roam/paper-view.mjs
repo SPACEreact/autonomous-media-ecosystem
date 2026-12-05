@@ -183,9 +183,9 @@ function paperScene(canvas, index, buffer, world, materialBytesOverride = null) 
     if (roleMaterialCache.has(role)) return roleMaterialCache.get(role);
     let mat;
     if (role === 'warm_window') {
-      mat = new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false, side: THREE.DoubleSide });
+      mat = new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });   // sits on the wall: no z-fight shimmer
     } else if (role === 'emissive_lamp') {
-      mat = new THREE.MeshBasicMaterial({ color: 0xffdf8a, toneMapped: false, side: THREE.DoubleSide });
+      mat = new THREE.MeshBasicMaterial({ color: 0xffdf8a, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });   // sits on the wall: no z-fight shimmer
     } else if (typeof createWatercolorMaterial === 'function') {
       const washMap =
         role === 'road' ? paperTex?.watercolorEarth
