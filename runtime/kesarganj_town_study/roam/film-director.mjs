@@ -859,7 +859,7 @@ function createFilmDirector(ctx) {
     angry: { browIn: -1, brow: -0.25, sneer: 0.55, squint: 0.45, smile: -0.55, wideEyes: 0.3 },
     ashamed: { browIn: 0.85, lid: 0.6, smile: -0.4, gazeDown: 0.5 }, hesitant: { browIn: 0.55, smile: 0.1, lid: 0.25, gazeDown: 0.2 },
     grateful: { brow: 0.3, browIn: 0.45, smile: 0.55, lid: 0.1 }, pain: { browIn: 0.95, squint: 0.85, lid: 0.35, smile: -0.6, jawRest: 0.6 },
-    shock: { brow: 0.95, wideEyes: 1, jawRest: 1.0 }, recognition: { brow: 0.55, wideEyes: 0.5, smile: 0.35 }, kind: { smile: 0.5, brow: 0.2, squint: 0.25 },
+    shock: { brow: 0.95, browIn: 0.45, wideEyes: 1, jawRest: 1.4, smile: -0.55 }, recognition: { brow: 0.55, wideEyes: 0.5, smile: 0.35 }, kind: { smile: 0.5, brow: 0.2, squint: 0.25 },
     proud: { smile: 0.3, browIn: -0.15, lid: 0.15, chinUp: 0.12 },
   };
   // body attitude per expression (adds to the action pose)
