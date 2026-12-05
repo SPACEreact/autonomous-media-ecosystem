@@ -572,7 +572,18 @@ function createFilmDirector(ctx) {
       idxR: B('Index1.R'), pkyR: B('Pinky1.R'), idxL: B('Index1.L'), pkyL: B('Pinky1.L'),
     };
     const mixer = new THREE.AnimationMixer(root);
-    const clips = arch.gltf.animations || [];
+    let clips = arch.gltf.animations || [];
+    // stylized cast: the film drives the face, so every face bone rides rigidly on the head in the clips
+    let rig = null;
+    if (!B('Hips') && typeof filmRigCreateSnowRig === 'function' && qs.get('rig') !== 'off') {
+      for (const [b, q, p] of rest) { b.userData.__restQ = q; b.userData.__restP = p; }
+      rig = filmRigCreateSnowRig(root);
+      if (rig) {
+        const byKey = {}; root.traverse((o) => { if (o.isBone) byKey[FILM_RIG_KEY(o.name)] = o; });
+        arch.__filmClips = arch.__filmClips || clips.map((c) => filmRigRigidFaceClip(c, byKey));
+        clips = arch.__filmClips;
+      }
+    }
     const clip = (re) => clips.find((c) => re.test(c.name));
     const acts = {};
     for (const [k, re] of [['idle', /idle/i], ['walk', /walk/i], ['wave', /wave/i], ['talk', /talk/i]]) {
@@ -605,7 +616,8 @@ function createFilmDirector(ctx) {
     }
     const A = {
       stylized: !B('Hips'),            // Blender Studio cast rigs (DEF-* bones): clip-driven body, whole-body turns to look/talk
-      spec, entry, holder, root, sk, rest, mixer, acts, stride, contacts, prop,
+      spec, entry, holder, root, sk, rest, mixer, acts, stride, contacts, prop, rig,
+      body: {}, faceS: {}, blinkAt: 1.2 + hash01(spec.id) * 3, blinkT: 9, sacc: [0, 0], saccAt: 0, emph: [0, 0], lipPrev: 0,
       pos: new V3(), yaw: spec.yaw ?? 0, speed: 0, queue: (spec.timeline || []).map((c) => ({ ...c })), cmd: null, cmdT: 0,
       path: null, pathS: 0, walkPhase: 0, walkW: 0, propMode: spec.propMode || 'none', face: 'calm', faceCur: { ...EXPR.calm },
       look: null, lookW: 0, stroke: 0, strokePhase: 0, lastContact: [0, 0], breath: Math.random() * 6, crouch: 0, impactSent: false,
@@ -625,7 +637,7 @@ function createFilmDirector(ctx) {
     return propCache[url];
   }
   function propsReady(script) {
-    const need = (script.props || []).map((p) => p.glb);
+    const need = [...new Set([...(script.props || []).map((p) => p.glb), ...(script.actors || []).flatMap((a) => (a.holds || []).map((h) => h.glb))])];
     if (!need.length || need.every((u) => propCache[u]?.done)) return true;
     if (!F.propsLoading) {
       F.propsLoading = true;
@@ -676,7 +688,11 @@ function createFilmDirector(ctx) {
     R.holder.rotation.order = 'ZYX'; R.holder.rotation.set(s.roll ?? 0, -pitch + (s.pitch ?? 0), yaw);
     if (R.last) {
       const d = Math.hypot(x - R.last[0], y - R.last[1]); R.dist += d;
-      for (const [w, q0] of R.wheels) { w.quaternion.copy(q0); w.rotateY(-R.dist / 0.30); }
+      for (const [w, q0] of R.wheels) {
+        w.quaternion.copy(q0);
+        const rm = /_r(\d+)/.exec(w.name); const rr = rm ? +rm[1] / 100 : 0.30;
+        if (s.wheelAxis === 'z') w.rotateZ(-R.dist / rr); else w.rotateY(-R.dist / rr);
+      }
       // dust off the rear wheels on dirt at speed
       const v = d / Math.max(dt, 1e-4);
       if (s.dust && v > 3 && (R.dustT = (R.dustT || 0) + dt) > 0.12) {
@@ -715,6 +731,9 @@ function createFilmDirector(ctx) {
       F.events.push({ t: F.t, type: 'path', actor: A.spec.id, found: r.found, pts: r.pts.map((p) => [+p[0].toFixed(2), +p[1].toFixed(2)]), len: +A.path.len.toFixed(2) });
     }
     if (c.do === 'hoe') { A.stroke = 0; A.strokePhase = 0; }
+    if (c.do === 'place') {                                   // cut-hidden jump to a new mark (another place, later)
+      const m = resolveMark(c.to); A.pos.set(m[0], m[1], 0); if (c.yaw !== undefined) A.yaw = c.yaw; A.path = null; A.speed = 0;
+    }
   }
 
   // Hoe stroke keyframes in actor space (x forward, y left, z up from the feet). T = right hand
@@ -764,8 +783,9 @@ function createFilmDirector(ctx) {
         const dur = c.do === 'hoe' ? c.strokes * STROKE_SEC : c.dur || 1;
         if (A.cmdT >= dur) A.cmd = null;
         mode = c.do;
+        if (A.riding && !/^(sit|drive|lie|look|talk|shout)$/.test(mode)) mode = A.riding.pose || 'sit';
         // cast rigs turn the whole body toward who/what they look at or talk to
-        if (A.stylized && c.at && (c.do === 'look' || c.do === 'talk')) { const at = resolveMark(c.at); if (at) wantYaw = Math.atan2(at[1] - A.pos.y, at[0] - A.pos.x); }
+        if (A.stylized && c.at && /^(look|talk|point|shout|give|receive|pour|fold|hands-hips)$/.test(c.do)) { const at = resolveMark(c.at); if (at) wantYaw = Math.atan2(at[1] - A.pos.y, at[0] - A.pos.x); }
         if (c.faceYaw !== undefined && c.do !== 'walk' && c.do !== 'step') wantYaw = c.faceYaw;
       }
     }
@@ -782,15 +802,24 @@ function createFilmDirector(ctx) {
     }
     const gz = F.nav.groundAt(A.pos.x, A.pos.y);
     A.pos.z = A.pos.z === 0 ? gz : A.pos.z + (gz - A.pos.z) * Math.min(1, dt * 12);
+    // riding a prop (tractor seat, trolley bed): position and heading come from the vehicle
+    A.riding = null;
+    for (const rd of A.spec.rides || []) {
+      if (F.t < rd.t[0] || F.t >= rd.t[1]) continue;
+      const R = (F.props || []).find((r) => r.spec.id === rd.prop); if (!R || !R.holder.visible) continue;
+      R.holder.updateMatrixWorld(true);
+      const p = new V3(...rd.offset).applyMatrix4(R.holder.matrixWorld);
+      A.pos.copy(p); A.speed = 0; A.yaw = R.holder.rotation.z + (rd.yaw || 0); wantYaw = null; A.riding = rd;
+    }
     // clip weights: walk by speed (turning in place = slow stepping)
     const walking = A.speed > 0.03 || mode === 'turn';
     A.walkW += ((walking ? 1 : 0) - A.walkW) * Math.min(1, dt * 5);
     const cycle = A.acts.walk ? A.acts.walk.getClip().duration : 1;
     const rate = mode === 'turn' ? 0.55 : Math.max(0.35, A.speed / (A.stride / cycle));
     if (A.acts.walk) { A.acts.walk.setEffectiveWeight(A.walkW); A.acts.walk.timeScale = rate; }
-    const waving = mode === 'wave';
+    const waving = mode === 'wave' && !!A.acts.wave;
     if (A.acts.wave) A.acts.wave.setEffectiveWeight(waving ? 1 - A.walkW : 0);
-    A.talkW = (A.talkW || 0) + ((mode === 'talk' && A.acts.talk ? 1 : 0) - (A.talkW || 0)) * Math.min(1, dt * 4);
+    A.talkW = (A.talkW || 0) + (((mode === 'talk' || (A.speaking && (mode === 'look' || mode === 'idle' || mode === 'shout'))) && A.acts.talk ? (mode === 'talk' ? 1 : 0.75) : 0) - (A.talkW || 0)) * Math.min(1, dt * 4);
     if (A.acts.talk) A.acts.talk.setEffectiveWeight(A.talkW * (1 - A.walkW));
     if (A.acts.idle) A.acts.idle.setEffectiveWeight(Math.max(0, 1 - A.walkW - (waving ? 1 : 0) - A.talkW * (1 - A.walkW)));
     // bones the clips do not key (abdomen, fingers, ...) must start each frame from rest,
@@ -814,7 +843,242 @@ function createFilmDirector(ctx) {
     }
     A.holder.updateMatrixWorld(true);
     if (!A.stylized) poseLayers(A, dt, mode, c);
-    faceLayer(A, dt);
+    if (A.rig) snowLayers(A, dt, mode, c); else faceLayer(A, dt);
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Stylized cast (Snow rigs): body poses, voice-driven mouth and facial acting via film-rig.mjs.
+  function hash01(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10007) / 10007; }
+  function rnd(A, n) { return hash01(A.spec.id + ':' + n); }
+  // facial expression targets (film-rig face parameters)
+  const FACE = {
+    calm: {}, content: { smile: 0.45, squint: 0.15 }, smile: { smile: 0.9, squint: 0.3, brow: 0.15 },
+    focused: { browIn: -0.4, squint: 0.3 }, tired: { lid: 0.45, brow: 0.15, browIn: 0.3, smile: -0.15 },
+    worried: { brow: 0.35, browIn: 0.75, smile: -0.35 }, speak: { brow: 0.1 },
+    scorn: { browIn: -0.55, sneer: 0.7, smile: -0.35, squint: 0.35, lid: 0.25, browAsym: 0.35 },
+    angry: { browIn: -1, brow: -0.25, sneer: 0.55, squint: 0.45, smile: -0.55, wideEyes: 0.3 },
+    ashamed: { browIn: 0.85, lid: 0.6, smile: -0.4, gazeDown: 0.5 }, hesitant: { browIn: 0.55, smile: 0.1, lid: 0.25, gazeDown: 0.2 },
+    grateful: { brow: 0.3, browIn: 0.45, smile: 0.55, lid: 0.1 }, pain: { browIn: 0.95, squint: 0.85, lid: 0.35, smile: -0.6, jawRest: 0.6 },
+    shock: { brow: 0.95, wideEyes: 1, jawRest: 1.0 }, recognition: { brow: 0.55, wideEyes: 0.5, smile: 0.35 }, kind: { smile: 0.5, brow: 0.2, squint: 0.25 },
+    proud: { smile: 0.3, browIn: -0.15, lid: 0.15, chinUp: 0.12 },
+  };
+  // body attitude per expression (adds to the action pose)
+  const ATTITUDE = {
+    angry: { spineFwd: 0.08, neckFwd: 0.06, headFwd: -0.05 }, scorn: { headFwd: -0.12, spineFwd: -0.04 }, proud: { headFwd: -0.1, spineFwd: -0.05 },
+    ashamed: { spineFwd: 0.1, neckFwd: 0.3, headFwd: 0.32, 'armL.shrug': -0.08, 'armR.shrug': -0.08 }, worried: { neckFwd: 0.05 },
+    tired: { spineFwd: 0.06, neckFwd: 0.08 }, hesitant: { neckFwd: 0.08, headFwd: 0.06 }, pain: {},
+  };
+  const lerpK = (a, b, t) => a + (b - a) * t;
+  function keyPose(keys, ph) {                       // keys: [[phase, {pose}], ...] cyclic or one-shot, smoothstep between
+    let i = 0; while (i < keys.length - 2 && ph > keys[i + 1][0]) i++;
+    const [p0, a] = keys[i], [p1, b] = keys[i + 1], t = smoother(clamp((ph - p0) / Math.max(1e-4, p1 - p0), 0, 1));
+    const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = lerpK(a[k] || 0, b[k] || 0, t); return o;
+  }
+  // hoe (fawda) stroke on aimed arms: right hand at the handle end near the body, left hand further
+  // down the handle, so the palms set the blade line. rest -> lift overhead -> chop -> drag back.
+  const hoeArms = (rU, rF, lU, lF) => ({ 'armR.aimW': 1, 'armR.upF': rU[0], 'armR.upL': rU[1], 'armR.upU': rU[2], 'armR.foF': rF[0], 'armR.foL': rF[1], 'armR.foU': rF[2],
+    'armL.aimW': 1, 'armL.upF': lU[0], 'armL.upL': lU[1], 'armL.upU': lU[2], 'armL.foF': lF[0], 'armL.foL': lF[1], 'armL.foU': lF[2], 'armR.grip': 0.85, 'armL.grip': 0.85 });
+  const HOE_REST = hoeArms([0.3, -0.2, -0.93], [0.85, 0.45, -0.2], [0.5, 0.15, -0.85], [0.9, -0.2, -0.4]);
+  const HOE_UP = hoeArms([0.55, -0.18, 0.55], [0.35, 0.3, 0.9], [0.65, 0.1, 0.72], [0.15, -0.15, 1]);
+  const HOE_HIT = hoeArms([0.55, -0.15, -0.8], [0.85, 0.35, -0.35], [0.8, 0.1, -0.55], [0.7, -0.1, -0.7]);
+  const HOE_DRAG = hoeArms([0.3, -0.2, -0.93], [0.8, 0.45, -0.35], [0.55, 0.12, -0.83], [0.8, -0.2, -0.55]);
+  const HOE_P = [
+    [0.00, { ...HOE_REST, spineFwd: 0.32, crouch: 0.05, neckFwd: 0.1 }],
+    [0.34, { ...HOE_UP, spineFwd: -0.08, crouch: 0.0, neckFwd: -0.02 }],
+    [0.44, { ...HOE_UP, spineFwd: -0.1, crouch: 0.0 }],
+    [0.58, { ...HOE_HIT, spineFwd: 0.62, crouch: 0.13, neckFwd: 0.16 }],
+    [0.82, { ...HOE_DRAG, spineFwd: 0.5, crouch: 0.1, neckFwd: 0.12 }],
+    [1.00, { ...HOE_REST, spineFwd: 0.32, crouch: 0.05, neckFwd: 0.1 }],
+  ];
+  // direction from the right shoulder to a mark, in the actor frame [fwd, left, up]
+  function pointDir(A, at) {
+    const m = resolveMark(at); if (!m) return [1, -0.15, 0.05];
+    const dx = m[0] - A.pos.x, dy = m[1] - A.pos.y, dz = ((F.nav.groundAt(m[0], m[1]) || 0) + (m[2] ?? 1.2)) - (A.pos.z + 1.4);
+    const f = dx * Math.cos(A.yaw) + dy * Math.sin(A.yaw), l = -dx * Math.sin(A.yaw) + dy * Math.cos(A.yaw) + 0.18;
+    const n = Math.hypot(f, l, dz) || 1; return [f / n, l / n, dz / n];
+  }
+  function actionPose(A, mode, c, t) {
+    const dur = c ? (c.do === 'hoe' ? c.strokes * STROKE_SEC : c.dur || 1) : 1, u = clamp(t / dur, 0, 1);
+    switch (mode) {
+      case 'hoe': return keyPose(HOE_P, (t / STROKE_SEC) % 1);
+      case 'ready': return { ...HOE_REST, spineFwd: 0.2, crouch: 0.02 };
+      case 'wipeBrow': return keyPose([[0, {}], [0.3, { 'armR.fwd': 1.95, 'armR.out': 0.45, 'armR.elbow': 2.35, headFwd: 0.12, spineFwd: 0.05 }],
+        [0.72, { 'armR.fwd': 1.95, 'armR.out': -0.15, 'armR.elbow': 2.25, 'armR.twist': 0.3, headFwd: 0.2, headRoll: -0.05, spineFwd: 0.05 }], [1, {}]], u);
+      case 'inspectSoil': case 'kneel': case 'tend': {
+        const inn = smoother(clamp(t / 0.9, 0, 1)) * (1 - smoother(clamp((t - dur + 0.8) / 0.8, 0, 1)));
+        const work = Math.sin(t * 2.3) * 0.12;
+        const k = { crouch: 0.48, 'legL.fwd': 1.55, 'legL.knee': 2.1, 'legR.fwd': 0.6, 'legR.knee': 1.7, 'legR.out': 0.15, spineFwd: 0.5, neckFwd: 0.2, headFwd: 0.15,
+          'armR.fwd': 0.95 + work, 'armR.elbow': 0.75 - work, 'armL.fwd': 0.8 - work * 0.6, 'armL.elbow': 0.95, 'armR.grip': 0.4, 'armL.grip': 0.3 };
+        for (const kk in k) k[kk] *= inn; return k;
+      }
+      case 'wave': { const g = smoother(clamp(t / 0.45, 0, 1)) * (1 - smoother(clamp((t - dur + 0.5) / 0.5, 0, 1))), w = Math.sin(t * 7.5);
+        // upper arm out and up to the side, forearm upright swinging side to side (aimed, so every rig waves alike)
+        return { 'armR.aimW': g, 'armR.upF': 0.25, 'armR.upL': -0.9, 'armR.upU': 0.35, 'armR.foF': 0.15, 'armR.foL': -0.15 - 0.35 * w, 'armR.foU': 1,
+          'armR.wristSide': 0.25 * w * g, spineSide: -0.04 * g, headRoll: 0.04 * g }; }
+      case 'point': { const g = smoother(clamp(t / 0.35, 0, 1)); const d = c && c.at ? pointDir(A, c.at) : [1, -0.15, 0.05];
+        return { 'armR.aimW': g, 'armR.upF': d[0], 'armR.upL': d[1] - 0.12, 'armR.upU': d[2] - 0.2, 'armR.foF': d[0], 'armR.foL': d[1], 'armR.foU': d[2], 'armR.grip': 0.7 * g, spineFwd: 0.06 * g, neckFwd: 0.05 * g }; }
+      case 'shout': return { spineFwd: 0.12, 'armR.fwd': 0.9 + 0.25 * Math.sin(t * 5.1), 'armR.elbow': 0.9, 'armR.out': 0.25, 'armL.out': 0.2, neckFwd: 0.08 };
+      case 'give': { const g = smoother(clamp(t / 0.8, 0, 1)); return { 'armR.fwd': 1.05 * g, 'armR.elbow': 0.55 * g, 'armR.wrist': -0.25 * g, spineFwd: 0.1 * g }; }
+      case 'receive': { const g = smoother(clamp(t / 0.8, 0, 1)); return { 'armR.fwd': 0.95 * g, 'armR.elbow': 0.75 * g, 'armL.fwd': 0.9 * g, 'armL.elbow': 0.8 * g, spineFwd: 0.12 * g, neckFwd: 0.08 * g }; }
+      case 'pour': return { crouch: 0.48, 'legL.fwd': 1.55, 'legL.knee': 2.1, 'legR.fwd': 0.6, 'legR.knee': 1.7, spineFwd: 0.5, 'armR.fwd': 1.15, 'armR.elbow': 0.9, 'armR.wrist': 0.5 + 0.2 * Math.sin(t * 1.3), 'armL.fwd': 0.9, 'armL.elbow': 1.1, neckFwd: 0.2 };
+      case 'ledger': return { 'armL.fwd': 0.95, 'armL.elbow': 1.45, 'armL.out': 0.12, 'armR.fwd': 0.75, 'armR.elbow': 1.25, headFwd: 0.32, neckFwd: 0.12 };
+      case 'fold': return { 'armL.fwd': 0.6, 'armL.elbow': 1.9, 'armL.out': 0.2, 'armR.fwd': 0.6, 'armR.elbow': 1.9, 'armR.out': 0.2, headFwd: -0.06 };
+      case 'hands-hips': return { 'armL.out': 0.55, 'armL.elbow': 1.5, 'armL.twist': 0.6, 'armR.out': 0.55, 'armR.elbow': 1.5, 'armR.twist': 0.6, spineFwd: -0.06, headFwd: -0.08 };
+      case 'sit': return { crouch: 0.45, 'legL.fwd': 1.45, 'legL.knee': 1.45, 'legR.fwd': 1.4, 'legR.knee': 1.5, 'legL.out': 0.12, 'legR.out': 0.12, spineFwd: 0.08, 'armL.fwd': 0.45, 'armL.elbow': 0.9, 'armR.fwd': 0.45, 'armR.elbow': 0.9 };
+      case 'drive': { const sw = Math.sin(t * 0.9) * 0.08; return { crouch: 0.45, 'legL.fwd': 1.35, 'legL.knee': 1.3, 'legR.fwd': 1.3, 'legR.knee': 1.35, spineFwd: 0.12,
+        'armL.aimW': 1, 'armL.upF': 0.75, 'armL.upL': 0.2, 'armL.upU': -0.55, 'armL.foF': 0.95, 'armL.foL': -0.1 + sw, 'armL.foU': 0.15,
+        'armR.aimW': 1, 'armR.upF': 0.75, 'armR.upL': -0.2, 'armR.upU': -0.55, 'armR.foF': 0.95, 'armR.foL': 0.1 + sw, 'armR.foU': 0.15, 'armR.grip': 0.8, 'armL.grip': 0.8 }; }
+      case 'offer': { const g = smoother(clamp(t / 0.7, 0, 1)); return { 'armR.aimW': g, 'armR.upF': 0.6, 'armR.upL': -0.35, 'armR.upU': -0.7, 'armR.foF': 1, 'armR.foL': 0.05, 'armR.foU': 0.1, spineFwd: 0.1 * g, neckFwd: 0.06 * g }; }
+      case 'drink': { const g = smoother(clamp(t / 0.6, 0, 1)); return { crouch: 0.48 * g, 'legL.fwd': 1.55 * g, 'legL.knee': 2.1 * g, 'legR.fwd': 0.6 * g, 'legR.knee': 1.7 * g, spineFwd: 0.45 * g,
+        'armR.aimW': g, 'armR.upF': 0.75, 'armR.upL': -0.3, 'armR.upU': -0.55, 'armR.foF': 0.8, 'armR.foL': 0.15, 'armR.foU': -0.2, 'armL.aimW': g, 'armL.upF': 0.6, 'armL.upL': 0.3, 'armL.upU': -0.7, 'armL.foF': 0.9, 'armL.foL': -0.25, 'armL.foU': -0.1, neckFwd: 0.2 * g, headFwd: 0.2 * g }; }
+      case 'salute': { const g = smoother(clamp(t / 0.4, 0, 1)) * (1 - smoother(clamp((t - dur + 0.5) / 0.5, 0, 1)));
+        return { 'armR.aimW': g, 'armR.upF': 0.55, 'armR.upL': -0.5, 'armR.upU': 0.1, 'armR.foF': 0.1, 'armR.foL': 0.45, 'armR.foU': 0.9, spineFwd: 0.12 * g, neckFwd: 0.1 * g, headFwd: 0.15 * g }; }
+      case 'shoo': { const w = Math.sin(t * 9); return { 'armR.aimW': 1, 'armR.upF': 0.7, 'armR.upL': -0.55, 'armR.upU': -0.1, 'armR.foF': 0.6, 'armR.foL': -0.6 + 0.35 * w, 'armR.foU': 0.2, spineFwd: -0.04, headFwd: -0.06 }; }
+      case 'namaste': { const g = smoother(clamp(t / 0.5, 0, 1)) * (1 - smoother(clamp((t - dur + 0.5) / 0.5, 0, 1)));
+        return { 'armR.aimW': g, 'armR.upF': 0.35, 'armR.upL': -0.25, 'armR.upU': -0.9, 'armR.foF': 0.55, 'armR.foL': 0.55, 'armR.foU': 0.6,
+          'armL.aimW': g, 'armL.upF': 0.35, 'armL.upL': 0.25, 'armL.upU': -0.9, 'armL.foF': 0.55, 'armL.foL': -0.55, 'armL.foU': 0.6, headFwd: 0.18 * g, neckFwd: 0.1 * g, spineFwd: 0.08 * g }; }
+      case 'lie': return { 'armR.out': 0.5, 'armL.out': 0.35, 'armR.elbow': 0.3, headRoll: 0.25, headYaw: 0.35 };
+      default: return {};
+    }
+  }
+  function voiceLine(A) {
+    const V = F.script.voice; if (!V || typeof AAINA_LIPS === 'undefined') return null;
+    for (const [t0, id, who] of V) {
+      if (who !== A.spec.id) continue;
+      const tr = AAINA_LIPS[id]; if (!tr) continue;
+      const len = tr.length / 3 / 30;
+      if (F.t >= t0 - 0.1 && F.t < t0 + len + 0.15) return { t0, id, tr, len };
+    }
+    return null;
+  }
+  const B36 = (ch) => parseInt(ch, 36) || 0;
+  function lipAt(tr, t) {
+    const n = tr.length / 3, x = clamp(t * 30, 0, n - 1), i = Math.floor(x), j = Math.min(n - 1, i + 1), u = x - i;
+    const g = (k, o) => B36(tr[k * 3 + o]);
+    return { jaw: lerpK(g(i, 0), g(j, 0), u) / 35, wide: lerpK(g(i, 1), g(j, 1), u) / 17.5 - 1, sib: lerpK(g(i, 2), g(j, 2), u) / 35 };
+  }
+  function snowLayers(A, dt, mode, c) {
+    const t = A.cmdT, T = F.t;
+    const base = { f: new V3(Math.cos(A.yaw), Math.sin(A.yaw), 0), l: new V3(-Math.sin(A.yaw), Math.cos(A.yaw), 0), u: new V3(0, 0, 1) };
+    const fexp = FACE[A.face] || FACE.calm;
+    // body: action + attitude, with breathing, eased toward the target (strikes track directly)
+    const want = { ...actionPose(A, mode, c, t) };
+    if (A.prop && A.propMode === 'shoulder' && !/^(hoe|ready|wipeBrow|kneel|inspectSoil|tend|wave|point)$/.test(mode)) {
+      Object.assign(want, { 'armR.aimW': 1, 'armR.upF': 0.35, 'armR.upL': -0.45, 'armR.upU': -0.8, 'armR.foF': 0.05, 'armR.foL': 0.2, 'armR.foU': 1, 'armR.grip': 0.8 });
+    }
+    for (const [k, v] of Object.entries(ATTITUDE[A.face] || {})) want[k] = (want[k] || 0) + v;
+    if (fexp.chinUp) want.headFwd = (want.headFwd || 0) - fexp.chinUp;
+    const br = Math.sin(T * 1.55 + rnd(A, 'br') * 6);
+    want.spineFwd = (want.spineFwd || 0) + br * 0.012;
+    want['armL.shrug'] = (want['armL.shrug'] || 0) + br * 0.02; want['armR.shrug'] = (want['armR.shrug'] || 0) + br * 0.02;
+    const rate = mode === 'hoe' || mode === 'wave' || mode === 'wipeBrow' ? 30 : 5;
+    for (const k of new Set([...Object.keys(want), ...Object.keys(A.body)])) A.body[k] = lerpK(A.body[k] || 0, want[k] || 0, Math.min(1, dt * rate));
+    if (qs.has('rigB')) { for (const k in A.body) A.body[k] = 0; for (const kv of qs.get('rigB').split(',')) { const [k, v] = kv.split(':'); if (k) A.body[k] = parseFloat(v); } }
+    // voice
+    const line = voiceLine(A);
+    let lip = { jaw: 0, wide: 0, sib: 0 }, speaking = 0;
+    if (line) { lip = lipAt(line.tr, T - line.t0 + 0.04); speaking = 1; }
+    // emphasis = fast minus slow jaw envelope (stressed syllables)
+    A.emph[0] = lerpK(A.emph[0], lip.jaw, Math.min(1, dt * 14)); A.emph[1] = lerpK(A.emph[1], lip.jaw, Math.min(1, dt * 2.2));
+    const emph = Math.max(0, A.emph[0] - A.emph[1]);
+    // look target: talk/look target, otherwise ahead
+    let tgt = null;
+    if (c && c.at && (c.do === 'look' || c.do === 'talk' || c.do === 'point' || c.do === 'shout' || c.do === 'give' || c.do === 'receive')) { const m = resolveMark(c.at); if (m) tgt = new V3(m[0], m[1], (F.nav.groundAt(m[0], m[1]) || 0) + (m[2] ?? 1.5)); }
+    // blink: random 2-6 s, extra on line starts; ashamed blinks slow
+    if (T >= A.blinkAt) { A.blinkT = 0; A.blinkAt = T + 1.8 + 4.2 * hash01(A.spec.id + Math.floor(T * 10)); }
+    if (line && Math.abs(T - line.t0) < dt * 0.6) A.blinkT = 0;
+    A.blinkT += dt;
+    const bd = A.face === 'ashamed' || A.face === 'tired' ? 0.32 : 0.17;
+    const blink = A.blinkT < bd * 0.4 ? A.blinkT / (bd * 0.4) : A.blinkT < bd ? 1 - (A.blinkT - bd * 0.4) / (bd * 0.6) : 0;
+    // saccades
+    if (T >= A.saccAt) { const r1 = hash01(A.spec.id + 's' + Math.floor(T * 7)), r2 = hash01(A.spec.id + 'p' + Math.floor(T * 7)); A.sacc = [(r1 - 0.5) * 0.12, (r2 - 0.5) * 0.06]; A.saccAt = T + 0.5 + 1.6 * r1; }
+    // head: nods on stressed syllables, slow sway while speaking, toward the target
+    let gy = 0, gp = 0;
+    const H = A.rig.bones.defhead.getWorldPosition(new V3());
+    if (tgt) { const d = tgt.clone().sub(H); gy = Math.atan2(d.dot(base.l), d.dot(base.f)); gp = Math.atan2(d.dot(base.u), Math.hypot(d.dot(base.l), d.dot(base.f))); }
+    const P = {
+      spineFwd: A.body.spineFwd || 0, spineSide: A.body.spineSide || 0, spineTwist: (A.body.spineTwist || 0) + clamp(gy, -0.6, 0.6) * 0.15,
+      neckFwd: (A.body.neckFwd || 0) - gp * 0.25,
+      headFwd: (A.body.headFwd || 0) + emph * 0.55 * speaking - gp * 0.35 + (fexp.gazeDown || 0) * 0.25,
+      headYaw: (A.body.headYaw || 0) + clamp(gy, -0.9, 0.9) * 0.45 + speaking * 0.05 * Math.sin(T * 0.83 + rnd(A, 'hy') * 6),
+      headRoll: (A.body.headRoll || 0) + speaking * 0.035 * Math.sin(T * 0.61 + 1.3),
+    };
+    for (const s of ['L', 'R']) {
+      const aw = A.body['arm' + s + '.aimW'] || 0;
+      const vec = (n) => aw > 0.001 ? [A.body['arm' + s + '.' + n + 'F'] || 0, A.body['arm' + s + '.' + n + 'L'] || 0, A.body['arm' + s + '.' + n + 'U'] || 0] : null;
+      P['arm' + s] = { aimW: aw, aimUpper: vec('up'), aimFore: vec('fo'), fwd: A.body['arm' + s + '.fwd'] || 0, out: A.body['arm' + s + '.out'] || 0, elbow: A.body['arm' + s + '.elbow'] || 0, twist: A.body['arm' + s + '.twist'] || 0,
+        wrist: A.body['arm' + s + '.wrist'] || 0, wristSide: A.body['arm' + s + '.wristSide'] || 0, grip: A.body['arm' + s + '.grip'] || 0, shrug: A.body['arm' + s + '.shrug'] || 0 };
+      P['leg' + s] = { fwd: A.body['leg' + s + '.fwd'] || 0, knee: A.body['leg' + s + '.knee'] || 0, out: A.body['leg' + s + '.out'] || 0 };
+    }
+    // face: expression eased (about 0.25 s), mouth straight from the voice
+    const fw = { ...fexp };
+    if (speaking) { fw.brow = (fw.brow || 0) + (A.face === 'angry' || A.face === 'scorn' ? -1 : 1) * emph * 1.6; }
+    for (const k of new Set([...Object.keys(fw), ...Object.keys(A.faceS)])) A.faceS[k] = lerpK(A.faceS[k] || 0, fw[k] || 0, Math.min(1, dt * 5));
+    const fs = A.faceS;
+    Object.assign(P, {
+      jaw: Math.max(lip.jaw, (fs.jawRest || 0) * 0.35), jawRest: 1, wide: lip.wide * 0.8 + (fs.smile || 0) * 0.3, sibil: lip.sib,
+      smile: fs.smile || 0, sneer: fs.sneer || 0, brow: fs.brow || 0, browIn: fs.browIn || 0, browAsym: fs.browAsym || 0, squint: fs.squint || 0,
+      lid: fs.lid || 0, wideEyes: fs.wideEyes || 0, blink,
+      gazeYaw: clamp(gy - P.headYaw - (P.spineTwist || 0), -0.45, 0.45) + A.sacc[0], gazePitch: clamp(gp + P.headFwd * 0.7, -0.35, 0.3) + A.sacc[1] - (fs.gazeDown || 0) * 0.45,
+    });
+    // crouch lowers the body (kneeling, hoeing)
+    const cr = A.body.crouch || 0;
+    if (cr > 0.001) { A.holder.position.z -= cr; A.holder.updateMatrixWorld(true); }
+    if (qs.has('rigP')) {                                        // debug: isolate face operators (rigP=jaw:1,wide:0)
+      for (const k of ['jaw', 'wide', 'sibil', 'smile', 'sneer', 'brow', 'browIn', 'browAsym', 'squint', 'lid', 'wideEyes', 'blink']) P[k] = 0;
+      for (const kv of qs.get('rigP').split(',')) { const [k, v] = kv.split(':'); if (k) P[k] = parseFloat(v); }
+    }
+    if (qs.get('rig') !== 'nopose') A.rig.pose(P, base);
+    A.speaking = speaking; A.lip = lip;
+    snowProps(A, mode, c, base);
+  }
+
+  // Tools and hand props on the stylized rigs: the hoe spans the palms (or rides the shoulder,
+  // or lies where it was dropped); small props (lota, envelope, ledger, kulhad) sit in a palm.
+  function snowPalm(A, s) {
+    const B = A.rig.bones, w = B['defwrist' + s], m = B['deffingermiddle1' + s] || w;
+    return w.getWorldPosition(new V3()).lerp(m.getWorldPosition(new V3()), 0.6);
+  }
+  function snowProps(A, mode, c, base) {
+    if (A.prop) {
+      const pr = snowPalm(A, 'r'), pl = snowPalm(A, 'l');
+      let top, d;
+      if (c && c.dropProp && !A.propDropped) { A.propDropped = toWorld(A, [0.55, -0.35, 0.03]); A.propMode = 'ground'; }
+      if (A.propMode === 'ground' && A.propDropped) { top = A.propDropped.clone(); d = base.f.clone().multiplyScalar(-1).applyAxisAngle(up, 0.5); top.z = F.nav.groundAt(top.x, top.y) + 0.03; }
+      else if (/^(hoe|ready)$/.test(mode)) {
+        // blade line: toward a spot on the ground ahead, except while the hoe is lifted (then along the palms)
+        const ph = mode === 'hoe' ? (A.cmdT / STROKE_SEC) % 1 : 0;
+        const lift = smoother(clamp((ph - 0.08) / 0.2, 0, 1)) * (1 - smoother(clamp((ph - 0.46) / 0.1, 0, 1)));
+        const g = toWorld(A, [1.05, -0.02, 0]); g.z = F.nav.groundAt(g.x, g.y) + 0.05;
+        const dg = g.sub(pr).normalize(), dp = pl.clone().sub(pr).normalize();
+        d = dg.lerp(dp, lift).normalize(); top = pr.clone().addScaledVector(d, -0.1);
+      }
+      else if (/^(kneel|inspectSoil|tend|wave|point|wipeBrow)$/.test(mode)) { top = toWorld(A, [0.25, 0.32, 1.12]); d = new V3(0, 0, -1).addScaledVector(base.f, 0.08).normalize(); }
+      else { d = base.f.clone().multiplyScalar(-0.8).addScaledVector(up, 0.38).addScaledVector(base.l, -0.15).normalize(); top = pr.clone().addScaledVector(d, -0.3); }
+      if (A.propMode === 'ground') d.z = 0, d.normalize();
+      placeHoe(A.prop, top, top.clone().addScaledVector(d, 1.36), base.f);
+      A.prop.visible = true;
+    }
+    for (const h of A.spec.holds || []) {
+      if (!h.obj) {
+        const g = propCache[h.glb] && propCache[h.glb].done; if (!g) continue;
+        h.obj = new THREE.Group(); const inner = g.scene.clone(true); inner.rotation.x = Math.PI / 2; h.obj.add(inner);
+        inner.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        scene.add(h.obj); A.heldObjs = A.heldObjs || []; A.heldObjs.push(h.obj);
+      }
+      const on = F.t >= h.t[0] && F.t < h.t[1];
+      h.obj.visible = on; if (!on) continue;
+      if (h.at) {                                                   // resting on the ground or a surface
+        const m = resolveMark(h.at); h.obj.position.set(m[0], m[1], F.nav.groundAt(m[0], m[1]) + (m[2] ?? 0)); h.obj.rotation.set(0, 0, h.yaw || 0); continue;
+      }
+      const s = (h.hand || 'R').toLowerCase(), wr = A.rig.bones['defwrist' + s];
+      const q = wr.getWorldQuaternion(new THREE.Quaternion());
+      const p = snowPalm(A, s).add(new V3(...(h.offset || [0, 0, 0])).applyQuaternion(q));
+      h.obj.position.copy(p);
+      // upright props (lota, kulhad) stay upright in the hand; flat ones follow the palm
+      if (h.upright) h.obj.quaternion.setFromAxisAngle(up, A.yaw + (h.yaw || 0));
+      else h.obj.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...(h.rot || [0, 0, 0]))));
+    }
   }
 
   // Procedural full-body layers solved on top of the clip.
@@ -1030,6 +1294,10 @@ function createFilmDirector(ctx) {
   const cam = { pos: new V3(), look: new V3(), focus: 5, init: false, vel: new V3(), lookVel: new V3() };
   function evalTarget(spec, shot, u) {
     if (!spec) return null;
+    if (spec.prop) {                                         // mounted on a prop: offset [fwd, left, up] in the prop's frame
+      const R = (F.props || []).find((r) => r.spec.id === spec.prop);
+      if (R) { R.holder.updateMatrixWorld(true); return new V3(...(spec.offset || [0, 0, 1])).applyMatrix4(R.holder.matrixWorld); }
+    }
     if (spec.at && !spec.actor) return new V3(spec.at[0], spec.at[1], F.nav.groundAt(spec.at[0], spec.at[1]) + (spec.at[2] ?? 1.6));   // z = height above ground
     const A = F.actors.find((a) => a.spec.id === spec.actor) || F.actors[0];
     if (!A) return new V3();
@@ -1105,58 +1373,134 @@ function createFilmDirector(ctx) {
     F.adj[i] = { deg: 0, dz: 0 }; F.events.push({ t: F.t, type: 'camera-solve', shot: i, failed: true });
   }
 
+  // ------------------------------------------------------------------------------------------
+  // Camera v2. Every shot is operated: a physical camera operator (handheld), a dolly/slider with
+  // drift, a mount on a prop or actor, or a crane/orbit. See docs/aaina-camera.md for the grammar.
+  //   handheld: energy (0.2 locked-off breath .. 1 urgent .. 1.6 panic) or { energy, walk }
+  //   drift: push-in fraction over the shot when the setup is otherwise static (default 0.05)
+  //   mmTo: animate the focal length; dollyZoom: keep the subject's size while the lens changes
+  //   follow / overshoot: operator lag on the subject (s) and spring damping (zeta < 1 overshoots)
+  //   jolts: [[localSec, amp]] camera kicks; impacts in the scene kick a handheld camera by distance
+  //   whip: seconds to whip-pan in from the previous shot's framing (blurred by the shutter samples)
+  //   mountRoll: 0..1, a prop-mounted camera banks and pitches with the prop
+  function gnoise(x, seed) {                                  // 1D gradient noise, smooth, deterministic, ~[-1, 1]
+    const i = Math.floor(x), f = x - i;
+    const g = (k) => { let h = (k * 374761393 + seed * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (((h ^ (h >>> 16)) >>> 0) / 4294967295) * 2 - 1; };
+    const w = f * f * f * (f * (f * 6 - 15) + 10);
+    return 2.2 * (g(i) * f * (1 - w) + g(i + 1) * (f - 1) * w);
+  }
+  const fbm = (x, seed) => gnoise(x, seed) * 0.62 + gnoise(x * 2.07 + 13.1, seed + 7) * 0.26 + gnoise(x * 4.31 + 5.7, seed + 19) * 0.12;
+  const easeIO3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  function operatorShake(shot, local, camSpeed, dt) {
+    const hh = typeof shot.handheld === 'object' ? shot.handheld.energy : (shot.handheld || 0);
+    const e = hh > 0 ? hh : 0.12 * (shot.breath ?? 1);       // even locked-off shots breathe a little (slider on sticks)
+    const T = F.t, seed = (F.shotIdx || 0) * 31 + 3;
+    // breathing ~0.25 Hz (rises in panic), sway ~0.4 Hz, micro 3 Hz, all fbm so nothing loops
+    const br = 0.24 + 0.16 * Math.max(0, e - 0.8);
+    const out = {
+      yaw: fbm(T * 0.42, seed) * 0.55 * e + fbm(T * 3.1, seed + 1) * 0.05 * e,
+      pitch: Math.sin(T * 2 * Math.PI * br + seed) * 0.22 * e + fbm(T * 0.5, seed + 2) * 0.3 * e + fbm(T * 3.3, seed + 3) * 0.045 * e,
+      roll: fbm(T * 0.33, seed + 4) * 0.4 * e,
+      dx: fbm(T * 0.37, seed + 5) * 0.012 * e, dz: Math.sin(T * 2 * Math.PI * br + seed) * 0.006 * e,
+    };
+    // operator footsteps while the camera travels on foot (handheld only)
+    if (hh > 0) {
+      const walk = typeof shot.handheld === 'object' && shot.handheld.walk !== undefined ? shot.handheld.walk : Math.min(1, camSpeed / 0.6);
+      if (walk > 0.02) {
+        const ph = T * 2 * Math.PI * 1.85;
+        out.dz += -Math.abs(Math.sin(ph)) * 0.011 * walk * e; out.roll += Math.sin(ph) * 0.35 * walk * e; out.pitch += Math.cos(ph * 2) * 0.12 * walk * e;
+      }
+    }
+    // jolts: scripted kicks plus scene impacts near a handheld camera (damped 9 Hz spring)
+    let kick = 0;
+    for (const [at, amp] of shot.jolts || []) { const k = local - at; if (k >= 0 && k < 1.2) kick += amp * Math.exp(-k * 6) * Math.sin(k * 2 * Math.PI * 9); }
+    if (hh > 0) for (const ev of F.events) {
+      if (ev.type !== 'impact' || ev.t > T || T - ev.t > 1.2) continue;
+      const k = T - ev.t; kick += 0.8 * hh * Math.exp(-k * 6) * Math.sin(k * 2 * Math.PI * 9);
+    }
+    out.pitch += kick * 1.6; out.dz += kick * 0.012; out.roll += kick * 0.6;
+    return out;
+  }
+
   function shotCamera(shot, u, dt, cut, local = 0) {
     let pos;
     if (shot.orbit) {
       const o = shot.orbit, A = F.actors.find((a) => a.spec.id === o.actor) || F.actors[0];
       const deg = o.degPerSec !== undefined ? o.fromDeg + o.degPerSec * local : o.fromDeg + (o.toDeg - o.fromDeg) * smooth(u);
       const ang = A.yaw + THREE.MathUtils.degToRad(deg);
-      pos = new V3(A.pos.x + Math.cos(ang) * o.radius, A.pos.y + Math.sin(ang) * o.radius, A.pos.z + o.height);
+      const r = o.radiusTo !== undefined ? o.radius + (o.radiusTo - o.radius) * smoother(u) : o.radius;
+      const h = o.heightTo !== undefined ? o.height + (o.heightTo - o.height) * smoother(u) : o.height;
+      pos = new V3(A.pos.x + Math.cos(ang) * r, A.pos.y + Math.sin(ang) * r, A.pos.z + h);
     } else {
       const a = evalTarget(shot.from, shot, u), b = shot.to ? evalTarget(shot.to, shot, u) : a;
-      pos = a.lerp(b, (shot.ease === 'linear' ? (x) => x : smoother)(u));
+      const ease = shot.ease === 'linear' ? (x) => x : shot.ease === 'in' ? (x) => x * x * x : shot.ease === 'out' ? (x) => 1 - Math.pow(1 - x, 3) : smoother;
+      pos = a.lerp(b, ease(u));
     }
     let look = evalTarget(shot.look, shot, u);
     if (shot.lookTo) look.lerp(evalTarget(shot.lookTo, shot, u), smoother(u));
+    // lens: animated focal length; dolly zoom keeps the subject's framing by moving along the axis
+    const mm0 = shot.mm, mm = shot.mmTo ? mm0 + (shot.mmTo - mm0) * (shot.ease === 'linear' ? u : smoother(u)) : mm0;
+    if (shot.dollyZoom && shot.mmTo) { const d0 = pos.distanceTo(look); pos = look.clone().add(pos.clone().sub(look).normalize().multiplyScalar(d0 * mm / mm0)); }
+    // drift: a static setup still pushes in a little (attention); negative pulls back (isolation)
+    if (!shot.to && !shot.orbit && !shot.dollyZoom && !(shot.from && shot.from.prop)) {
+      const dr = shot.drift ?? 0.05;
+      if (dr) pos = pos.clone().lerp(look, dr * smoother(u));
+    }
     if (cut && F.adj[F.shotIdx] === undefined) {
       // probe the static part of the move now; actor-relative setups are probed at the current pose
       const st = (uu) => (shot.orbit || !shot.from?.at ? pos.clone() : evalTarget(shot.from, shot, uu).lerp(shot.to ? evalTarget(shot.to, shot, uu) : evalTarget(shot.from, shot, uu), smoother(uu)));
       const lk = (uu) => { const l = evalTarget(shot.look, shot, uu); if (shot.lookTo) l.lerp(evalTarget(shot.lookTo, shot, uu), smoother(uu)); return l; };
-      solveShot(F.shotIdx, shot, st, shot.from?.at ? lk : () => look.clone());
+      if (shot.from && shot.from.prop) { F.adj[F.shotIdx] = { deg: 0, dz: 0 }; }
+      else solveShot(F.shotIdx, shot, st, shot.from?.at ? lk : () => look.clone());
     }
     pos = applyAdj(pos, look, F.adj[F.shotIdx]);
     let focusP = evalTarget(shot.focus || shot.look, shot, u);
     if (shot.rack) { const r = shot.rack; const v = smoother((local - r.after) / (r.dur || 0.8)); if (v > 0) focusP = focusP.lerp(evalTarget(r.to, shot, u), v); }
-    // operator: critically damped follow (snap on cuts)
+    // whip pan in from the previous framing
+    if (shot.whip && F.prevCam && local < shot.whip) {          // (whip is not drawn on the first frame of a film)
+      const w = easeIO3(clamp(local / shot.whip, 0, 1));
+      const d0 = F.prevCam.look.clone().sub(F.prevCam.pos).normalize(), d1 = look.clone().sub(pos).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(d0, d1); const qi = new THREE.Quaternion().slerp(q, w);
+      const dist = pos.distanceTo(look);
+      pos = F.prevCam.pos.clone().lerp(pos, w); look = pos.clone().add(d0.applyQuaternion(qi).multiplyScalar(dist));
+    }
+    // operator: spring follow (snap on cuts). zeta < 1 lets the operator overshoot and settle.
     const lag = shot.follow ?? 0.0;
+    const prevPos = cam.init ? cam.pos.clone() : pos.clone();
     if (cut || !cam.init || lag <= 0) { cam.pos.copy(pos); cam.look.copy(look); cam.vel.set(0, 0, 0); cam.lookVel.set(0, 0, 0); cam.init = true; }
     else {
-      const w = 2 / lag;
-      const damp = (x, v, target) => { const ex = Math.exp(-w * dt); const d = x.clone().sub(target); const tmp = v.clone().addScaledVector(d, w).multiplyScalar(dt); v.sub(tmp.clone().multiplyScalar(w)).multiplyScalar(ex); x.copy(target).add(d.add(tmp).multiplyScalar(ex)); };
-      damp(cam.pos, cam.vel, pos); damp(cam.look, cam.lookVel, look);
+      const zeta = shot.overshoot ?? 1.0, w = 2 / lag;
+      const spring = (x, v, target) => {                       // semi-implicit, sub-stepped
+        const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+        for (let k = 0; k < n; k++) { const h = dt / n; const acc = target.clone().sub(x).multiplyScalar(w * w).addScaledVector(v, -2 * zeta * w); v.addScaledVector(acc, h); x.addScaledVector(v, h); }
+      };
+      spring(cam.pos, cam.vel, pos); spring(cam.look, cam.lookVel, look);
     }
+    const camSpeed = dt > 0 ? cam.pos.distanceTo(prevPos) / dt : 0;
     const fd = cam.pos.distanceTo(focusP);
     if (dream?.U?.uDrNearClear) dream.U.uDrNearClear.value = shot.clear ?? clamp(cam.pos.distanceTo(look) * 0.55, 0, 2.4);
     cam.focus = cut || shot.focusSnap ? fd : cam.focus + (fd - cam.focus) * Math.min(1, dt * 6);
     // physical lens
     const lens = FILM_LENSES[shot.lens] || FILM_LENSES.cooke;
     const aspect = camera.aspect;
-    const hfov = 2 * Math.atan(FILM_SENSOR_W_MM / (2 * shot.mm));
+    const hfov = 2 * Math.atan(FILM_SENSOR_W_MM / (2 * mm)); F.curMM = mm;
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / aspect));
-    camera.near = shot.mm >= 80 ? 0.02 : 0.05; camera.far = 900;
+    camera.near = mm >= 80 ? 0.02 : 0.05; camera.far = 900;
     camera.updateProjectionMatrix();
     camera.up.set(0, 0, 1);
-    camera.position.copy(cam.pos);
-    // handheld: layered deterministic noise (breathing + micro-jitter), in degrees
-    const hh = shot.handheld || 0, tt = F.t;
-    camera.lookAt(cam.look);
-    if (hh > 0) {
-      const n = (f, ph) => Math.sin(tt * f + ph) * 0.6 + Math.sin(tt * f * 2.13 + ph * 1.7) * 0.3 + Math.sin(tt * f * 5.31 + ph * 0.3) * 0.1;
-      camera.rotateY(THREE.MathUtils.degToRad(n(0.9, 1.2) * hh * 0.8));
-      camera.rotateX(THREE.MathUtils.degToRad(n(1.1, 4.1) * hh * 0.6));
-      camera.rotateZ(THREE.MathUtils.degToRad(n(0.7, 2.6) * hh * 0.5 + (shot.roll || 0)));
-    } else if (shot.roll) camera.rotateZ(THREE.MathUtils.degToRad(shot.roll));
+    if (shot.mountRoll && shot.from && shot.from.prop) {
+      const R = (F.props || []).find((r) => r.spec.id === shot.from.prop);
+      if (R) camera.up.copy(new V3(0, 0, 1).applyQuaternion(R.holder.getWorldQuaternion(new THREE.Quaternion()))).lerp(new V3(0, 0, 1), 1 - shot.mountRoll).normalize();
+    }
+    // operator shake: rotations in degrees and small translations in the camera's own frame
+    const sh = operatorShake(shot, local, camSpeed, dt);
+    const right = cam.look.clone().sub(cam.pos).cross(camera.up).normalize();
+    camera.position.copy(cam.pos).addScaledVector(right, sh.dx).addScaledVector(up, sh.dz);
+    camera.lookAt(cam.look.clone().addScaledVector(right, sh.dx).addScaledVector(up, sh.dz));
+    const D2R = THREE.MathUtils.degToRad;
+    camera.rotateY(D2R(sh.yaw)); camera.rotateX(D2R(sh.pitch)); camera.rotateZ(D2R(sh.roll + (shot.roll || 0)));
     camera.updateMatrixWorld(true);
+    F.camState = { pos: camera.position.clone(), look: cam.look.clone() };
     return { lens, focus: cam.focus };
   }
 
@@ -1431,7 +1775,7 @@ function createFilmDirector(ctx) {
     if (!kit) { F.pendingName = nameOrScript; return false; }
     if (!propsReady(script)) return false;
     stop();
-    F.script = script; F.marks = { ...(script.marks || {}) }; F.t = 0; F.shotIdx = -1; F.events = []; F.adj = {}; occluders = null;
+    F.script = script; F.marks = { ...(script.marks || {}) }; F.t = 0; F.shotIdx = -1; F.events = []; F.adj = {}; occluders = null; F.camState = null; F.prevCam = null;
     F.curShot = undefined; F.curStart = 0; F.done = false;
     // nav region: everything the actors visit, plus margin
     const pts = Object.values(F.marks).concat(script.actors.map((a) => resolveMark(a.start)))
@@ -1458,7 +1802,7 @@ function createFilmDirector(ctx) {
     return true;
   }
   function stop() {
-    for (const A of F.actors) { A.holder.visible = false; A.holder.parent?.remove(A.holder); if (A.prop) scene.remove(A.prop); if (A.soilClump) scene.remove(A.soilClump); }
+    for (const A of F.actors) { A.holder.visible = false; A.holder.parent?.remove(A.holder); if (A.prop) scene.remove(A.prop); if (A.soilClump) scene.remove(A.soilClump); for (const o of A.heldObjs || []) scene.remove(o); for (const h of A.spec.holds || []) h.obj = null; }
     for (const R of (F.props || [])) scene.remove(R.holder);
     F.props = []; window.__kesarganjFilmTown = 'keep';
     F.actors = []; F.active = false; detail.grp.visible = false;
@@ -1477,15 +1821,15 @@ function createFilmDirector(ctx) {
     if (sc.tod && window.__kesarganjCycle?.setTime) {
       const u = clamp(F.t / (sc.todSpan || 60), 0, 1); window.__kesarganjCycle.setTime(sc.tod[0] + (sc.tod[1] - sc.tod[0]) * u);
     }
-    for (const A of F.actors) updateActor(A, dt);
     for (const R of (F.props || [])) updateProp(R, dt);
+    for (const A of F.actors) updateActor(A, dt);
     const s = shotAt(F.t);
     const cut = s.i !== F.shotIdx; F.shotIdx = s.i;
-    if (cut) F.events.push({ t: F.t, type: 'cut', shot: s.i, name: s.shot.name });
+    if (cut) { F.events.push({ t: F.t, type: 'cut', shot: s.i, name: s.shot.name }); F.prevCam = F.camState || null; }
     const res = shotCamera(s.shot, s.u, dt, cut, s.local);
     const lens = res.lens, grade = FILM_GRADES[s.shot.grade || sc.grade] || FILM_GRADES.kodak2383;
     const U = postMat.uniforms;
-    U.uNear.value = camera.near; U.uFar.value = camera.far; U.uFocus.value = res.focus; U.uFocal.value = s.shot.mm; U.uFstop.value = s.shot.fstop || 2.8;
+    U.uNear.value = camera.near; U.uFar.value = camera.far; U.uFocus.value = res.focus; U.uFocal.value = F.curMM || s.shot.mm; U.uFstop.value = s.shot.fstop || 2.8;
     U.uSqueeze.value = lens.squeeze; U.uCat.value = lens.bokehCat; U.uCA.value = lens.ca; U.uDistort.value = lens.distort; U.uVig.value = lens.vig;
     U.uStreak.value = lens.streak; U.uHal.value = lens.hal; U.uGate.value = lens.gate || sc.gate || 0;
     U.uExposure.value = grade.exposure; U.uSlope.value.fromArray(grade.slope); U.uOffset.value.fromArray(grade.offset); U.uPower.value.fromArray(grade.power);

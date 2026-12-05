@@ -448,7 +448,7 @@ function createCastPopulation(scene, index, world, helpers = {}) {
     }
     const stylizedTown = humanPool.filter((a) => {
       const id = a.meta?.id ?? a.id;
-      return Boolean(a.meta?.stylizedCast) && !['kabir', 'rhea', 'vikram', 'aarav'].includes(id);
+      return Boolean(a.meta?.stylizedCast) && !a.meta?.filmOnly && !['kabir', 'rhea', 'vikram', 'aarav'].includes(id);
     });
     const streetPool = stylizedTown.length
       ? stylizedTown

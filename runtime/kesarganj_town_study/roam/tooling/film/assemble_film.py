@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Assemble a multi-part Kesarganj film: title cards + rendered parts + burned Hindi subtitles.
 
-    python3 assemble_film.py films/aaina.json <parts_dir> <out.mp4> [--w 1280 --h 720] [--voice <dir>]
+    python3 assemble_film.py films/aaina.json <parts_dir> <out.mp4> [--w 1280 --h 720] [--voice <dir>] [--sfx <dir>]
 
 <parts_dir> holds <film>.mp4 for every part (rendered by film-shoot.cjs). Subtitles and cards
 are rendered with libass (HarfBuzz shaping, Noto Sans/Serif Devanagari). Cards carry a silent
 audio track only because they are title cards; parts keep the audio film-shoot.cjs mixed.
 With --voice, each part's "voice" cues ([start_s, id]) place <dir>/<id>.wav over the part audio,
 which is ducked under speech. A missing line file is an error, never silence.
+With --sfx, each part's "sfx" cues ([start_s, id, gain, loop_s?]) place <dir>/<id>.wav (from
+tooling/film/synth_sfx.py) under the voices; a cue with loop_s repeats the file for that long.
 """
 import json, os, subprocess, sys, tempfile
 
@@ -16,6 +18,7 @@ spec, parts_dir, out = args[0], args[1], args[2]
 W = int(args[args.index('--w') + 1]) if '--w' in args else 1280
 H = int(args[args.index('--h') + 1]) if '--h' in args else 720
 VOICE = args[args.index('--voice') + 1] if '--voice' in args else None
+SFX = args[args.index('--sfx') + 1] if '--sfx' in args else None
 FPS = 24
 S = json.load(open(spec, encoding='utf-8'))
 tmp = tempfile.mkdtemp(prefix='kg-asm-')
@@ -79,20 +82,37 @@ def part(p):
     o = os.path.join(tmp, p['film'] + '_s.mp4')
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-i', src]
     cues = p.get('voice', []) if VOICE else []
+    fx = p.get('sfx', []) if SFX else []
     for _, vid in cues:
         w = os.path.join(VOICE, vid + '.wav')
         if not os.path.isfile(w):
             sys.exit(f'missing voice line {w}')
         cmd += ['-i', w]
+    for c in fx:
+        w = os.path.join(SFX, c[1] + '.wav')
+        if not os.path.isfile(w):
+            sys.exit(f'missing sound effect {w}')
+        cmd += (['-stream_loop', '-1'] if len(c) > 3 else []) + ['-i', w]
     vf = f'scale={W}:{H}:flags=lanczos,ass={a}'
-    if cues:
-        fc = [f'[0:v]{vf}[v]', '[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.8[amb]']
-        for k, (t, _) in enumerate(cues):
-            ms = int(round(t * 1000))
-            fc.append(f'[{k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={ms}|{ms},volume=1.0[v{k}]')
-        fc.append(''.join(f'[v{k}]' for k in range(len(cues))) + f'amix=inputs={len(cues)}:normalize=0:duration=longest,asplit[vo][key]')
-        fc.append('[amb][key]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=450[duck]')
-        fc.append('[duck][vo]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]')
+    if cues or fx:
+        fc = [f'[0:v]{vf}[v]', '[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.8[amb0]']
+        bed = '[amb0]'
+        if fx:
+            for k, c in enumerate(fx):
+                ms = int(round(c[0] * 1000)); g = c[2] if len(c) > 2 else 1.0
+                trim = f'atrim=0:{c[3]},afade=t=out:st={max(0, c[3] - 1.5)}:d=1.5,' if len(c) > 3 else ''
+                fc.append(f'[{len(cues) + 1 + k}:a]aresample=48000,aformat=channel_layouts=stereo,{trim}adelay={ms}|{ms},volume={g}[x{k}]')
+            fc.append('[amb0]' + ''.join(f'[x{k}]' for k in range(len(fx))) + f'amix=inputs={len(fx) + 1}:normalize=0:duration=first[amb]')
+            bed = '[amb]'
+        if cues:
+            for k, (t, _) in enumerate(cues):
+                ms = int(round(t * 1000))
+                fc.append(f'[{k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={ms}|{ms},volume=1.0[v{k}]')
+            fc.append(''.join(f'[v{k}]' for k in range(len(cues))) + f'amix=inputs={len(cues)}:normalize=0:duration=longest,asplit[vo][key]')
+            fc.append(f'{bed}[key]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=450[duck]')
+            fc.append('[duck][vo]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]')
+        else:
+            fc.append(f'{bed}alimiter=limit=0.95[a]')
         cmd += ['-filter_complex', ';'.join(fc), '-map', '[v]', '-map', '[a]']
     else:
         cmd += ['-vf', vf]
