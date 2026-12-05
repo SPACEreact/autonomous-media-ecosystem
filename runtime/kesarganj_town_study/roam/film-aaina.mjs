@@ -347,7 +347,7 @@ const AAINA_FILMS = {
       { dur: 4.0, name: 'aap?', lens: 'cooke', mm: 32, mmTo: 85, dollyZoom: true, fstop: 2.0, focusSnap: true,
         from: { actor: 'ramdin', offset: [1.1, -0.3, 1.6] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
       { dur: 7.5, name: 'the mirror', lens: 'cooke', mm: 50, fstop: 2.0, focusSnap: true, ease: 'in',
-        from: { at: [76.9, 97.91, 1.55] }, to: { at: [77.14, 98.18, 1.55] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
+        from: { at: [76.9, 97.91, 1.3] }, to: { at: [77.14, 98.18, 1.32] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
       { dur: 8.2, name: 'two men', lens: 'anamorphic', mm: 40, fstop: 2.8,
         orbit: { actor: 'ramdin', radius: 2.6, height: 1.5, fromDeg: 95, degPerSec: -5 }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
       { dur: 6.0, name: 'head bowed, rising away', lens: 'anamorphic', mm: 32, fstop: 4, ease: 'in',

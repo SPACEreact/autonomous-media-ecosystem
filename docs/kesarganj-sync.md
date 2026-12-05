@@ -244,3 +244,14 @@ The founder shares screenshots of tools, repos and techniques. For each one, dec
   - The repository has no rain, engine or crash audio, so those moments carry only the existing ambience.
   - The tractor in part 2 is off-screen. Ramdin flags it down.
   - 2026-12-04 render: 720p, samples 1, about 4:22 including cards; sent to the founder, not committed. The part-2 "pulling him out" camera was inside the wreck on the first pass. It was moved, and that 5.9 s range was re-rendered with `--from/--to` and spliced in. Still open: the `work` mark scatters dug-soil clods around the pakka house in part 4.
+- **"आईना" v2, game-cutscene reshoot (2026-12-05), after the founder rejected v1** (bad camera motion, no lipsync, misplaced audio, missing props and locations, morphed clothes):
+  - **Camera:** camera v2 in `film-director.mjs` models a physical operator (breathing, sway, tremor, footsteps, jolts, lag spring with overshoot). It adds prop-mounted cameras (car, tractor, hoe blade), dolly zoom, whip and orbit. The grammar and the emotion-to-move table are in `docs/aaina-camera.md`.
+  - **Cast:** `roam/tooling/cast/dress_cast.py` builds the film cast. It adds a wrapped pagdi, a gamcha draped by ray cast, a Nehru vest, a beard, and age tints for hair and brows. It also rebinds the 1,672 mouth vertices that were left on a static bone, which caused a red denture smear when talking. All supporting cast in the film use these rebuilt `aaina_*` models (`filmOnly` in the manifest).
+  - **Rig:** `roam/film-rig.mjs`:
+    - **Aimed arm segments:** wave, point, offer, namaste, salute, drive, the hoe stroke, and carrying a held prop at the waist.
+    - **Sign fix:** forward bends of the spine, neck and head were tipping the body backwards, so bowing, leaning in and shame read as looking up. Fixed.
+  - **Props:** `roam/tooling/props/make_props.py` builds the tractor, the hospital façade (Devanagari sign), lota, kulhad, envelope, ledger and sabzi stall. Actors can hold props (`holds`) and ride props (`rides`).
+  - **Timing:** timeline steps accept `atT` (start at that second even if the actor runs late; wait if early), so actions land on the measured voice lines.
+  - **Sound:** `roam/tooling/film/synth_sfx.py` synthesises rain, car pass, crash, tractor and car arrival. `assemble_film.py --sfx <dir>` places each part's `sfx` cues under the voices. A missing effect file stops assembly.
+  - **Lipsync:** driven from per-line jaw, width and sibilance tracks measured from the voice WAVs (`film-aaina-lips.mjs`, derived data only). Word-level speech recognition was not used: the permission system blocked the ASR model download.
+  - **Not fixed:** Ramdin's original hair is blocky at the back of the head under the pagdi.
