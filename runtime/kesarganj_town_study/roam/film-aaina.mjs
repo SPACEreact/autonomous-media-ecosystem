@@ -97,7 +97,7 @@ const AAINA_FILMS = {
     marks: {
       work: [56.0, 180.0], walk: [67.0, 175.8], stop: [62.6, 176.9], near: [59.6, 178.6], crash: [57.3, 179.3, 0.9],
       door: [56.35, 180.35], kneel: [54.75, 179.85], man: [55.3, 181.05], road: [50.4, 177.4], roadN: [47.2, 186.0, 1.5],
-      hosp: [52.0, 134.2], wait: [52.4, 130.4], hospDoor: [52.0, 135.6, 1.5],
+      hosp: [52.0, 134.2], wait: [53.0, 141.6], hospDoor: [52.0, 139.6, 1.5],
     },
     voice: [[0.3, 'N7'], [6.2, 'R2', 'ramdin'], [8.7, 'N8'], [13.3, 'N9'], [18.9, 'R3', 'ramdin'], [25.0, 'S0', 'seth'], [27.3, 'R4', 'ramdin'],
       [33.0, 'N10'], [38.4, 'R5', 'ramdin'], [41.7, 'N11'], [45.3, 'N12']],
@@ -136,7 +136,7 @@ const AAINA_FILMS = {
         timeline: [{ do: 'hide', dur: 24.6 }, { do: 'lie', dur: 17.1, face: 'pain' }, { do: 'sit', dur: 3.6, face: 'pain' }, { do: 'hide', dur: 30 }] },
       { id: 'driver', arch: 'aaina_bhola_milkman', start: [46.9, 192.0], yaw: -1.6, rides: [{ prop: 'tractor', t: [35.0, 46.0], offset: [-0.28, 0, 0.82], yaw: 0, pose: 'drive' }],
         timeline: [{ do: 'hide', dur: 35.0 }, { do: 'drive', dur: 3.4, face: 'focused' }, { do: 'look', at: 'ramdin', dur: 2.8, face: 'worried' }, { do: 'drive', dur: 20, face: 'focused' }] },
-      { id: 'nurse', arch: 'aaina_sabziwali_aunty', start: [51.2, 133.9], yaw: -1.7, timeline: [{ do: 'hide', dur: 45.2 }, { do: 'look', at: 'ramdin', dur: 20, face: 'worried' }] },
+      { id: 'nurse', arch: 'aaina_sabziwali_aunty', start: [51.0, 140.0], yaw: 1.2, timeline: [{ do: 'hide', dur: 45.2 }, { do: 'look', at: 'ramdin', dur: 20, face: 'worried' }] },
     ],
     shots: [
       { dur: 3.0, name: 'walking home in the rain', lens: 'cooke', mm: 28, fstop: 2.8, handheld: { energy: 0.35, walk: 0.8 },
@@ -156,7 +156,7 @@ const AAINA_FILMS = {
         from: { actor: 'ramdin', offset: [1.9, -0.7, 1.6] }, to: { actor: 'ramdin', offset: [1.2, -0.45, 1.62] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' },
         rack: { to: { at: [57.0, 179.2, 1.0] }, after: 4.2, dur: 0.8 } },
       { dur: 6.1, name: 'past the wreck', lens: 'cooke', mm: 28, fstop: 2.0, focusSnap: true, handheld: 0.7,
-        from: { prop: 'wreck', offset: [2.7, 0.9, 1.2] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' }, follow: 0.25 },
+        from: { prop: 'wreck', offset: [-1.2, 2.4, 1.3] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' }, follow: 0.25 },
       { dur: 2.3, name: 'aah... paani', lens: 'cooke', mm: 50, fstop: 2.0, focusSnap: true, handheld: 0.3,
         from: { actor: 'seth', offset: [0.6, 1.1, 1.5] }, look: { actor: 'seth', bone: 'head' }, focus: { actor: 'seth', bone: 'head' } },
       { dur: 5.7, name: 'the lota', lens: 'cooke', mm: 35, fstop: 2.0, focusSnap: true, handheld: 0.25, drift: 0.08,
@@ -171,7 +171,7 @@ const AAINA_FILMS = {
       { dur: 3.6, name: 'to the hospital', lens: 'anamorphic', mm: 28, fstop: 4, ease: 'linear',
         from: { at: [57.8, 167.0, 2.6] }, to: { at: [58.6, 164.5, 3.6] }, look: { prop: 'tractor', offset: [0, 0, 1.0] }, focus: { prop: 'tractor', offset: [0, 0, 1.0] }, follow: 0.4 },
       { dur: 5.0, name: 'outside the hospital', lens: 'anamorphic', mm: 32, fstop: 4, drift: -0.12,
-        from: { at: [55.6, 126.0, 1.6] }, look: { actor: 'ramdin', bone: 'chest' }, focus: { actor: 'ramdin', bone: 'head' }, fadeOut: 2.5 },
+        from: { at: [57.4, 143.6, 1.6] }, look: { actor: 'ramdin', bone: 'chest' }, focus: { actor: 'ramdin', bone: 'head' }, fadeOut: 2.5 },
     ],
   },
 
@@ -274,7 +274,7 @@ const AAINA_FILMS = {
         from: { actor: 'ramdin', offset: [0.2, 0.45, 1.95] }, look: { actor: 'worker', bone: 'face' }, focus: { actor: 'worker', bone: 'face' } },
       // the bazaar: lead him down the lane, walking backwards in front of him
       { dur: 2.5, name: 'hato!', lens: 'cooke', mm: 28, fstop: 2.8, handheld: 0.45, whip: 0.3,
-        from: { actor: 'ramdin2', offset: [2.0, 0.0, 1.5] }, look: { actor: 'ramdin2', bone: 'face' }, focus: { actor: 'ramdin2', bone: 'face' }, follow: 0.3 },
+        from: { at: [57.5, 117.0, 1.6] }, look: { actor: 'ramdin2', bone: 'face' }, focus: { actor: 'ramdin2', bone: 'face' }, follow: 0.3 },
       { dur: 4.8, name: 'they salute', lens: 'cooke', mm: 40, fstop: 2.8, handheld: 0.2,
         from: { actor: 'v3', offset: [-0.8, 0.55, 1.65] }, look: { actor: 'ramdin2', bone: 'chest' }, focus: { actor: 'ramdin2', bone: 'head' }, follow: 0.4 },
       { dur: 6.1, name: 'he has forgotten', lens: 'cooke', mm: 50, fstop: 2.8, handheld: { energy: 0.25, walk: 0.6 },
@@ -347,7 +347,7 @@ const AAINA_FILMS = {
       { dur: 4.0, name: 'aap?', lens: 'cooke', mm: 32, mmTo: 85, dollyZoom: true, fstop: 2.0, focusSnap: true,
         from: { actor: 'ramdin', offset: [1.1, -0.3, 1.6] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
       { dur: 7.5, name: 'the mirror', lens: 'cooke', mm: 85, fstop: 2.0, focusSnap: true, ease: 'in',
-        from: { actor: 'ramdin', offset: [0.9, -1.25, 1.62] }, to: { actor: 'ramdin', offset: [0.75, -0.95, 1.6] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
+        from: { at: [77.74, 100.82, 1.62] }, to: { at: [77.75, 100.48, 1.6] }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
       { dur: 8.2, name: 'two men', lens: 'anamorphic', mm: 40, fstop: 2.8,
         orbit: { actor: 'ramdin', radius: 2.6, height: 1.5, fromDeg: 95, degPerSec: -5 }, look: { actor: 'ramdin', bone: 'face' }, focus: { actor: 'ramdin', bone: 'face' } },
       { dur: 6.0, name: 'head bowed, rising away', lens: 'anamorphic', mm: 32, fstop: 4, ease: 'in',
