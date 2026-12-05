@@ -763,6 +763,9 @@ function createFilmDirector(ctx) {
   }
 
   function updateActor(A, dt) {
+    // a timeline step with `atT` starts at that film time even if the actor is running late (drops what is left before it)
+    const late = A.queue.findIndex((q) => q.atT !== undefined && F.t >= q.atT);
+    if (late >= 0) { A.queue.splice(0, late); A.cmd = null; A.queue[0] = { ...A.queue[0], atT: undefined }; }
     if (!A.cmd && A.queue.length) startCmd(A);
     const c = A.cmd; A.cmdT += dt;
     let targetSpeed = 0, wantYaw = null, mode = 'idle';
