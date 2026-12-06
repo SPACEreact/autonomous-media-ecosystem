@@ -3258,13 +3258,13 @@ const UNDER_TREE_FILMS = {
     "dur": 8.9,
     "name": "rack between them",
     "lens": "cooke",
-    "mm": 65,
-    "fstop": 2.0,
+    "mm": 40,
+    "fstop": 2.4,
     "from": {
      "at": [
-      71.85,
-      143.35,
-      1.0
+      73.9,
+      143.3,
+      1.15
      ]
     },
     "look": {
@@ -5607,14 +5607,14 @@ const UNDER_TREE_FILMS = {
     "dur": 6.25,
     "name": "adult close",
     "lens": "cooke",
-    "mm": 65,
+    "mm": 50,
     "fstop": 2.0,
     "focusSnap": true,
     "from": {
      "actor": "adult",
      "offset": [
-      1.5,
-      0.35,
+      1.7,
+      0.4,
       1.22
      ]
     },
@@ -5676,14 +5676,14 @@ const UNDER_TREE_FILMS = {
     "dur": 2.62,
     "name": "adult close",
     "lens": "cooke",
-    "mm": 65,
+    "mm": 50,
     "fstop": 2.0,
     "focusSnap": true,
     "from": {
      "actor": "adult",
      "offset": [
-      1.25,
-      -0.2,
+      1.45,
+      -0.25,
       1.22
      ]
     },

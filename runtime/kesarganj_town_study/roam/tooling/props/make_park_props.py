@@ -310,7 +310,7 @@ def small(kind):
         box(m, 'cover', [0, 0.012, 0], [0.16, 0.024, 0.22]); box(m, 'pages', [0.004, 0.012, 0], [0.155, 0.018, 0.212]); box(m, 'band', [0.05, 0.0125, 0], [0.008, 0.026, 0.222])
         mats = {'cover': {'color': (0.62, 0.06, 0.06)}, 'pages': {'color': (0.93, 0.9, 0.82)}, 'band': {'color': (0.15, 0.08, 0.05)}}
     elif kind == 'drawing':
-        box(m, ('paper', 'drawing_img'), [0, 0.002, 0], [0.21, 0.003, 0.3], rot('y', math.pi / 2), uv_face=4)
+        box(m, ('paper', 'drawing_img'), [0, 0.002, 0], [0.21, 0.003, 0.3], rot('y', math.pi / 2), uv_face=2)
         mats = {'paper': {'color': (0.93, 0.9, 0.82)}, 'drawing_img': {'color': (1, 1, 1), 'image': 'drawing', 'rough': 0.95}}
     return m, mats
 
