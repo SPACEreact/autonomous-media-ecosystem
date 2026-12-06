@@ -2,8 +2,8 @@
 
     uv run --with bpy==5.3.0 --with pillow python make_props.py -- <out_dir>
 
-Writes tractor.glb, hospital.glb, lota.glb, kulhad.glb, envelope.glb, ledger.glb and
-sabzi_stall.glb. Axes match the town's car props: forward +X, up +Z in Blender (glTF Y-up on
+Writes tractor.glb, hospital.glb, lota.glb, kulhad.glb, envelope.glb, ledger.glb,
+sabzi_stall.glb and bench.glb. Extra names after <out_dir> build only those (e.g. `-- models bench`). Axes match the town's car props: forward +X, up +Z in Blender (glTF Y-up on
 export). Wheels are separate nodes named wheel_<id>_r<radius cm>; their axle is the node's
 glTF Z axis, which is what the film director spins (wheelAxis: 'z').
 The hospital sign is drawn with a shaping text engine (Pillow + raqm, Noto Sans Devanagari),
@@ -282,5 +282,34 @@ def sabzi_stall():
     export('sabzi_stall')
 
 
-for fn in (tractor, hospital, lota, kulhad, envelope, ledger, sabzi_stall):
-    fn()
+def bench():
+    """Park bench for "Bench under the tree": painted wooden slats on cast-iron side frames.
+    Sitter faces +X; seat top 0.45 m; 1.6 m long along Y."""
+    reset()
+    root = bpy.data.objects.new('bench', None); bpy.context.scene.collection.objects.link(root)
+    wood = mat('bench_wood', '6f8a4a', 0.75)              # faded green paint
+    iron = mat('bench_iron', '2b2a28', 0.55, 0.6)
+    L = 1.6
+    for i in range(5):                                       # seat slats, front to back
+        x = 0.2 - i * 0.095
+        box(f'seat{i}', (0.085, L, 0.028), (x, 0, 0.436), wood, root, bevel=0.006)
+    for i in range(4):                                       # back slats, leaning 14 degrees
+        z = 0.53 + i * 0.1
+        o = box(f'back{i}', (0.026, L, 0.08), (-0.26 - (z - 0.5) * 0.25, 0, z), wood, root, bevel=0.006)
+        o.rotation_euler = (0, math.radians(-14), 0)
+    for side, y in (('l', -L / 2 + 0.12), ('r', L / 2 - 0.12)):
+        box(f'leg_f_{side}', (0.05, 0.045, 0.42), (0.19, y, 0.21), iron, root, bevel=0.008)
+        box(f'leg_b_{side}', (0.05, 0.045, 0.42), (-0.22, y, 0.21), iron, root, bevel=0.008)
+        box(f'rail_{side}', (0.5, 0.045, 0.04), (-0.015, y, 0.405), iron, root, bevel=0.006)
+        o = box(f'post_{side}', (0.04, 0.045, 0.5), (-0.3, y, 0.67), iron, root, bevel=0.006)
+        o.rotation_euler = (0, math.radians(-14), 0)
+        box(f'arm_{side}', (0.42, 0.06, 0.035), (-0.03, y + (0.02 if side == 'l' else -0.02), 0.64), wood, root, bevel=0.008)
+        box(f'armpost_{side}', (0.035, 0.04, 0.2), (0.16, y, 0.54), iron, root, bevel=0.005)
+        box(f'foot_{side}', (0.5, 0.06, 0.025), (-0.015, y, 0.0125), iron, root, bevel=0.006)
+    export('bench')
+
+
+ONLY = sys.argv[sys.argv.index('--') + 2:] if len(sys.argv) > sys.argv.index('--') + 2 else []
+for fn in (tractor, hospital, lota, kulhad, envelope, ledger, sabzi_stall, bench):
+    if not ONLY or fn.__name__ in ONLY:
+        fn()

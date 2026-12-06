@@ -616,7 +616,7 @@ function createFilmDirector(ctx) {
     }
     const A = {
       stylized: !B('Hips'),            // Blender Studio cast rigs (DEF-* bones): clip-driven body, whole-body turns to look/talk
-      spec, entry, holder, root, sk, rest, mixer, acts, stride, contacts, prop, rig,
+      spec, entry, holder, root, sk, rest, mixer, acts, stride, contacts, prop, rig, heightM: arch.meta?.heightM || 1.7,
       body: {}, faceS: {}, blinkAt: 1.2 + hash01(spec.id) * 3, blinkT: 9, sacc: [0, 0], saccAt: 0, emph: [0, 0], lipPrev: 0,
       pos: new V3(), yaw: spec.yaw ?? 0, speed: 0, queue: (spec.timeline || []).map((c) => ({ ...c })), cmd: null, cmdT: 0,
       path: null, pathS: 0, walkPhase: 0, walkW: 0, propMode: spec.propMode || 'none', face: 'calm', faceCur: { ...EXPR.calm },
@@ -731,6 +731,7 @@ function createFilmDirector(ctx) {
       F.events.push({ t: F.t, type: 'path', actor: A.spec.id, found: r.found, pts: r.pts.map((p) => [+p[0].toFixed(2), +p[1].toFixed(2)]), len: +A.path.len.toFixed(2) });
     }
     if (c.do === 'hoe') { A.stroke = 0; A.strokePhase = 0; }
+    if (c.do === 'mocap' && typeof filmMocapStart === 'function') filmMocapStart(A, c, F.t);
     if (c.do === 'place') {                                   // cut-hidden jump to a new mark (another place, later)
       const m = resolveMark(c.to); A.pos.set(m[0], m[1], 0); if (c.yaw !== undefined) A.yaw = c.yaw; A.path = null; A.speed = 0;
     }
@@ -783,8 +784,8 @@ function createFilmDirector(ctx) {
           else A.cmd = null;
         }
       } else {
-        const dur = c.do === 'hoe' ? c.strokes * STROKE_SEC : c.dur || 1;
-        if (A.cmdT >= dur) A.cmd = null;
+        const dur = c.do === 'hoe' ? c.strokes * STROKE_SEC : c.do === 'mocap' && typeof filmMocapDuration === 'function' ? filmMocapDuration(c) : c.dur || 1;
+        if (A.cmdT >= dur) { A.cmd = null; if (c.do === 'mocap' && c.hold) A.mocapHold = A.mocap; }
         mode = c.do;
         if (A.riding && !/^(sit|drive|lie|look|talk|shout)$/.test(mode)) mode = A.riding.pose || 'sit';
         // cast rigs turn the whole body toward who/what they look at or talk to
@@ -803,6 +804,9 @@ function createFilmDirector(ctx) {
       const turnRate = mode === 'turn' ? 2.2 : 3.0;
       A.yaw += clamp(wrap(wantYaw - A.yaw), -turnRate * dt, turnRate * dt);
     }
+    // motion transplant: the clip moves and turns the actor (root motion), the rig poses below
+    if (mode === 'mocap' && A.mocap && typeof filmMocapRoot === 'function') { filmMocapRoot(A, F.t); wantYaw = null; A.speed = 0; A.path = null; }
+    else if (A.mocapHold && !/^(idle|look|talk|shout|give|receive|point)$/.test(mode)) A.mocapHold = null;     // a held pose (seated) lasts through looks and lines
     const gz = F.nav.groundAt(A.pos.x, A.pos.y);
     A.pos.z = A.pos.z === 0 ? gz : A.pos.z + (gz - A.pos.z) * Math.min(1, dt * 12);
     // riding a prop (tractor seat, trolley bed): position and heading come from the vehicle
@@ -825,6 +829,7 @@ function createFilmDirector(ctx) {
     A.talkW = (A.talkW || 0) + (((mode === 'talk' || (A.speaking && (mode === 'look' || mode === 'idle' || mode === 'shout'))) && A.acts.talk ? (mode === 'talk' ? 1 : 0.75) : 0) - (A.talkW || 0)) * Math.min(1, dt * 4);
     if (A.acts.talk) A.acts.talk.setEffectiveWeight(A.talkW * (1 - A.walkW));
     if (A.acts.idle) A.acts.idle.setEffectiveWeight(Math.max(0, 1 - A.walkW - (waving ? 1 : 0) - A.talkW * (1 - A.walkW)));
+    if ((mode === 'mocap' && A.mocap) || (mode === 'idle' && A.mocapHold)) { A.walkW = 0; for (const k in A.acts) A.acts[k].setEffectiveWeight(0); }
     // bones the clips do not key (abdomen, fingers, ...) must start each frame from rest,
     // or the procedural layers would accumulate frame over frame
     for (const [b, q, p] of A.rest) { b.quaternion.copy(q); b.position.copy(p); }
@@ -945,10 +950,10 @@ function createFilmDirector(ctx) {
     }
   }
   function voiceLine(A) {
-    const V = F.script.voice; if (!V || typeof AAINA_LIPS === 'undefined') return null;
+    const V = F.script.voice; if (!V) return null;
     for (const [t0, id, who] of V) {
       if (who !== A.spec.id) continue;
-      const tr = AAINA_LIPS[id]; if (!tr) continue;
+      const tr = typeof kgLipsFor === 'function' ? kgLipsFor(id) : (typeof AAINA_LIPS === 'object' ? AAINA_LIPS[id] : null); if (!tr) continue;
       const len = tr.length / 3 / 30;
       if (F.t >= t0 - 0.1 && F.t < t0 + len + 0.15) return { t0, id, tr, len };
     }
@@ -1019,6 +1024,11 @@ function createFilmDirector(ctx) {
       P['arm' + s] = { aimW: aw, aimUpper: vec('up'), aimFore: vec('fo'), fwd: A.body['arm' + s + '.fwd'] || 0, out: A.body['arm' + s + '.out'] || 0, elbow: A.body['arm' + s + '.elbow'] || 0, twist: A.body['arm' + s + '.twist'] || 0,
         wrist: A.body['arm' + s + '.wrist'] || 0, wristSide: A.body['arm' + s + '.wristSide'] || 0, grip: A.body['arm' + s + '.grip'] || 0, shrug: A.body['arm' + s + '.shrug'] || 0 };
       P['leg' + s] = { fwd: A.body['leg' + s + '.fwd'] || 0, knee: A.body['leg' + s + '.knee'] || 0, out: A.body['leg' + s + '.out'] || 0 };
+    }
+    // motion transplant overrides the body (the face layer below still runs: voice, blinks, expression)
+    if (typeof filmMocapApply === 'function') {
+      if (mode === 'mocap' && A.mocap) filmMocapApply(A, P);
+      else if (A.mocapHold) { A.mocap = A.mocapHold; filmMocapApply(A, P, mode !== 'idle'); }      // hold: full freeze while idle, legs and seat while acting
     }
     // face: expression eased (about 0.25 s), mouth straight from the voice
     const fw = { ...fexp };
@@ -1784,6 +1794,7 @@ function createFilmDirector(ctx) {
     const kit = window.__kesarganjActorKit;
     if (!kit) { F.pendingName = nameOrScript; return false; }
     if (!propsReady(script)) return false;
+    if (typeof filmMocapReady === 'function' && !filmMocapReady(script, () => { F.pendingName = script; })) return false;
     stop();
     F.script = script; F.marks = { ...(script.marks || {}) }; F.t = 0; F.shotIdx = -1; F.events = []; F.adj = {}; occluders = null; F.camState = null; F.prevCam = null;
     F.curShot = undefined; F.curStart = 0; F.done = false;
@@ -1833,10 +1844,14 @@ function createFilmDirector(ctx) {
     }
     for (const R of (F.props || [])) updateProp(R, dt);
     for (const A of F.actors) updateActor(A, dt);
+    if (typeof kgVoiceTick === 'function') kgVoiceTick(F);
     const s = shotAt(F.t);
     const cut = s.i !== F.shotIdx; F.shotIdx = s.i;
     if (cut) { F.events.push({ t: F.t, type: 'cut', shot: s.i, name: s.shot.name }); F.prevCam = F.camState || null; }
     const res = shotCamera(s.shot, s.u, dt, cut, s.local);
+    F.curShotInfo = { i: s.i, name: s.shot.name, mm: F.curMM || s.shot.mm, local: s.local };
+    // live camera operators (phone gyro, ...) add on top of the scripted camera
+    for (const h of (window.__kesarganjCamHooks || [])) { try { h(camera, dt, F); } catch (e) { console.error(e); } }
     const lens = res.lens, grade = FILM_GRADES[s.shot.grade || sc.grade] || FILM_GRADES.kodak2383;
     const U = postMat.uniforms;
     U.uNear.value = camera.near; U.uFar.value = camera.far; U.uFocus.value = res.focus; U.uFocal.value = F.curMM || s.shot.mm; U.uFstop.value = s.shot.fstop || 2.8;
@@ -1893,7 +1908,7 @@ function createFilmDirector(ctx) {
 
   // Offline capture: one output frame = `samples` sub-frames spread over a 180-degree shutter.
   // Returns a PNG data URL of the finished frame.
-  function renderFrame(frame, fps = 24, samples = 2, shutter = 0.5) {
+  function renderFrame(frame, fps = 24, samples = 2, shutter = 0.5, noPng = false) {
     const step = window.__kesarganjCycle?.step; if (!step) throw new Error('deterministic stepping unavailable');
     const t0 = frame / fps, open = shutter / fps;
     for (let s = 0; s < samples; s++) {
@@ -1903,7 +1918,7 @@ function createFilmDirector(ctx) {
       step(dt);
     }
     F.capture = null;
-    return renderer.domElement.toDataURL('image/png');
+    return noPng ? null : renderer.domElement.toDataURL('image/png');     // noPng: the caller reads the canvas itself (WebCodecs)
   }
 
   if (typeof window !== 'undefined') {
@@ -1913,6 +1928,7 @@ function createFilmDirector(ctx) {
       get events() { return F.events; }, get nav() { return F.nav; }, get actors() { return F.actors; },
       get ready() { return Boolean(window.__kesarganjActorKit); },
       get scene() { return scene; }, get camera() { return camera; },   // for exports (Blender hand-off)
+      get renderer() { return renderer; }, get script() { return F.script; }, get shot() { return F.curShotInfo || null; },
     };
   }
   const want = qs.get('film');

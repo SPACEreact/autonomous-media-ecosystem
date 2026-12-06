@@ -55,6 +55,35 @@ Scripts live in `FILM_SCRIPTS` in `film-director.mjs`.
 - **`town: 'hide'`** clears the ambient residents so only the cast is on set.
 - **Multi-part films**: write one script per scene, list the scenes with subtitles and act cards in `films/<name>.json`, render each with `film-shoot.cjs`, then run `python3 tooling/film/assemble_film.py films/<name>.json <parts_dir> out.mp4 [--voice <dir>]`. With `--voice`, each part's `voice` cues (`[start_s, id]`) place `<dir>/<id>.wav` over the part audio, and the ambience is ducked under them. `films/aaina.json` is the worked example.
 
+## Studio (in-game tools)
+
+The **Studio** section of the dream drawer holds the virtual-set tools. Each also has a URL switch.
+
+| Tool | Button / URL | What it does |
+|---|---|---|
+| Shot compiler | ✍ Write scene, `?scene=<base64url>` | Plain-language scene → marks, timelines and grammar-chosen coverage (wide, OTS, walk track, gesture medium). Reads Hindi/English lines, `&` for simultaneous lines, `(4s)` durations, `props: bench @ garden.c turn 90`. Also imports a `dark/vset` shot JSON. Script JSON export carries `lines` for the voice tools. |
+| Motion transplant | `v does wave`, `v sits` | `mocap` steps play SMPL 22-joint clips on the Snow rigs (full body, or legs + lean while holding). `tooling/film/mocap_to_film.py` converts vset canonical `.npz` (HY-Motion etc.) or raw SMPL into clips. The 8 built-in clips are procedural stand-ins (`make_demo_mocap.py`), not captures. |
+| Village life | 🧠 Village life, `?mind=1` | Residents follow day plans, path-find on the walk field, meet, chat, gossip (memories pass on), argue, and reflect daily. Saved in localStorage. 📓 Diaries shows memories. `__kesarganjMind.llm` can take an LLM hook for lines. |
+| Auto camera | 🎥 Auto-film, `?operator=1` | Scores moments (meetings, walkers, vehicles, landscape, novelty), picks a coverage set and lens, solves line of sight, and moves a smoothed camera. |
+| Passes | `__kesarganjPasses.capture('depth'|'normal'|'mask')` | Depth, view-space normal and per-actor mask frames (skinned and instanced meshes included). |
+| Record | ⏺ Record film / ⏺ Record live | Frame-exact WebCodecs H.264 MP4 of the selected film or scene (mp4-muxer, MIT, vendored), or a live MediaRecorder take. Video only. |
+| Phone camera | 📱 Phone camera | Phone gyro drives the camera (recentre, pinch zoom) in films and in roam. |
+| Splat backdrop | 🗺 Splat, `?splat=&splatAt=x,y,z&splatYaw=&splatScale=&splatUp=` | Loads `.splat` / 3DGS `.ply` as a painted, depth-sorted backdrop. |
+| Voices | `?voices=films/voices/<film>.json` | Measured mouth tracks + audio per line; text-estimated mouths otherwise. |
+
+Offline (computer / Colab):
+
+```bash
+node film-shoot.cjs --scene my-scene.txt --out takes/my-scene.mp4 --passes depth,normal,mask --voices voices/my-scene
+python3 tooling/film/voice_lines.py takes/my-scene.script.json --backend parler|edge --out voices/my-scene --film my-scene
+python3 tooling/film/lip_tracks.py --audio voices/my-scene --film my-scene        # also run by voice_lines.py
+python3 tooling/film/vace_restyle.py --control takes/my-scene.depth.mp4 --beauty takes/my-scene.mp4 --prompt "..." --out takes/my-scene.vace.mp4
+python3 tooling/props/prop_factory.py --name khaat --prompt "rope charpai cot" --height 0.55     # FLUX.1-schnell → TRELLIS.2 → Blender clean
+```
+
+`tooling/film/repack.py --pages <gh-pages checkout> --base <commit> --out <dir>` rebuilds the Pages chunks with changed and new modules swapped in, without the Blender stages.
+Missing audio, models or GPUs stop these tools with the reason; none of them writes placeholder media.
+
 ## Limits
 
 The cast are low-poly Quaternius rigs with a painted face rig, so close-ups show stylised faces

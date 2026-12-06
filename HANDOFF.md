@@ -14,6 +14,7 @@ Shared coordination state for Antigravity (Gemini), Claude Code, and Codex CLI. 
   - Three.js Monsoon Watercolor + HDR Bloom renderer (`roam/three-view.mjs`, `roam/temple-look.mjs`, `roam/lane-houses.mjs`) with painted cumulus sky, depth+luma wet-edge contours, and cold-press paper tooth.
   - Cross-platform Windows/POSIX build & verify: `python runtime/kesarganj_town_study/roam/build.py --out out/playable-town --pages-dir out/gh-pages-dist` (runs `verify.py`, 6 Blender stages, `pack.py --generated-materials --three`, all 6 Node checks, and outputs gzip-chunked `gh-pages` bundle).
   - Cloud GPU Compute: `runtime/kesarganj_town_study/roam/kesarganj_colab_gpu.ipynb` (Colab L4/A100 Blender Cycles OptiX + WebGL2 QA).
+- **Kesarganj Studio (2026-12-06, Claude, branch `claude/kesarganj-studio`):** shot compiler, mocap transplant, village minds, auto camera, passes, WebCodecs recorder, phone camera, splat backdrops, voice/lip/VACE/prop-factory tooling. See `roam/FILM.md` → Studio. Not deployed to gh-pages (founder gate).
 - **Live Playtest:** `https://spacereact.github.io/autonomous-media-ecosystem/` (orphan 1-commit `gh-pages` branch, gzip-chunked self-extracting Three.js build).
 - **Episode & Media Factory:** `docs/world/episode_01_pehli_ghanti.md` preserved; shared media factory (`run_research.py`, `run_production.py`, `channels/`, `loops/`, `tests/`) active.
 
