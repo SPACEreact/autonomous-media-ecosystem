@@ -17,7 +17,7 @@
   const VEHICLES = [
     { id: 'car_dark', glb: P + 'car_dark.glb', route: 'ramp', speed: 7.5, s0: 0.15, pause: 4, half: 1.25 },
     { id: 'tractor', glb: P + 'tractor.glb', route: 'ramp', speed: 3.2, s0: 0.5, pause: 6, half: 0.9, wheelAxis: 'z', range: [0.08, 0.72] },
-    { id: 'car', glb: P + 'car.glb', route: 'lane', speed: 4.5, s0: 0.0, pause: 12, half: 1.25 },
+    { id: 'car', glb: P + 'car.glb', route: 'lane', speed: 4.5, s0: 0.0, pause: 12, half: 1.25, range: [0, 0.8] },   // turns before the haveli gate where the Seths stand
   ];
   const STATIC = [
     { glb: P + 'hospital.glb', at: [52.0, 137.2], yaw: Math.PI },
@@ -144,15 +144,38 @@
       const dx = ox - p.x, dy = oy - p.y, along = dx * fx + dy * fy, lat = Math.abs(-dx * fy + dy * fx);
       if (along <= 0 || along > V.half + r + 16 || lat > 0.95 + r) continue;
       const free = along - V.half - r - (kind === 'person' ? 1.6 : 1.2);
-      const v = Math.max(0, free * (kind === 'person' ? 0.9 : 1.1));
+      const v = Math.sqrt(2 * 3.0 * Math.max(0, free));          // speed from which it can still stop in the free gap
       if (v < vmax) { vmax = v; byVehicle = kind === 'vehicle' ? ref : null; }
     }
     return [vmax, byVehicle];
+  }
+  // circles a vehicle would occupy at route position s (same lane offset as placeVehicle)
+  function circlesAt(V, s) {
+    const a = sample(V.R, s), yaw = V.dir > 0 ? a.yaw : a.yaw + Math.PI, off = -1.0 * V.dir;
+    const x = a.x - Math.sin(a.yaw) * off, y = a.y + Math.cos(a.yaw) * off, c = Math.cos(yaw), sn = Math.sin(yaw);
+    return [-1, 0, 1].map((k) => [x + c * V.half * k, y + sn * V.half * k]);
+  }
+  function wouldHit(V, ns) {
+    const now = circlesAt(V, V.s), next = circlesAt(V, ns);
+    for (const [ox, oy, r, kind, ref] of obstacles) {
+      if (ref === V) continue;
+      const lim = kind === 'vehicle' ? 1.6 : r + 1.1;
+      for (let i = 0; i < 3; i++) {
+        const d1 = Math.hypot(next[i][0] - ox, next[i][1] - oy);
+        if (d1 < lim && d1 < Math.hypot(now[i][0] - ox, now[i][1] - oy)) return true;   // closer than allowed and closing in
+      }
+    }
+    return false;
   }
   function updateVehicle(V, dt) {
     const R = V.R, laneOff = -1.0 * V.dir;                                 // keep left
     if (V.wait > 0) { V.wait -= dt; V.v = 0; }
     else if (V.turn > 0) {                                                 // turning round at the end of the road
+      // the nose and tail sweep a circle while turning: wait until nobody is inside it
+      const hp = V.holder.position;
+      for (const [ox, oy, r, kind, ref] of obstacles) if (kind === 'person' && Math.hypot(ox - hp.x, oy - hp.y) < V.half + r + 0.5) { V.v = 0; return placeVehicle(V, dt); }
+      // never swing round with another vehicle close by (both turning, or one parked alongside)
+      for (const W of vehicles) if (W !== V && W.holder.position.distanceTo(hp) < V.half + W.half + 2.6) { V.v = 0; return placeVehicle(V, dt); }
       V.turn -= dt; V.yawAdd = (V.yawAdd || 0) + (Math.PI / 2.6) * dt; V.v = 0;
       if (V.turn <= 0) { V.dir *= -1; V.yawAdd = 0; }
     } else {
@@ -167,14 +190,28 @@
       // two vehicles nose to nose on a narrow road: after a few seconds the later one turns back
       if (blocker && vc < 0.05) {
         V.blocked = (V.blocked || 0) + dt;
-        if (V.blocked > 4 && vehicles.indexOf(V) > vehicles.indexOf(blocker) && !(blocker.blocked > 4 && vehicles.indexOf(blocker) > vehicles.indexOf(V))) { V.turn = 2.6; V.blocked = 0; }
+        if ((V.blocked > 4 && vehicles.indexOf(V) > vehicles.indexOf(blocker)) || V.blocked > 9) { V.turn = 2.6; V.blocked = 0; }   // the later one backs off first; anyone stuck 9 s turns back
       } else V.blocked = 0;
+      // someone standing in the road: wait, then turn back (sooner near the end of the road)
+      if (!blocker && vc < 0.05) {
+        V.personBlocked = (V.personBlocked || 0) + dt;
+        const toEnd = V.dir > 0 ? V.hi - V.s : V.s - V.lo;
+        if (V.personBlocked > (toEnd < 8 ? 2.5 : 8)) { V.turn = 2.6; V.wait = toEnd < 8 ? V.pause : 0; V.personBlocked = 0; }
+      } else V.personBlocked = 0;
       const end = V.dir > 0 ? V.hi - V.s : V.s - V.lo, brake = Math.sqrt(2 * 2.5 * Math.max(0, end - 0.3));
       const want = Math.min(vmax, brake + 0.3);
-      V.v += Math.max(-4 * dt, Math.min(2.2 * dt, want - V.v));
-      V.s += V.v * V.dir * dt;
+      V.v += Math.max((vc < V.v ? -7 : -4) * dt, Math.min(2.2 * dt, want - V.v));   // hard braking for obstacles
+      const ns = V.s + V.v * V.dir * dt;
+      if (wouldHit(V, ns)) {                                 // hard guard: never move into another body
+        V.v = 0; V.hitT = (V.hitT || 0) + dt;
+        if (V.hitT > 5) { V.turn = 2.6; V.hitT = 0; }        // still boxed in: turn back
+      } else { V.s = ns; V.hitT = 0; }
       if (end < 0.35) { V.s = V.dir > 0 ? V.hi : V.lo; V.wait = V.pause; V.turn = 2.6; V.v = 0; }
     }
+    placeVehicle(V, dt);
+  }
+  function placeVehicle(V, dt) {
+    const R = V.R, laneOff = -1.0 * V.dir;
     const a = sample(R, V.s), f = sample(R, V.s + V.half * V.dir), b = sample(R, V.s - V.half * V.dir);
     let yaw = V.dir > 0 ? a.yaw : a.yaw + Math.PI; yaw += V.yawAdd || 0;
     const nx = -Math.sin(a.yaw), ny = Math.cos(a.yaw);
@@ -207,7 +244,7 @@
     let moving = false;
     if (p.R) {
       if (p.wait > 0) p.wait -= dt;
-      else if ((p.yieldT || 0) < 6 && vehicleAhead(p)) { p.yieldT = (p.yieldT || 0) + dt; }   // wait for the vehicle (at most 6 s, then go round)
+      else if ((p.yieldT || 0) < 15 && vehicleAhead(p)) { p.yieldT = (p.yieldT || 0) + dt; }   // wait for the vehicle (cars turn back after 8 s; walkers give up after 15 s)
       else {
         if (p.yieldT && !vehicleAhead(p)) p.yieldT = 0;
         p.s += p.spec.speed * p.dir * dt; moving = true;
