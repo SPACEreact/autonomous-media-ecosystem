@@ -3256,36 +3256,32 @@ const UNDER_TREE_FILMS = {
    },
    {
     "dur": 8.9,
-    "name": "rack between them",
+    "name": "two-shot",
     "lens": "cooke",
-    "mm": 40,
-    "fstop": 2.4,
+    "mm": 35,
+    "fstop": 3.2,
     "from": {
      "at": [
-      73.9,
-      143.3,
-      1.15
+      74.4,
+      146.05,
+      1.08
      ]
     },
     "look": {
      "at": [
-      71.3,
+      71.35,
       146.0,
-      0.98
+      0.86
      ]
     },
     "focus": {
-     "actor": "dina",
-     "bone": "face"
+     "at": [
+      71.35,
+      146.0,
+      0.86
+     ]
     },
-    "rack": {
-     "to": {
-      "actor": "meera",
-      "bone": "face"
-     },
-     "after": 4.6,
-     "dur": 1.2
-    }
+    "drift": 0.05
    },
    {
     "dur": 3.0,
