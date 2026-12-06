@@ -147,7 +147,7 @@ def sprinkle(t0, t1, face='tired', at=None, hand='R', period=1.7):
     return ev
 
 
-GIVE_R = {'armR.fwd': 0.8, 'armR.elbow': 0.6, 'armR.wrist': -0.2, 'armR.out': -0.15, 'spineFwd': 0.12}
+GIVE_R = {'armR.fwd': 0.8, 'armR.elbow': 0.6, 'spineFwd': 0.12}
 TAKE_L = {'armL.fwd': 0.95, 'armL.elbow': 0.6, 'armL.out': -0.2, 'spineFwd': 0.1}
 HOLD_BOTH = {'armL.fwd': 0.7, 'armL.elbow': 1.0, 'armR.fwd': 0.7, 'armR.elbow': 1.0, 'armL.out': -0.1, 'armR.out': -0.1, 'headFwd': 0.25}
 MEERA = {'id': 'meera', 'arch': 'pinky_schoolgirl', 'heightM': 1.15}
@@ -259,8 +259,7 @@ part('utt-3', 'Under the Tree 3: The Gift of Memory', 'Scene 3 · The Gift of Me
         {**PAPA, 'start': 'papa', 'yaw': -2.35, 'timeline': timeline([(0, {'do': 'look', 'at': MEERA_HEAD, 'face': 'content'}), (L3b[0][3] + L3b[0][4] + 0.3, {'do': 'look', 'at': MEERA_HEAD, 'face': 'smile'})])},
     ],
     'shots': shots([
-        (0, {'name': 'his hands, the parcel', 'lens': 'cooke', 'mm': 50, 'fstop': 2.8, 'focusSnap': True, 'ease': 'in',
-             'from': {'actor': 'dina', 'offset': [2.2, 1.3, 1.0]}, 'to': {'actor': 'dina', 'offset': [1.6, 1.0, 0.9]}, 'look': {'actor': 'dina', 'bone': 'handR'}, 'focus': {'actor': 'dina', 'bone': 'handR'}}),
+        (0, fixed('the parcel passes', [74.2, 144.4, 1.25], [71.3, 145.95, 0.75], mm=40, fstop=2.8, ease='in', to={'at': [73.5, 144.8, 1.15]})),
         (L3[0][3] - 0.25, DINA_CU(drift=0.08)),
         (L3[1][3] - 0.25, MEERA_CU()),
         (L3[2][3] - 0.25, {'name': 'over the father', 'lens': 'cooke', 'mm': 50, 'fstop': 2.4,

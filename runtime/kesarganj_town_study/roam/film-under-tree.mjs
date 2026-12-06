@@ -1020,8 +1020,6 @@ const UNDER_TREE_FILMS = {
        "armL.elbow": 0.3,
        "armR.fwd": 0.8,
        "armR.elbow": 0.6,
-       "armR.wrist": -0.2,
-       "armR.out": -0.15,
        "spineFwd": 0.12
       },
       "dur": 2.3,
@@ -1870,8 +1868,6 @@ const UNDER_TREE_FILMS = {
        "armL.elbow": 0.3,
        "armR.fwd": 0.8,
        "armR.elbow": 0.6,
-       "armR.wrist": -0.2,
-       "armR.out": -0.15,
        "spineFwd": 0.12
       },
       "dur": 3.5,
@@ -2111,35 +2107,38 @@ const UNDER_TREE_FILMS = {
   "shots": [
    {
     "dur": 4.35,
-    "name": "his hands, the parcel",
+    "name": "the parcel passes",
     "lens": "cooke",
-    "mm": 50,
+    "mm": 40,
     "fstop": 2.8,
-    "focusSnap": true,
-    "ease": "in",
     "from": {
-     "actor": "dina",
-     "offset": [
-      2.2,
-      1.3,
-      1.0
-     ]
-    },
-    "to": {
-     "actor": "dina",
-     "offset": [
-      1.6,
-      1.0,
-      0.9
+     "at": [
+      74.2,
+      144.4,
+      1.25
      ]
     },
     "look": {
-     "actor": "dina",
-     "bone": "handR"
+     "at": [
+      71.3,
+      145.95,
+      0.75
+     ]
     },
     "focus": {
-     "actor": "dina",
-     "bone": "handR"
+     "at": [
+      71.3,
+      145.95,
+      0.75
+     ]
+    },
+    "ease": "in",
+    "to": {
+     "at": [
+      73.5,
+      144.8,
+      1.15
+     ]
     }
    },
    {
@@ -4218,8 +4217,6 @@ const UNDER_TREE_FILMS = {
        "armL.elbow": 0.3,
        "armR.fwd": 0.8,
        "armR.elbow": 0.6,
-       "armR.wrist": -0.2,
-       "armR.out": -0.15,
        "spineFwd": 0.12
       },
       "dur": 3.1,
