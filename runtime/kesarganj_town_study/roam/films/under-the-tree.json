@@ -1,0 +1,668 @@
+{
+ "title": "Under the Tree",
+ "source": "User-supplied screenplay \"Under the Tree\" with dialogue written for it; voices by Gemini TTS (lines in films/under-the-tree.lines.json). assemble_film.py --voice <dir> mixes <id>.wav from that directory.",
+ "open": {
+  "text": "Under the Tree",
+  "sub": "a short film",
+  "dur": 4.0
+ },
+ "close": {
+  "text": "Under the Tree",
+  "sub": "The End",
+  "dur": 4.0
+ },
+ "parts": [
+  {
+   "film": "utt-1",
+   "card": "Scene 1 · The Bench and the Birds",
+   "subs": [
+    [
+     12.6,
+     15.29,
+     "D",
+     "Meera: He's always here, Papa."
+    ],
+    [
+     15.54,
+     19.31,
+     "D",
+     "Papa: Some people come to the same place to remember something."
+    ],
+    [
+     20.46,
+     21.96,
+     "D",
+     "Meera: Remember what?"
+    ],
+    [
+     22.61,
+     25.52,
+     "D",
+     "Papa: That's his story, beta. Not ours."
+    ]
+   ],
+   "voice": [
+    [
+     12.6,
+     "US1_0"
+    ],
+    [
+     15.54,
+     "US1_1"
+    ],
+    [
+     20.46,
+     "US1_2"
+    ],
+    [
+     22.61,
+     "US1_3"
+    ]
+   ]
+  },
+  {
+   "film": "utt-2",
+   "card": "Scene 2 · A Question and a Tale",
+   "subs": [
+    [
+     7.6,
+     9.99,
+     "D",
+     "Meera: Why do you sit here every day?"
+    ],
+    [
+     10.29,
+     12.34,
+     "D",
+     "Dinanath: I wait for someone."
+    ],
+    [
+     12.64,
+     13.43,
+     "D",
+     "Meera: Who?"
+    ],
+    [
+     13.73,
+     17.87,
+     "D",
+     "Dinanath: Someone who once made the world feel less lonely."
+    ],
+    [
+     18.17,
+     19.81,
+     "D",
+     "Meera: Are they coming today?"
+    ],
+    [
+     20.11,
+     24.68,
+     "D",
+     "Dinanath: Every day I think so. And every day the birds come instead."
+    ],
+    [
+     24.98,
+     26.98,
+     "D",
+     "Meera: The birds are nice too."
+    ],
+    [
+     27.28,
+     30.5,
+     "D",
+     "Dinanath: They are. They taught me how to wait."
+    ],
+    [
+     30.8,
+     34.06,
+     "D",
+     "Meera: Papa says I shouldn't take sweets from strangers."
+    ],
+    [
+     34.36,
+     39.62,
+     "D",
+     "Dinanath: Then I'll tell you my name, and we won't be strangers. Dinanath."
+    ],
+    [
+     39.92,
+     41.07,
+     "D",
+     "Meera: I'm Meera."
+    ],
+    [
+     41.37,
+     44.46,
+     "D",
+     "Dinanath: Now it's just a toffee between friends."
+    ]
+   ],
+   "voice": [
+    [
+     7.6,
+     "US2_0"
+    ],
+    [
+     10.29,
+     "US2_1"
+    ],
+    [
+     12.64,
+     "US2_2"
+    ],
+    [
+     13.73,
+     "US2_3"
+    ],
+    [
+     18.17,
+     "US2_4"
+    ],
+    [
+     20.11,
+     "US2_5"
+    ],
+    [
+     24.98,
+     "US2_6"
+    ],
+    [
+     27.28,
+     "US2_7"
+    ],
+    [
+     30.8,
+     "US2_8"
+    ],
+    [
+     34.36,
+     "US2_9"
+    ],
+    [
+     39.92,
+     "US2_10"
+    ],
+    [
+     41.37,
+     "US2_11"
+    ]
+   ]
+  },
+  {
+   "film": "utt-3",
+   "card": "Scene 3 · The Gift of Memory",
+   "subs": [
+    [
+     4.6,
+     8.55,
+     "D",
+     "Dinanath: This is for you. Open it when you need it."
+    ],
+    [
+     8.9,
+     11.19,
+     "D",
+     "Meera: How will I know when I need it?"
+    ],
+    [
+     11.54,
+     16.12,
+     "D",
+     "Dinanath: You'll know. It'll feel too heavy to carry alone."
+    ],
+    [
+     16.47,
+     18.74,
+     "D",
+     "Meera: Is it something important?"
+    ],
+    [
+     19.09,
+     23.24,
+     "D",
+     "Dinanath: It's a place to put what you can't say out loud."
+    ],
+    [
+     23.79,
+     25.49,
+     "D",
+     "Papa: Say thank you, Meera."
+    ],
+    [
+     25.74,
+     27.54,
+     "D",
+     "Meera: Thank you, Dinanath Dada."
+    ]
+   ],
+   "voice": [
+    [
+     4.6,
+     "US3a_0"
+    ],
+    [
+     8.9,
+     "US3a_1"
+    ],
+    [
+     11.54,
+     "US3a_2"
+    ],
+    [
+     16.47,
+     "US3a_3"
+    ],
+    [
+     19.09,
+     "US3a_4"
+    ],
+    [
+     23.79,
+     "US3b_0"
+    ],
+    [
+     25.74,
+     "US3b_1"
+    ]
+   ]
+  },
+  {
+   "film": "utt-4",
+   "card": "Scene 4 · Empty Hand",
+   "subs": [
+    [
+     5.2,
+     10.14,
+     "N",
+     "Papa... the bench is still there. You're not."
+    ]
+   ],
+   "voice": [
+    [
+     5.2,
+     "US4_0"
+    ]
+   ]
+  },
+  {
+   "film": "utt-5",
+   "card": "Scene 5 · Feeding Light",
+   "subs": [
+    [
+     10.2,
+     13.74,
+     "D",
+     "Dinanath: You haven't come in many days."
+    ],
+    [
+     14.09,
+     16.39,
+     "D",
+     "Meera: I didn't want to."
+    ],
+    [
+     16.74,
+     24.04,
+     "D",
+     "Dinanath: That's all right. The birds didn't ask where you were. They just waited."
+    ],
+    [
+     24.39,
+     28.29,
+     "D",
+     "Meera: Papa used to hold my hand right here."
+    ],
+    [
+     28.64,
+     36.54,
+     "D",
+     "Dinanath: Then hold this for now. Hands need something to do when they miss someone."
+    ],
+    [
+     36.89,
+     39.42,
+     "D",
+     "Meera: It came to me."
+    ],
+    [
+     39.77,
+     44.9,
+     "D",
+     "Dinanath: They always come back to gentle hands."
+    ]
+   ],
+   "voice": [
+    [
+     10.2,
+     "US5_0"
+    ],
+    [
+     14.09,
+     "US5_1"
+    ],
+    [
+     16.74,
+     "US5_2"
+    ],
+    [
+     24.39,
+     "US5_3"
+    ],
+    [
+     28.64,
+     "US5_4"
+    ],
+    [
+     36.89,
+     "US5_5"
+    ],
+    [
+     39.77,
+     "US5_6"
+    ]
+   ]
+  },
+  {
+   "film": "utt-6",
+   "card": "Scene 6 · Becoming",
+   "subs": [
+    [
+     2.6,
+     6.31,
+     "D",
+     "Meera: I wrote in the notebook. Every day."
+    ],
+    [
+     6.66,
+     8.36,
+     "D",
+     "Dinanath: What did you write?"
+    ],
+    [
+     8.71,
+     15.52,
+     "D",
+     "Meera: Things I was angry about. Then things I missed. Yesterday I wrote about the birds."
+    ],
+    [
+     15.87,
+     22.14,
+     "D",
+     "Dinanath: That's how it goes. First the storm, then the sky."
+    ],
+    [
+     22.49,
+     24.79,
+     "D",
+     "Meera: Did you write in one too?"
+    ],
+    [
+     25.14,
+     27.43,
+     "D",
+     "Dinanath: For forty years."
+    ],
+    [
+     27.78,
+     29.38,
+     "D",
+     "Meera: Did it help?"
+    ],
+    [
+     29.73,
+     32.29,
+     "D",
+     "Dinanath: It helped me keep coming here."
+    ],
+    [
+     32.64,
+     34.92,
+     "D",
+     "Meera: I think it's helping me too."
+    ]
+   ],
+   "voice": [
+    [
+     2.6,
+     "US6_0"
+    ],
+    [
+     6.66,
+     "US6_1"
+    ],
+    [
+     8.71,
+     "US6_2"
+    ],
+    [
+     15.87,
+     "US6_3"
+    ],
+    [
+     22.49,
+     "US6_4"
+    ],
+    [
+     25.14,
+     "US6_5"
+    ],
+    [
+     27.78,
+     "US6_6"
+    ],
+    [
+     29.73,
+     "US6_7"
+    ],
+    [
+     32.64,
+     "US6_8"
+    ]
+   ]
+  },
+  {
+   "film": "utt-7",
+   "card": "Scene 7 · The Reveal",
+   "subs": [
+    [
+     4.4,
+     9.37,
+     "D",
+     "Dinanath: Your father asked me to keep this for you."
+    ],
+    [
+     10.12,
+     12.29,
+     "D",
+     "Meera: Papa?"
+    ],
+    [
+     12.74,
+     29.91,
+     "D",
+     "Dinanath: He sat with me once, while you were chasing the pigeons. He drew you. He said, \"If I'm ever not here, give her this. Tell her I'm still on the bench.\""
+    ],
+    [
+     30.96,
+     32.85,
+     "D",
+     "Meera: He knew?"
+    ],
+    [
+     33.3,
+     41.99,
+     "D",
+     "Dinanath: He knew he was ill. He didn't want you to know until you were ready to hold it."
+    ],
+    [
+     43.04,
+     44.65,
+     "D",
+     "Meera: Papa..."
+    ]
+   ],
+   "voice": [
+    [
+     4.4,
+     "US7_0"
+    ],
+    [
+     10.12,
+     "US7_1"
+    ],
+    [
+     12.74,
+     "US7_2"
+    ],
+    [
+     30.96,
+     "US7_3"
+    ],
+    [
+     33.3,
+     "US7_4"
+    ],
+    [
+     43.04,
+     "US7_5"
+    ]
+   ]
+  },
+  {
+   "film": "utt-8",
+   "card": "Scene 8 · Courage Wrapped in Warmth",
+   "subs": [
+    [
+     3.2,
+     6.89,
+     "D",
+     "Meera: Dada, who were you waiting for? All this time."
+    ],
+    [
+     7.39,
+     12.89,
+     "D",
+     "Dinanath: My wife. Kamla. We met under this tree. She fed the birds. After she was gone, I kept feeding them so they wouldn't wait for her the way I did."
+    ],
+    [
+     13.79,
+     16.19,
+     "D",
+     "Meera: Did you ever tell anyone?"
+    ],
+    [
+     16.69,
+     19.09,
+     "D",
+     "Dinanath: No one asked."
+    ],
+    [
+     20.09,
+     25.82,
+     "D",
+     "Meera: I'm asking."
+    ],
+    [
+     26.32,
+     29.04,
+     "D",
+     "Dinanath: Then I'll tell you. Every bit of it."
+    ],
+    [
+     29.54,
+     33.33,
+     "D",
+     "Meera: And I'll listen. Just like you listened to me."
+    ],
+    [
+     34.23,
+     38.83,
+     "D",
+     "Dinanath: You know, Meera, I think the someone I was waiting for... was you."
+    ]
+   ],
+   "voice": [
+    [
+     3.2,
+     "US8_0"
+    ],
+    [
+     7.39,
+     "US8_1"
+    ],
+    [
+     13.79,
+     "US8_2"
+    ],
+    [
+     16.69,
+     "US8_3"
+    ],
+    [
+     20.09,
+     "US8_4"
+    ],
+    [
+     26.32,
+     "US8_5"
+    ],
+    [
+     29.54,
+     "US8_6"
+    ],
+    [
+     34.23,
+     "US8_7"
+    ]
+   ]
+  },
+  {
+   "film": "utt-9",
+   "card": "Scene 9 · The Listener",
+   "subs": [
+    [
+     4.0,
+     6.96,
+     "D",
+     "Meera: Take your time. There's no hurry here."
+    ],
+    [
+     8.91,
+     13.98,
+     "D",
+     "Meera: You don't have to say it all today. Just tell me one thing you miss."
+    ],
+    [
+     17.13,
+     27.08,
+     "D",
+     "Meera: Someone once told me grief is just love that has nowhere to go. So we give it somewhere. A notebook. A tree. A bench."
+    ],
+    [
+     30.63,
+     32.1,
+     "D",
+     "Meera: I'm listening."
+    ]
+   ],
+   "voice": [
+    [
+     4.0,
+     "US9_0"
+    ],
+    [
+     8.91,
+     "US9_1"
+    ],
+    [
+     17.13,
+     "US9_2"
+    ],
+    [
+     30.63,
+     "US9_3"
+    ]
+   ]
+  }
+ ]
+}

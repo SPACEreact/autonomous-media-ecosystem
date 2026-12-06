@@ -10,11 +10,15 @@
 // Requires THREE (global).
 
 const FILM_RIG_FACE_RE = /cheek|eyebrow|forehead|nose|nostril|chin|jaw|teeth|tongue|lip|eye|ear|temple|ponytail/;
+// Rain-style rigs (the female and child cast) keep more face bones flat at the armature root
+const FILM_RIG_FACE_RE_RAIN = /cheek|eyebrow|forehead|nose|nostril|chin|jaw|teeth|tongue|lip|eye|(?<!for)ear|temple|ponytail|crease|laugh|facering/;   // not forearm
+const FILM_RIG_IS_RAIN = (bonesByKey) => Boolean(bonesByKey.defjaw && !bonesByKey.defjaw1l);
 const FILM_RIG_KEY = (n) => (n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function filmRigRigidFaceClip(clip, bonesByKey) {
   const head = bonesByKey.defhead; if (!head) return clip;
-  const isFace = (b) => b && FILM_RIG_FACE_RE.test(FILM_RIG_KEY(b.name)) && !(b.parent && b.parent.isBone && FILM_RIG_FACE_RE.test(FILM_RIG_KEY(b.parent.name)));
+  const FRE = FILM_RIG_IS_RAIN(bonesByKey) ? FILM_RIG_FACE_RE_RAIN : FILM_RIG_FACE_RE;
+  const isFace = (b) => b && FRE.test(FILM_RIG_KEY(b.name)) && !(b.parent && b.parent.isBone && FRE.test(FILM_RIG_KEY(b.parent.name)));
   const trackOf = (name, prop) => clip.tracks.find((t) => t.name === name + '.' + prop);
   const hp = trackOf(head.name, 'position'), hq = trackOf(head.name, 'quaternion');
   if (!hp && !hq) return clip;
@@ -54,32 +58,49 @@ function filmRigCreateSnowRig(root) {
   const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4;
   const bones = {}; let skinned = null;
   root.traverse((o) => { if (o.isBone) bones[FILM_RIG_KEY(o.name)] = o; if (o.isSkinnedMesh && !skinned) skinned = o; });
-  if (!bones.defhead || !bones.defjaw1l || !skinned) return null;
+  if (!bones.defhead || !(bones.defjaw1l || bones.defjaw) || !skinned) return null;
   const skel = skinned.skeleton;
   const bindIdx = new Map(skel.bones.map((b, i) => [b, i]));
   const all = Object.values(bones);
+  // Rain-style rig: Thigh1/Shin1/Upperarm1/Forearm1/Hand are separate roots, the spine is a chain
+  // (Spine1-3, Neck) and the head a root. Alias the Snow names the director and pose use.
+  const rain = FILM_RIG_IS_RAIN(bones);
+  if (rain) {
+    for (const s of ['l', 'r']) {
+      bones['defwrist' + s] = bones['defwrist' + s] || bones['defhand' + s];
+      bones['deffingermiddle1' + s] = bones['deffingermiddle1' + s] || bones['defmiddle1' + s];
+      bones['defknee1' + s] = bones['defknee1' + s] || bones['defshin1' + s];
+      bones['defshoulder' + s] = bones['defshoulder' + s] || bones['defclavicle' + s];
+    }
+    bones.defspine = bones.defspine || bones.defspine1;
+    bones.defchest = bones.defchest || bones.defspine3;
+  }
   const k = FILM_RIG_KEY;
   const pick = (re) => all.filter((b) => re.test(k(b.name)));
   // only bones with no ancestor also moved by the same operator (else they move twice)
   const roots = (list) => { const s = new Set(list); return list.filter((b) => { for (let p = b.parent; p; p = p.parent) if (s.has(p)) return false; return true; }); };
   const side = (s) => (b) => k(b.name).endsWith(s);
-  const face = pick(FILM_RIG_FACE_RE);
+  const face = pick(rain ? FILM_RIG_FACE_RE_RAIN : FILM_RIG_FACE_RE);
   const headG = roots([bones.defhead, ...face]);
   const neckG = roots([bones.defneck, bones.defhead, ...face].filter(Boolean));
-  const fingers = (s) => pick(/^deffinger/).filter(side(s));
-  const armG = (s) => roots([bones['defupperarm1' + s], ...fingers(s)].filter(Boolean));
-  const foreG = (s) => roots([bones['defforearm1' + s], ...fingers(s)].filter(Boolean));
+  // fingers ride the hand on the Rain rig, so they are not posed separately there
+  const fingers = (s) => (rain ? [] : pick(/^deffinger/).filter(side(s)));
+  const rainArm = (s) => (rain ? [bones['defforearm1' + s], bones['defhand' + s], ...pick(/^defcorupperarm/).filter(side(s))] : []);
+  const armG = (s) => roots([bones['defupperarm1' + s], ...fingers(s), ...rainArm(s)].filter(Boolean));
+  const foreG = (s) => roots([bones['defforearm1' + s], ...fingers(s), ...(rain ? [bones['defhand' + s]] : [])].filter(Boolean));
   const handG = (s) => roots([bones['defwrist' + s], ...fingers(s)].filter(Boolean));
-  const shoulderG = (s) => roots([bones['defshoulder' + s], bones['defupperarm1' + s], ...fingers(s)].filter(Boolean));
-  const upperG = roots([bones.defspine, bones.defneck, bones.defhead, ...face, ...['l', 'r'].flatMap((s) => [bones['defshoulder' + s], bones['defupperarm1' + s], ...fingers(s)])].filter(Boolean));
-  const thighG = (s) => roots([bones['defthigh1' + s]].filter(Boolean));
-  const kneeG = (s) => roots([bones['defknee1' + s]].filter(Boolean));
-  const jawG = roots(pick(/^def(jaw\d|chin|teethlower|outerlipbot|lipbot|tongue1$|jawbridge)/));
-  const cornerG = pick(/^defouterlipcorner/);
-  const upperLipG = pick(/^def(outerliptop|liptop|lipnose)/);
+  const shoulderG = (s) => roots([bones['defshoulder' + s], bones['defupperarm1' + s], ...fingers(s), ...rainArm(s), ...(rain ? pick(/^defcorclavicle/).filter(side(s)) : [])].filter(Boolean));
+  const upperG = roots([bones.defspine, bones.defneck, bones.defhead, ...face, ...(rain ? pick(/^defscarf/) : []), ...['l', 'r'].flatMap((s) => shoulderG(s))].filter(Boolean));
+  const rainLeg = (s, thigh) => (rain ? [bones['defshin1' + s], bones['deffoot' + s], bones['deftoe' + s], ...pick(/^defcorshin(bot|cap)/).filter(side(s)),
+    ...(thigh ? [bones['defthigh1' + s], ...pick(/^defcor(thighback|shintop)/).filter(side(s))] : [])] : []);
+  const thighG = (s) => roots([bones['defthigh1' + s], ...rainLeg(s, true)].filter(Boolean));
+  const kneeG = (s) => roots([bones['defknee1' + s], ...rainLeg(s, false)].filter(Boolean));
+  const jawG = roots(pick(rain ? /^def(jaw$|lipbot|teethbot|tongue|chin)/ : /^def(jaw\d|chin|teethlower|outerlipbot|lipbot|tongue1$|jawbridge)/));
+  const cornerG = pick(rain ? /^def(lipbotacross|liptopacross)(l|r)$/ : /^defouterlipcorner/);
+  const upperLipG = pick(rain ? /^def(liptop|noselip)/ : /^def(outerliptop|liptop|lipnose)/);
   const lowerCheekG = pick(/^defcheek1/);
-  const browG = (s) => pick(/^def(eyebrow|eyebrowskin)\d/).filter(side(s));
-  const browInnerG = pick(/^def(eyebrow0|eyebrow01|eyebrow1|eyebrowscenter|eyebrowskin1)/);
+  const browG = (s) => pick(rain ? /^defeyebrow(lower|upper|across)\d/ : /^def(eyebrow|eyebrowskin)\d/).filter(side(s));
+  const browInnerG = pick(rain ? /^defeyebrow(lower|upper)1/ : /^def(eyebrow0|eyebrow01|eyebrow1|eyebrowscenter|eyebrowskin1)/);
   const foreheadG = pick(/^defforehead/);
   const lidTopG = (s) => roots(pick(/^defeyelid(top|topouter)/).filter(side(s)));
   const lidBotG = (s) => roots(pick(/^defeyelid(bot|botouter)/).filter(side(s)));
@@ -95,8 +116,27 @@ function filmRigCreateSnowRig(root) {
   };
   // the character's frame (forward, left, up) carried by a bone's rotation away from bind
   function frame(b, base) {
+    if (rain) return rainFrame(b, base);
     const d = b.getWorldQuaternion(new Q4()).multiply(restWorldQuat(b).invert());
     return { f: base.f.clone().applyQuaternion(d), l: base.l.clone().applyQuaternion(d), u: base.u.clone().applyQuaternion(d) };
+  }
+  // Rain bind orientations do not match their rest pose, so its frames come from bone positions:
+  // head (up to the crown, forward to the upper lip), chest (up the spine, left across the
+  // shoulders); anything else uses the character frame.
+  function rainFrame(b, base) {
+    const ortho = (u, fHint) => {
+      u.normalize(); const f = fHint.addScaledVector(u, -fHint.dot(u)).normalize();
+      return { f, l: new V3().crossVectors(u, f).normalize(), u };
+    };
+    if (b === bones.defhead && bones.defheadtop && bones.defliptopacrossm) {
+      return ortho(pos(bones.defheadtop).sub(pos(bones.defhead)), pos(bones.defliptopacrossm).sub(pos(bones.defhead)));
+    }
+    if (b === bones.defchest && bones.defneck && bones.defspine1 && bones.defupperarm1l && bones.defupperarm1r) {
+      const u = pos(bones.defneck).sub(pos(bones.defspine1)).normalize();
+      const l = pos(bones.defupperarm1l).sub(pos(bones.defupperarm1r)); l.addScaledVector(u, -l.dot(u)).normalize();
+      return { f: new V3().crossVectors(l, u).normalize(), l, u };
+    }
+    return { f: base.f.clone(), l: base.l.clone(), u: base.u.clone() };
   }
   function apply(list, m) {
     for (const b of list) {
@@ -193,7 +233,7 @@ function filmRigCreateSnowRig(root) {
     const H = frame(hb, base);
     const s01 = (x) => Math.max(0, Math.min(1, x || 0));
     const jaw = s01(P.jaw), wide = Math.max(-1, Math.min(1, P.wide || 0)), sib = s01(P.sibil);
-    const hinge = mid(bones.defjaw5l, bones.defjaw5r).addScaledVector(H.u, 0.004);
+    const hinge = rain ? pos(bones.defjaw) : mid(bones.defjaw5l, bones.defjaw5r).addScaledVector(H.u, 0.004);
     const ang = D(10) * jaw * (1 - 0.55 * sib);
     rotate(jawG, hinge, H.l, ang);
     rotate(cornerG, hinge, H.l, ang * 0.45);

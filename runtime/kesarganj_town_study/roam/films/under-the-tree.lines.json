@@ -1,0 +1,350 @@
+{
+ "US1_0": {
+  "scene": "S1",
+  "who": "meera",
+  "text": "He's always here, Papa.",
+  "dur": 2.44
+ },
+ "US1_1": {
+  "scene": "S1",
+  "who": "papa",
+  "text": "Some people come to the same place to remember something.",
+  "dur": 3.52
+ },
+ "US1_2": {
+  "scene": "S1",
+  "who": "meera",
+  "text": "Remember what?",
+  "dur": 1.25
+ },
+ "US1_3": {
+  "scene": "S1",
+  "who": "papa",
+  "text": "That's his story, beta. Not ours.",
+  "dur": 2.66
+ },
+ "US2_0": {
+  "scene": "S2",
+  "who": "meera",
+  "text": "Why do you sit here every day?",
+  "dur": 2.14
+ },
+ "US2_1": {
+  "scene": "S2",
+  "who": "dina",
+  "text": "I wait for someone.",
+  "dur": 1.8
+ },
+ "US2_2": {
+  "scene": "S2",
+  "who": "meera",
+  "text": "Who?",
+  "dur": 0.54
+ },
+ "US2_3": {
+  "scene": "S2",
+  "who": "dina",
+  "text": "Someone who once made the world feel less lonely.",
+  "dur": 3.89
+ },
+ "US2_4": {
+  "scene": "S2",
+  "who": "meera",
+  "text": "Are they coming today?",
+  "dur": 1.39
+ },
+ "US2_5": {
+  "scene": "S2",
+  "who": "dina",
+  "text": "Every day I think so. And every day the birds come instead.",
+  "dur": 4.32
+ },
+ "US2_6": {
+  "scene": "S2",
+  "who": "meera",
+  "text": "The birds are nice too.",
+  "dur": 1.75
+ },
+ "US2_7": {
+  "scene": "S2",
+  "who": "dina",
+  "text": "They are. They taught me how to wait.",
+  "dur": 2.97
+ },
+ "US2_8": {
+  "scene": "S2",
+  "who": "meera",
+  "text": "Papa says I shouldn't take sweets from strangers.",
+  "dur": 3.01
+ },
+ "US2_9": {
+  "scene": "S2",
+  "who": "dina",
+  "text": "Then I'll tell you my name, and we won't be strangers. Dinanath.",
+  "dur": 5.01
+ },
+ "US2_10": {
+  "scene": "S2",
+  "who": "meera",
+  "text": "I'm Meera.",
+  "dur": 0.9
+ },
+ "US2_11": {
+  "scene": "S2",
+  "who": "dina",
+  "text": "Now it's just a toffee between friends.",
+  "dur": 2.84
+ },
+ "US3a_0": {
+  "scene": "S3a",
+  "who": "dina",
+  "text": "This is for you. Open it when you need it.",
+  "dur": 3.7
+ },
+ "US3a_1": {
+  "scene": "S3a",
+  "who": "meera",
+  "text": "How will I know when I need it?",
+  "dur": 2.04
+ },
+ "US3a_2": {
+  "scene": "S3a",
+  "who": "dina",
+  "text": "You'll know. It'll feel too heavy to carry alone.",
+  "dur": 4.33
+ },
+ "US3a_3": {
+  "scene": "S3a",
+  "who": "meera",
+  "text": "Is it something important?",
+  "dur": 2.02
+ },
+ "US3a_4": {
+  "scene": "S3a",
+  "who": "dina",
+  "text": "It's a place to put what you can't say out loud.",
+  "dur": 3.9
+ },
+ "US3b_0": {
+  "scene": "S3b",
+  "who": "papa",
+  "text": "Say thank you, Meera.",
+  "dur": 1.45
+ },
+ "US3b_1": {
+  "scene": "S3b",
+  "who": "meera",
+  "text": "Thank you, Dinanath Dada.",
+  "dur": 1.55
+ },
+ "US4_0": {
+  "scene": "S4",
+  "who": "meera",
+  "text": "Papa... the bench is still there. You're not.",
+  "dur": 4.69
+ },
+ "US5_0": {
+  "scene": "S5",
+  "who": "dina",
+  "text": "You haven't come in many days.",
+  "dur": 3.29
+ },
+ "US5_1": {
+  "scene": "S5",
+  "who": "meera",
+  "text": "I didn't want to.",
+  "dur": 2.05
+ },
+ "US5_2": {
+  "scene": "S5",
+  "who": "dina",
+  "text": "That's all right. The birds didn't ask where you were. They just waited.",
+  "dur": 7.05
+ },
+ "US5_3": {
+  "scene": "S5",
+  "who": "meera",
+  "text": "Papa used to hold my hand right here.",
+  "dur": 3.65
+ },
+ "US5_4": {
+  "scene": "S5",
+  "who": "dina",
+  "text": "Then hold this for now. Hands need something to do when they miss someone.",
+  "dur": 7.65
+ },
+ "US5_5": {
+  "scene": "S5",
+  "who": "meera",
+  "text": "It came to me.",
+  "dur": 2.28
+ },
+ "US5_6": {
+  "scene": "S5",
+  "who": "dina",
+  "text": "They always come back to gentle hands.",
+  "dur": 4.88
+ },
+ "US6_0": {
+  "scene": "S6",
+  "who": "meera",
+  "text": "I wrote in the notebook. Every day.",
+  "dur": 3.46
+ },
+ "US6_1": {
+  "scene": "S6",
+  "who": "dina",
+  "text": "What did you write?",
+  "dur": 1.45
+ },
+ "US6_2": {
+  "scene": "S6",
+  "who": "meera",
+  "text": "Things I was angry about. Then things I missed. Yesterday I wrote about the birds.",
+  "dur": 6.56
+ },
+ "US6_3": {
+  "scene": "S6",
+  "who": "dina",
+  "text": "That's how it goes. First the storm, then the sky.",
+  "dur": 6.02
+ },
+ "US6_4": {
+  "scene": "S6",
+  "who": "meera",
+  "text": "Did you write in one too?",
+  "dur": 2.05
+ },
+ "US6_5": {
+  "scene": "S6",
+  "who": "dina",
+  "text": "For forty years.",
+  "dur": 2.04
+ },
+ "US6_6": {
+  "scene": "S6",
+  "who": "meera",
+  "text": "Did it help?",
+  "dur": 1.35
+ },
+ "US6_7": {
+  "scene": "S6",
+  "who": "dina",
+  "text": "It helped me keep coming here.",
+  "dur": 2.31
+ },
+ "US6_8": {
+  "scene": "S6",
+  "who": "meera",
+  "text": "I think it's helping me too.",
+  "dur": 2.03
+ },
+ "US7_0": {
+  "scene": "S7",
+  "who": "dina",
+  "text": "Your father asked me to keep this for you.",
+  "dur": 4.72
+ },
+ "US7_1": {
+  "scene": "S7",
+  "who": "meera",
+  "text": "Papa?",
+  "dur": 1.92
+ },
+ "US7_2": {
+  "scene": "S7",
+  "who": "dina",
+  "text": "He sat with me once, while you were chasing the pigeons. He drew you. He said, \"If I'm ever not here, give her this. Tell her I'm still on the bench.\"",
+  "dur": 16.92
+ },
+ "US7_3": {
+  "scene": "S7",
+  "who": "meera",
+  "text": "He knew?",
+  "dur": 1.64
+ },
+ "US7_4": {
+  "scene": "S7",
+  "who": "dina",
+  "text": "He knew he was ill. He didn't want you to know until you were ready to hold it.",
+  "dur": 8.44
+ },
+ "US7_5": {
+  "scene": "S7",
+  "who": "meera",
+  "text": "Papa...",
+  "dur": 1.36
+ },
+ "US8_0": {
+  "scene": "S8",
+  "who": "meera",
+  "text": "Dada, who were you waiting for? All this time.",
+  "dur": 3.44
+ },
+ "US8_1": {
+  "scene": "S8",
+  "who": "dina",
+  "text": "My wife. Kamla. We met under this tree. She fed the birds. After she was gone, I kept feeding them so they wouldn't wait for her the way I did.",
+  "dur": 5.25
+ },
+ "US8_2": {
+  "scene": "S8",
+  "who": "meera",
+  "text": "Did you ever tell anyone?",
+  "dur": 2.15
+ },
+ "US8_3": {
+  "scene": "S8",
+  "who": "dina",
+  "text": "No one asked.",
+  "dur": 2.15
+ },
+ "US8_4": {
+  "scene": "S8",
+  "who": "meera",
+  "text": "I'm asking.",
+  "dur": 5.48
+ },
+ "US8_5": {
+  "scene": "S8",
+  "who": "dina",
+  "text": "Then I'll tell you. Every bit of it.",
+  "dur": 2.47
+ },
+ "US8_6": {
+  "scene": "S8",
+  "who": "meera",
+  "text": "And I'll listen. Just like you listened to me.",
+  "dur": 3.54
+ },
+ "US8_7": {
+  "scene": "S8",
+  "who": "dina",
+  "text": "You know, Meera, I think the someone I was waiting for... was you.",
+  "dur": 4.35
+ },
+ "US9_0": {
+  "scene": "S9",
+  "who": "adult",
+  "text": "Take your time. There's no hurry here.",
+  "dur": 2.71
+ },
+ "US9_1": {
+  "scene": "S9",
+  "who": "adult",
+  "text": "You don't have to say it all today. Just tell me one thing you miss.",
+  "dur": 4.82
+ },
+ "US9_2": {
+  "scene": "S9",
+  "who": "adult",
+  "text": "Someone once told me grief is just love that has nowhere to go. So we give it somewhere. A notebook. A tree. A bench.",
+  "dur": 9.7
+ },
+ "US9_3": {
+  "scene": "S9",
+  "who": "adult",
+  "text": "I'm listening.",
+  "dur": 1.22
+ }
+}

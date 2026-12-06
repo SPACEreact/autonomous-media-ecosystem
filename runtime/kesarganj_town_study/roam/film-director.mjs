@@ -156,6 +156,7 @@ const FILM_SCRIPTS = {
 };
 
 if (typeof AAINA_FILMS !== 'undefined') Object.assign(FILM_SCRIPTS, AAINA_FILMS);
+if (typeof UNDER_TREE_FILMS !== 'undefined') Object.assign(FILM_SCRIPTS, UNDER_TREE_FILMS);
 
 // -------------------------------------------------------------------------------------------
 function createFilmDirector(ctx) {
@@ -550,7 +551,7 @@ function createFilmDirector(ctx) {
   function makeActor(spec, kit) {
     const arch = kit.humanPool.find((a) => (a.meta?.id ?? a.id) === spec.arch) || kit.humanPool[0];
     const entry = kit.createRiggedActor(arch, {
-      targetHeightM: arch.meta?.heightM || 1.7, instanceScale: 1, tintHex: spec.tint ?? null,
+      targetHeightM: spec.heightM || arch.meta?.heightM || 1.7, instanceScale: 1, tintHex: spec.tint ?? null,
       clipPrefs: [arch.meta?.walkClip], clipFallbacks: ['walk', 'idle'], castShadow: true, groundZ: 0,
     });
     if (entry.mixer) { entry.mixer.stopAllAction(); entry.mixer = null; }       // the film owns this actor's animation
@@ -712,7 +713,7 @@ function createFilmDirector(ctx) {
 
   function resolveMark(m) {
     if (Array.isArray(m)) return m;
-    if (typeof m === 'string' && F.actors) { const A = F.actors.find((a) => a.spec.id === m); if (A) return [A.pos.x, A.pos.y, 1.55]; }
+    if (typeof m === 'string' && F.actors) { const A = F.actors.find((a) => a.spec.id === m); if (A) return [A.pos.x, A.pos.y, A.spec.heightM ? A.spec.heightM * 0.9 : 1.55]; }
     if (typeof m === 'string' && F.marks[m]) return F.marks[m];
     return null;
   }
@@ -839,7 +840,8 @@ function createFilmDirector(ctx) {
         A.lastContact[i] = ph;
       });
     }
-    A.holder.position.copy(A.pos); A.holder.rotation.order = 'XYZ'; A.holder.rotation.set(0, 0, A.yaw);
+    A.holder.position.copy(A.pos); A.holder.position.z += A.spec.z || 0;   // z: stand on a raised set floor
+    A.holder.rotation.order = 'XYZ'; A.holder.rotation.set(0, 0, A.yaw);
     A.holder.visible = !(c && c.do === 'hide');
     if (c && c.do === 'lie') {                              // on the back, face up, head toward -forward
       A.holder.rotation.order = 'ZYX'; A.holder.rotation.set(0, -Math.PI / 2, A.yaw); A.holder.position.z += 0.16;
@@ -927,7 +929,7 @@ function createFilmDirector(ctx) {
       case 'ledger': return { 'armL.fwd': 0.95, 'armL.elbow': 1.45, 'armL.out': 0.12, 'armR.fwd': 0.75, 'armR.elbow': 1.25, headFwd: 0.32, neckFwd: 0.12 };
       case 'fold': return { 'armL.fwd': 0.6, 'armL.elbow': 1.9, 'armL.out': 0.2, 'armR.fwd': 0.6, 'armR.elbow': 1.9, 'armR.out': 0.2, headFwd: -0.06 };
       case 'hands-hips': return { 'armL.out': 0.55, 'armL.elbow': 1.5, 'armL.twist': 0.6, 'armR.out': 0.55, 'armR.elbow': 1.5, 'armR.twist': 0.6, spineFwd: -0.06, headFwd: -0.08 };
-      case 'sit': return { crouch: 0.45, 'legL.fwd': 1.45, 'legL.knee': 1.45, 'legR.fwd': 1.4, 'legR.knee': 1.5, 'legL.out': 0.12, 'legR.out': 0.12, spineFwd: 0.08, 'armL.fwd': 0.45, 'armL.elbow': 0.9, 'armR.fwd': 0.45, 'armR.elbow': 0.9 };
+      case 'sit': return { crouch: c?.crouch ?? 0.45, 'legL.fwd': 1.45, 'legL.knee': 1.45, 'legR.fwd': 1.4, 'legR.knee': 1.5, 'legL.out': 0.12, 'legR.out': 0.12, spineFwd: 0.08, 'armL.fwd': 0.45, 'armL.elbow': 0.9, 'armR.fwd': 0.45, 'armR.elbow': 0.9, ...(c?.pose || {}) };   // pose: arm/head overrides while seated
       case 'drive': { const sw = Math.sin(t * 0.9) * 0.08; return { crouch: 0.45, 'legL.fwd': 1.35, 'legL.knee': 1.3, 'legR.fwd': 1.3, 'legR.knee': 1.35, spineFwd: 0.12,
         'armL.aimW': 1, 'armL.upF': 0.75, 'armL.upL': 0.2, 'armL.upU': -0.55, 'armL.foF': 0.95, 'armL.foL': -0.1 + sw, 'armL.foU': 0.15,
         'armR.aimW': 1, 'armR.upF': 0.75, 'armR.upL': -0.2, 'armR.upU': -0.55, 'armR.foF': 0.95, 'armR.foL': 0.1 + sw, 'armR.foU': 0.15, 'armR.grip': 0.8, 'armL.grip': 0.8 }; }
@@ -945,10 +947,10 @@ function createFilmDirector(ctx) {
     }
   }
   function voiceLine(A) {
-    const V = F.script.voice; if (!V || typeof AAINA_LIPS === 'undefined') return null;
+    const V = F.script.voice; if (!V) return null;
     for (const [t0, id, who] of V) {
       if (who !== A.spec.id) continue;
-      const tr = AAINA_LIPS[id]; if (!tr) continue;
+      const tr = (typeof AAINA_LIPS !== 'undefined' && AAINA_LIPS[id]) || (typeof UNDER_TREE_LIPS !== 'undefined' && UNDER_TREE_LIPS[id]); if (!tr) continue;
       const len = tr.length / 3 / 30;
       if (F.t >= t0 - 0.1 && F.t < t0 + len + 0.15) return { t0, id, tr, len };
     }
@@ -993,7 +995,7 @@ function createFilmDirector(ctx) {
     const emph = Math.max(0, A.emph[0] - A.emph[1]);
     // look target: talk/look target, otherwise ahead
     let tgt = null;
-    if (c && c.at && (c.do === 'look' || c.do === 'talk' || c.do === 'point' || c.do === 'shout' || c.do === 'give' || c.do === 'receive')) { const m = resolveMark(c.at); if (m) tgt = new V3(m[0], m[1], (F.nav.groundAt(m[0], m[1]) || 0) + (m[2] ?? 1.5)); }
+    if (c && c.at && (c.do === 'look' || c.do === 'talk' || c.do === 'point' || c.do === 'shout' || c.do === 'give' || c.do === 'receive' || c.do === 'sit')) { const m = resolveMark(c.at); if (m) tgt = new V3(m[0], m[1], (F.nav.groundAt(m[0], m[1]) || 0) + (m[2] ?? 1.5)); }
     // blink: random 2-6 s, extra on line starts; ashamed blinks slow
     if (T >= A.blinkAt) { A.blinkT = 0; A.blinkAt = T + 1.8 + 4.2 * hash01(A.spec.id + Math.floor(T * 10)); }
     if (line && Math.abs(T - line.t0) < dt * 0.6) A.blinkT = 0;
