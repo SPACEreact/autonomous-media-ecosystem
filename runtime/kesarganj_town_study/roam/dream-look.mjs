@@ -567,7 +567,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     const ms = dt * 1000; frameMs += (ms - frameMs) * 0.08;
     if (frameMs > 18.2) { slowT += dt; fastT = 0; } else if (frameMs < 15.2) { fastT += dt; slowT = 0; }
     if (qs.get('drs') === '0') { slowT = 0; fastT = 0; scale = 1; }
-    if (slowT > 0.6 && scale > 0.6) { scale = Math.max(0.6, scale - 0.08); slowT = 0; }
+    if (slowT > 0.4 && scale > 0.5) { scale = Math.max(0.5, scale - 0.08); slowT = 0; }   // hold 60 fps: drop resolution sooner and further
     if (fastT > 2.5 && scale < 1) { scale = Math.min(1, scale + 0.05); fastT = 0; }
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     pr = Math.min(dpr, 1600 / Math.max(1, innerWidth)) * scale;

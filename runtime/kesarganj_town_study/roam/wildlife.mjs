@@ -428,7 +428,26 @@ export function wildlifeAt(data,time,night,eye){
     const rayOrigin = new THREE.Vector3();
     const rayDown = new THREE.Vector3(0, 0, -1);
 
+    // Ground is static: heights are cached on a 0.2 m grid, so creatures moving every frame cost
+    // a Map lookup instead of a raycast through the whole terrain (was ~half the roam frame time).
+    const zCache = new Map(), bankCache = new Map();
+    const cellKey = (x, y, a) => (Math.round(x * 5) * 73856093) ^ (Math.round(y * 5) * 19349663) ^ a;
     function sampleExactGroundZ(x, y, fallbackZ = 5.0, minZ = -2.0) {
+      const k = cellKey(x, y, Math.round(minZ * 100));
+      const c = zCache.get(k); if (c !== undefined) return c === null ? fallbackZ : c;
+      const z = rawExactGroundZ(x, y, NaN, minZ);
+      if (zCache.size > 200000) zCache.clear();
+      zCache.set(k, Number.isNaN(z) ? null : z);
+      return Number.isNaN(z) ? fallbackZ : z;
+    }
+    function sampleBankGroundZ(x, y) {
+      const k = cellKey(x, y, 0);
+      if (bankCache.has(k)) return bankCache.get(k);
+      const z = rawBankGroundZ(x, y);
+      if (bankCache.size > 200000) bankCache.clear();
+      bankCache.set(k, z); return z;
+    }
+    function rawExactGroundZ(x, y, fallbackZ = 5.0, minZ = -2.0) {
       if (groundMeshes.length) {
         rayOrigin.set(x, y, 24.0);
         raycaster.set(rayOrigin, rayDown);
@@ -447,7 +466,7 @@ export function wildlifeAt(data,time,night,eye){
     }
 
     /** Sample raw surface Z (returning null if underwater) so frogs stay on dry/wet bank. */
-    function sampleBankGroundZ(x, y) {
+    function rawBankGroundZ(x, y) {
       if (groundMeshes.length) {
         rayOrigin.set(x, y, 24.0);
         raycaster.set(rayOrigin, rayDown);

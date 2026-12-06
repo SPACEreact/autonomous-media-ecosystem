@@ -17,6 +17,7 @@
     { t: 0.88, w: 0.58, h: 1.50, kind: 'folded', color: 0xb8336a, border: 0xf2d27a },   // rani-pink dupatta
   ];
   const ROPE_N = 30, GRAV = -9.81, ITER = 10, SUB = 3, AIR = 1.15, DAMP = 0.992;
+  let iters = ITER;                       // per-frame solver iterations (distance LOD lowers it)
 
   const state = { ready: false, garments: 0, particles: 0, steps: 0 };
   let scene = null, rope = null, cloths = [], mesh = null, ropeMesh = null, dummy = null, simTime = 0;
@@ -103,7 +104,7 @@
         R.p[k] += v + (a === 2 ? GRAV * h * h * (1 + R.mass[i] * 10) : 0);
       }
     }
-    for (let it = 0; it < ITER; it++) for (let i = 0; i + 1 < R.n; i++) relax(R.p, R.inv, i, i + 1, R.len, 1);
+    for (let it = 0; it < iters; it++) for (let i = 0; i + 1 < R.n; i++) relax(R.p, R.inv, i, i + 1, R.len, 1);
   }
   function relax(P, I, a, b, rest, stiff) {
     const ax = a * 3, bx = b * 3;
@@ -146,7 +147,7 @@
     // pins follow the rope
     for (const [k, rt] of C.pinT) { ropeAt(Math.min(0.999, Math.max(0.001, rt)), tmp); P[k * 3] = tmp[0]; P[k * 3 + 1] = tmp[1]; P[k * 3 + 2] = tmp[2] + (C.g.kind === 'folded' ? 0.012 : -0.01); }
     const K = C.cons;
-    for (let it = 0; it < ITER; it++) for (let j = 0; j < K.length; j += 4) relax(P, C.inv, K[j], K[j + 1], K[j + 2], K[j + 3]);
+    for (let it = 0; it < iters; it++) for (let j = 0; j < K.length; j += 4) relax(P, C.inv, K[j], K[j + 1], K[j + 2], K[j + 3]);
     // the rope is a solid line the folded cloth rests on: keep cloth below/beside it near the fold
     for (let i = 0; i < n; i++) {
       if (!C.inv[i]) continue;
@@ -257,9 +258,17 @@
       writeMeshes();
       state.ready = true; state.garments = cloths.length; state.particles = cloths.reduce((s, C) => s + C.n, 0) + ROPE_N;
     },
-    update(time, dt) {
+    update(time, dt, eye) {
       if (!state.ready || !(dt > 0)) return;
-      const steps = Math.min(8, Math.max(1, Math.round(dt * 60 * SUB / 1)));
+      // Level of detail: full simulation near the courtyard and during film capture; a lighter solve
+      // at middle distance; frozen when far away (the cloth reads as still from there).
+      const filming = Boolean(window.__kesarganjFilm?.capture) || Boolean(window.__kesarganjFilm?.active);
+      const d = eye ? Math.hypot(eye[0] - (LINE_A[0] + LINE_B[0]) / 2, eye[1] - (LINE_A[1] + LINE_B[1]) / 2) : 0;
+      if (!filming && d > 45) { state.lod = 'frozen'; return; }
+      const near = filming || d < 18;
+      state.lod = near ? 'full' : 'light';
+      iters = near ? ITER : 4;
+      const steps = near ? Math.min(8, Math.max(1, Math.round(dt * 60 * SUB / 1))) : 1;
       const h = Math.min(dt, 0.1) / steps;
       for (let s = 0; s < steps; s++) { stepRope(h); for (const C of cloths) stepCloth(C, h, time); }
       state.steps += steps;

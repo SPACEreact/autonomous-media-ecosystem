@@ -115,6 +115,40 @@
   }
 
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // ---- traffic awareness: everything a vehicle must not drive through ----
+  // obstacles: [x, y, radius, kind, ref]. Vehicles are circles along their length (front, middle, back);
+  // roam-life walkers, the town's cast, and the player. The cast list is refreshed once a second.
+  let castList = [], castAt = -1, playerEye = null;
+  const obstacles = [];
+  function gatherObstacles(time) {
+    obstacles.length = 0;
+    for (const V of vehicles) {
+      const p = V.holder.position, c = Math.cos(V.yawNow || 0), sn = Math.sin(V.yawNow || 0);
+      for (const k of [-1, 0, 1]) obstacles.push([p.x + c * V.half * k, p.y + sn * V.half * k, 1.0, 'vehicle', V]);
+    }
+    for (const q of people) if (q.holder.visible !== false) obstacles.push([q.holder.position.x, q.holder.position.y, 0.4, 'person', q]);
+    if (time - castAt > 1) {
+      castAt = time; castList = [];
+      scene.traverse((o) => { if (o.userData && o.userData.isCastActor && !o.userData.roamLife) castList.push(o); });
+    }
+    const wp = new V3();
+    for (const o of castList) { if (!o.visible || !o.parent) continue; o.getWorldPosition(wp); obstacles.push([wp.x, wp.y, 0.4, 'person', o]); }
+    if (playerEye) obstacles.push([playerEye[0], playerEye[1], 0.5, 'person', 'player']);
+  }
+  // the speed a vehicle may drive at given what is in its lane ahead (0 = stop)
+  function clearSpeed(V) {
+    const p = V.holder.position, fx = Math.cos(V.yawNow || 0), fy = Math.sin(V.yawNow || 0);
+    let vmax = Infinity, byVehicle = null;
+    for (const [ox, oy, r, kind, ref] of obstacles) {
+      if (ref === V) continue;
+      const dx = ox - p.x, dy = oy - p.y, along = dx * fx + dy * fy, lat = Math.abs(-dx * fy + dy * fx);
+      if (along <= 0 || along > V.half + r + 16 || lat > 0.95 + r) continue;
+      const free = along - V.half - r - (kind === 'person' ? 1.6 : 1.2);
+      const v = Math.max(0, free * (kind === 'person' ? 0.9 : 1.1));
+      if (v < vmax) { vmax = v; byVehicle = kind === 'vehicle' ? ref : null; }
+    }
+    return [vmax, byVehicle];
+  }
   function updateVehicle(V, dt) {
     const R = V.R, laneOff = -1.0 * V.dir;                                 // keep left
     if (V.wait > 0) { V.wait -= dt; V.v = 0; }
@@ -128,6 +162,13 @@
         if (o === V || o.R !== R || o.dir !== V.dir || o.turn > 0) continue;
         const gap = (o.s - V.s) * V.dir; if (gap > 0 && gap < 12) vmax = Math.min(vmax, Math.max(0, (gap - 5) * 0.8));
       }
+      // anything physically in the lane ahead (oncoming or turning vehicles, people, the player)
+      const [vc, blocker] = clearSpeed(V); vmax = Math.min(vmax, vc);
+      // two vehicles nose to nose on a narrow road: after a few seconds the later one turns back
+      if (blocker && vc < 0.05) {
+        V.blocked = (V.blocked || 0) + dt;
+        if (V.blocked > 4 && vehicles.indexOf(V) > vehicles.indexOf(blocker) && !(blocker.blocked > 4 && vehicles.indexOf(blocker) > vehicles.indexOf(V))) { V.turn = 2.6; V.blocked = 0; }
+      } else V.blocked = 0;
       const end = V.dir > 0 ? V.hi - V.s : V.s - V.lo, brake = Math.sqrt(2 * 2.5 * Math.max(0, end - 0.3));
       const want = Math.min(vmax, brake + 0.3);
       V.v += Math.max(-4 * dt, Math.min(2.2 * dt, want - V.v));
@@ -139,6 +180,7 @@
     const nx = -Math.sin(a.yaw), ny = Math.cos(a.yaw);
     const x = a.x + nx * laneOff, y = a.y + ny * laneOff;
     const pitch = Math.atan2(f.z - b.z, 2 * V.half);
+    V.yawNow = yaw;
     V.holder.position.set(x, y, (f.z + b.z) / 2);
     V.holder.rotation.order = 'ZYX'; V.holder.rotation.set(0, -pitch, yaw);
     V.dist += Math.abs(V.v * dt);
@@ -147,11 +189,27 @@
       if (V.wheelAxis === 'z') w.rotateZ(-V.dist / rr); else w.rotateY(-V.dist / rr);
     }
   }
+  function vehicleAhead(p) {
+    const hx = p.holder.position.x, hy = p.holder.position.y, fx = Math.cos(p.yaw), fy = Math.sin(p.yaw);
+    for (const V of vehicles) {
+      const vp = V.holder.position, c = Math.cos(V.yawNow || 0), sn = Math.sin(V.yawNow || 0);
+      for (const k of [-1, 0, 1]) {
+        const dx = vp.x + c * V.half * k - hx, dy = vp.y + sn * V.half * k - hy;
+        const along = dx * fx + dy * fy, lat = Math.abs(-dx * fy + dy * fx), d = Math.hypot(dx, dy);
+        if (d < 1.4 || (along > 0 && along < 3.2 && lat < 1.5)) return true;
+        // a moving vehicle approaching this walker's path: hold back
+        if (V.v > 0.5 && d < 7) { if ((hx - vp.x) * Math.cos(V.yawNow) + (hy - vp.y) * Math.sin(V.yawNow) > 0 && along > -0.5) return true; }
+      }
+    }
+    return false;
+  }
   function updatePerson(p, dt) {
     let moving = false;
     if (p.R) {
       if (p.wait > 0) p.wait -= dt;
+      else if ((p.yieldT || 0) < 6 && vehicleAhead(p)) { p.yieldT = (p.yieldT || 0) + dt; }   // wait for the vehicle (at most 6 s, then go round)
       else {
+        if (p.yieldT && !vehicleAhead(p)) p.yieldT = 0;
         p.s += p.spec.speed * p.dir * dt; moving = true;
         if (p.s >= p.R.len || p.s <= 0) { p.s = Math.max(0, Math.min(p.R.len, p.s)); p.dir *= -1; p.wait = p.spec.pause * (0.6 + Math.random() * 0.8); }
       }
@@ -169,13 +227,15 @@
   (window.__kesarganjFrameHooks = window.__kesarganjFrameHooks || []).push({
     name: 'kesarganj-roam-life',
     init(sc) { scene = sc; if (qs.get('film')) return; V3 = THREE.Vector3; ray = new THREE.Raycaster(); down = new V3(0, 0, -1); build().catch((e) => console.warn('[roam-life]', e)); },
-    update(time, dt) {
+    update(time, dt, eye) {
       if (!ready) return;
       const filmOn = Boolean(window.__kesarganjFilm?.active);
       for (const o of [...vehicles.map((v) => v.holder), ...statics, ...people.map((p) => p.holder)]) o.visible = !filmOn;
       if (filmOn) return;
       if (!people.length && !this.peopleTried) { this.peopleTried = buildPeople(); }
       const d = Math.min(0.1, dt || 0.016);
+      playerEye = eye || null;
+      gatherObstacles(time);
       for (const V of vehicles) updateVehicle(V, d);
       for (const p of people) updatePerson(p, d);
     },
