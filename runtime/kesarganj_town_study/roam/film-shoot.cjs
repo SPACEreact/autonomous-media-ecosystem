@@ -6,7 +6,7 @@
 // footsteps and tool impacts placed from the film's own event log.
 //
 //   node film-shoot.cjs --url http://localhost:8822/index.html --film farmer-returns \
-//        --out farmer.mp4 --w 1920 --h 1080 --fps 24 --samples 3
+//        --out farmer.mp4 --w 1920 --h 1080 --fps 60 --samples 3
 //
 // --url      page that serves the packed Kesarganj build (local server or the live Pages site)
 // --audio    base URL or folder for audio/*.mp3 (default: <url dir>/audio)
@@ -26,7 +26,7 @@ const flag = (k) => process.argv.includes('--' + k);
 const URL_ = arg('url', 'http://localhost:8822/index.html');
 const FILM = arg('film', 'farmer-returns');
 const OUT = path.resolve(arg('out', `${FILM}.mp4`));
-const W = +arg('w', 1920), H = +arg('h', 1080), FPS = +arg('fps', 24), SAMPLES = +arg('samples', 3);
+const W = +arg('w', 1920), H = +arg('h', 1080), FPS = +arg('fps', 60), SAMPLES = +arg('samples', 3);
 const AUDIO = arg('audio', new URL('audio/', URL_).href);
 const CRF = arg('crf', '16');
 const SCENE = arg('scene');
@@ -69,7 +69,7 @@ async function fetchTo(src, dst) {
   for (const p of PASSES) passFF[p] = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', p === 'mask' ? '0' : CRF, '-pix_fmt', p === 'mask' ? 'yuv444p' : 'yuv420p', OUT.replace(/\.mp4$/, '') + `.${p}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
   // pre-roll to the start frame without writing
-  if (f0 > 0) await page.evaluate(([a]) => { for (let i = 0; i < a; i++) window.__kesarganjFilm.renderFrame(i, 24, 1); }, [f0]);
+  if (f0 > 0) await page.evaluate(([a, fps]) => { for (let i = 0; i < a; i++) window.__kesarganjFilm.renderFrame(i, fps, 1); }, [f0, FPS]);
   const t0 = Date.now();
   let f1 = f0;
   for (let f = f0; f < fMax; f++) {
@@ -82,7 +82,7 @@ async function fetchTo(src, dst) {
       if (!passFF[p].stdin.write(pb)) await new Promise((r) => passFF[p].stdin.once('drain', r));
     }
     f1 = f + 1;
-    if ((f - f0) % 24 === 0) { const el = (Date.now() - t0) / 1000, per = el / (f - f0 + 1); console.log(`frame ${f}  t=${t.toFixed(1)}s  ${per.toFixed(2)} s/frame`); }
+    if ((f - f0) % FPS === 0) { const el = (Date.now() - t0) / 1000, per = el / (f - f0 + 1); console.log(`frame ${f}  t=${t.toFixed(1)}s  ${per.toFixed(2)} s/frame`); }
     if (done) break;
   }
   const to_ = f1 / FPS;

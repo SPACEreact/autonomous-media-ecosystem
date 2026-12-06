@@ -17,7 +17,8 @@ VACE takes a control video plus a mask; mask 1 = generate guided by the control 
 the given pixels. A long take is split into 81-frame chunks at 16 fps; each chunk after the first
 keeps the last --overlap generated frames of the one before (mask 0) so the look carries across.
 --beauty adds the take's first frame as a reference image so faces and costume colours hold.
-Audio from --beauty (if any) is muxed back onto the result.
+Audio from --beauty (if any) is muxed back onto the result. The 16 fps output is motion-interpolated
+to 60 fps by default (--out-fps).
 """
 import argparse, os, subprocess, sys, tempfile
 
@@ -52,6 +53,7 @@ def main():
     ap.add_argument('--overlap', type=int, default=9, help='frames carried from one chunk into the next')
     ap.add_argument('--seed', type=int, default=7)
     ap.add_argument('--no-ref', action='store_true', help='do not use the beauty first frame as reference')
+    ap.add_argument('--out-fps', type=int, default=60, help='motion-interpolate the 16 fps model output to this rate (0 = keep 16)')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -97,8 +99,15 @@ def main():
         print(f'chunk {k}: frames {i}..{i + used - 1} of {len(ctrl)}')
         i += used; k += 1
 
+    raw = a.out + '.16fps.mp4'
+    export_to_video(out, raw, fps=FPS)
     silent = a.out if not a.beauty else a.out + '.silent.mp4'
-    export_to_video(out, silent, fps=FPS)
+    if a.out_fps and a.out_fps != FPS:          # Wan renders 16 fps; motion-compensated interpolation up to --out-fps
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-vf', f'minterpolate=fps={a.out_fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
+                        '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', '-pix_fmt', 'yuv420p', silent], check=True)
+        os.remove(raw)
+    else:
+        os.replace(raw, silent)
     if a.beauty:
         has_audio = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
                                     '-of', 'csv=p=0', a.beauty], capture_output=True, text=True).stdout.strip()
@@ -108,7 +117,7 @@ def main():
             os.remove(silent)
         else:
             os.replace(silent, a.out)
-    print('wrote', a.out, f'({len(out)} frames at {FPS} fps)')
+    print('wrote', a.out, f'({len(out)} generated frames at {FPS} fps, delivered at {a.out_fps or FPS} fps)')
 
 
 if __name__ == '__main__':

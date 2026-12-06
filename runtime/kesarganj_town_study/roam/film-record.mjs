@@ -26,7 +26,7 @@ const kgRecorder = (() => {
   }
   async function pickCodec(w, h, fps) {
     for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4d0028', 'avc1.42e01f']) {
-      const cfg = { codec, width: w, height: h, bitrate: Math.round(w * h * fps * 0.25), framerate: fps, latencyMode: 'quality' };
+      const cfg = { codec, width: w, height: h, bitrate: Math.round(w * h * fps * 0.3), framerate: fps, latencyMode: 'quality' };
       try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) return cfg; } catch (e) { /* try the next */ }
     }
     return null;
@@ -38,7 +38,7 @@ const kgRecorder = (() => {
     const F = window.__kesarganjFilm;
     for (let i = 0; i < 900 && !(F && F.active); i++) { window.__kesarganjCycle?.step?.(1 / 24); await new Promise((r) => setTimeout(r, 100)); }
     if (!F.active) { toast('The film did not start.'); S.busy = false; return; }
-    const fps = +(qs.get('fps') || 24), samples = +(qs.get('samples') || 2);
+    const fps = +(qs.get('fps') || 60), samples = +(qs.get('samples') || 2);
     const cv = F.renderer.domElement;
     const w = cv.width & ~1, h = cv.height & ~1;
     const cfg = await pickCodec(w, h, fps);
@@ -70,10 +70,10 @@ const kgRecorder = (() => {
   function toggleLive() {
     if (S.live) { S.live.stop(); return false; }
     const cv = window.__kesarganjFilm?.renderer?.domElement || document.getElementById('view');
-    const stream = cv.captureStream(30);
+    const stream = cv.captureStream(60);
     const type = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
     if (!type) { kgStudio?.toast?.('This browser cannot record the canvas.'); return false; }
-    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }); const parts = [];
+    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 30e6 }); const parts = [];
     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
     rec.onstop = () => {
       const blob = new Blob(parts, { type: type.split(';')[0] }); S.live = null;

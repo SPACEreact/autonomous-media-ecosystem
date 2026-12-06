@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble a multi-part Kesarganj film: title cards + rendered parts + burned Hindi subtitles.
 
-    python3 assemble_film.py films/aaina.json <parts_dir> <out.mp4> [--w 1280 --h 720] [--voice <dir>] [--sfx <dir>]
+    python3 assemble_film.py films/aaina.json <parts_dir> <out.mp4> [--w 1280 --h 720] [--fps 60] [--voice <dir>] [--sfx <dir>]
 
 <parts_dir> holds <film>.mp4 for every part (rendered by film-shoot.cjs). Subtitles and cards
 are rendered with libass (HarfBuzz shaping, Noto Sans/Serif Devanagari). Cards carry a silent
@@ -19,7 +19,7 @@ W = int(args[args.index('--w') + 1]) if '--w' in args else 1280
 H = int(args[args.index('--h') + 1]) if '--h' in args else 720
 VOICE = args[args.index('--voice') + 1] if '--voice' in args else None
 SFX = args[args.index('--sfx') + 1] if '--sfx' in args else None
-FPS = 24
+FPS = int(args[args.index('--fps') + 1]) if '--fps' in args else 60
 S = json.load(open(spec, encoding='utf-8'))
 tmp = tempfile.mkdtemp(prefix='kg-asm-')
 

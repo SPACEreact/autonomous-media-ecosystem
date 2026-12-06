@@ -66,7 +66,7 @@ The **Studio** section of the dream drawer holds the virtual-set tools. Each als
 | Village life | 🧠 Village life, `?mind=1` | Residents follow day plans, path-find on the walk field, meet, chat, gossip (memories pass on), argue, and reflect daily. Saved in localStorage. 📓 Diaries shows memories. `__kesarganjMind.llm` can take an LLM hook for lines. |
 | Auto camera | 🎥 Auto-film, `?operator=1` | Scores moments (meetings, walkers, vehicles, landscape, novelty), picks a coverage set and lens, solves line of sight, and moves a smoothed camera. |
 | Passes | `__kesarganjPasses.capture('depth'|'normal'|'mask')` | Depth, view-space normal and per-actor mask frames (skinned and instanced meshes included). |
-| Record | ⏺ Record film / ⏺ Record live | Frame-exact WebCodecs H.264 MP4 of the selected film or scene (mp4-muxer, MIT, vendored), or a live MediaRecorder take. Video only. |
+| Record | ⏺ Record film / ⏺ Record live | Frame-exact 60 fps WebCodecs H.264 MP4 (`&fps=` to change) of the selected film or scene (mp4-muxer, MIT, vendored), or a live MediaRecorder take. Video only. |
 | Phone camera | 📱 Phone camera | Phone gyro drives the camera (recentre, pinch zoom) in films and in roam. |
 | Splat backdrop | 🗺 Splat, `?splat=&splatAt=x,y,z&splatYaw=&splatScale=&splatUp=` | Loads `.splat` / 3DGS `.ply` as a painted, depth-sorted backdrop. |
 | Voices | `?voices=films/voices/<film>.json` | Measured mouth tracks + audio per line; text-estimated mouths otherwise. |
