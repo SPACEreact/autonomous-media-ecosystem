@@ -16,7 +16,7 @@ const PAPER_CANOPY_SPEC = Object.freeze([
   { index: 0, id: 'sunlit_chartreuse_cluster', label: 'Sunlit chartreuse watercolor foliage rosette', col: 0, row: 0 },
   { index: 1, id: 'sage_mid_rosette', label: 'Olive-sage mid-crown watercolor foliage cluster', col: 1, row: 0 },
   { index: 2, id: 'viridian_shade_bough', label: 'Cool viridian-teal shaded watercolor bough', col: 0, row: 1 },
-  { index: 3, id: 'warm_banyan_spray', label: 'Dappled warm banyan watercolor leaf spray', col: 1, row: 1 },
+  { index: 3, id: 'silk_cotton_bloom', label: 'Dappled warm banyan watercolor leaf spray', col: 1, row: 1 },
 ]);
 
 function buildAtlasTileTable(specList, cols, rows, atlasPx, padPx) {
@@ -1205,17 +1205,17 @@ function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
   const palettes = [
     {
       // 0: Sunlit upper crown (golden-lime -> olive-sage -> dusty teal-slate)
-      topWash: 'rgba(228, 228, 104, 0.54)',
-      midWash: 'rgba(133, 164, 82, 0.52)',
+      topWash: 'rgba(211, 224, 141, 0.68)',
+      midWash: 'rgba(116, 153, 91, 0.66)',
       shadeWash: 'rgba(58, 96, 94, 0.54)',
-      leaves: ['#e4e468', '#cad652', '#85a452', '#3a605e', '#f8f1aa'],
+      leaves: ['#d7e197', '#bdd17e', '#82a264', '#386658', '#f8efae'],
     },
     {
       // 1: Olive-sage mid-crown rosette
-      topWash: 'rgba(202, 214, 82, 0.52)',
+      topWash: 'rgba(171, 199, 119, 0.64)',
       midWash: 'rgba(105, 141, 74, 0.54)',
       shadeWash: 'rgba(46, 78, 82, 0.56)',
-      leaves: ['#cad652', '#85a452', '#698d4a', '#2e4e52', '#f8f1aa'],
+      leaves: ['#b4cc85', '#81ae73', '#578260', '#325557', '#e4e8b2'],
     },
     {
       // 2: Cool airy dusty teal-slate shaded bough
@@ -1225,11 +1225,11 @@ function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
       leaves: ['#85a452', '#698d4a', '#3a605e', '#2e4e52', '#cad652'],
     },
     {
-      // 3: Warm dappled storybook banyan leaf spray
-      topWash: 'rgba(218, 224, 96, 0.54)',
-      midWash: 'rgba(116, 152, 78, 0.54)',
-      shadeWash: 'rgba(52, 88, 86, 0.56)',
-      leaves: ['#e4e468', '#a8c256', '#698d4a', '#3a605e', '#f8f1aa'],
+      // 3: Silk cotton: coral petals, rose shaded clusters, green at the twig.
+      topWash: 'rgba(243, 170, 151, 0.67)',
+      midWash: 'rgba(195, 91, 114, 0.69)',
+      shadeWash: 'rgba(84, 63, 91, 0.60)',
+      leaves: ['#ffd2b5', '#ed9f8d', '#b54d70', '#654154', '#fff0cd'],
     },
   ];
   const pal = palettes[index % palettes.length];
@@ -1295,6 +1295,22 @@ function ptDrawCanopyClusterCell(atlasCtx, ox, oy, cellSize, index, rng) {
     ctx.translate(lx, ly);
     ctx.rotate(rot);
     ctx.globalAlpha = isHighlight ? 0.88 + rng() * 0.10 : 0.86 + rng() * 0.12;
+    if (index === 3 && i % 4 !== 0) {
+      // Irregular five-petal brush marks with a warm throat, not a recolored leaf.
+      for (let petal = 0; petal < 5; petal++) {
+        ctx.save();
+        ctx.rotate(petal * Math.PI * 2 / 5 + (rng() - .5) * .24);
+        const r = len * (.18 + rng() * .075);
+        ctx.fillStyle = petal % 2 ? cBase : cTip;
+        ctx.beginPath();
+        ctx.ellipse(r * .88, 0, r, r * (.47 + rng() * .27), .10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = zone === 'shade' ? '#ae6861' : '#f6d48d';
+      ctx.beginPath(); ctx.arc(0, 0, len * .052, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); continue;
+    }
     const lg = ctx.createLinearGradient(-len * 0.4, 0, len * 0.5, 0);
     lg.addColorStop(0.0, cBase);
     lg.addColorStop(1.0, cTip);

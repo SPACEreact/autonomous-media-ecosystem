@@ -10,26 +10,26 @@
 //    ambient and shadow tints, value order sky/fog > ground/walls > foreground accents.
 const PALETTES = {
   golden: {
-    label: 'Golden Nostalgia',
-    glue: '#F8CCA0',            // warm peach-apricot horizon + fog
-    skyTop: '#437CC4', skyMid: '#82B0E2', sunGlow: '#FFE39E', cloudTop: '#FFF7EA', cloudShadow: '#A2B0D6',
-    shadow: '#555686',          // cool slate-violet shadow / hemisphere ground tint (Style Pillar 2)
-    foliageLit: '#D4B656', foliageShadow: '#495A7A',
-    plaster: '#E8D8C3',
-    waterShallow: '#58A2AD', waterDeep: '#244D69',
-    accents: ['#D96B43', '#FFE28A'],   // roofs, glow
+    label: 'Silk Cotton Spring',
+    glue: '#E8D9C4',            // warm peach-apricot horizon + fog
+    skyTop: '#4D83B3', skyMid: '#A5C6D1', sunGlow: '#FFE4B7', cloudTop: '#FFF1DB', cloudShadow: '#A5AEC8',
+    shadow: '#51566B',          // cool slate-violet shadow / hemisphere ground tint (Style Pillar 2)
+    foliageLit: '#9DB47A', foliageShadow: '#355A56',
+    plaster: '#F0DECC',
+    waterShallow: '#73B5A9', waterDeep: '#305E6D',
+    accents: ['#C45F49', '#FFD88B'],   // roofs, glow
     sun: '#FFE0AE', sunIntensity: 2.55, hemiIntensity: 0.95, bounce: '#9AB2DF', bounceIntensity: 0.42,
     litTint: '#FFF0D2', rim: '#FFD9A0', fogDensity: 0.0046, night: 0.0, glow: 0.35, gradeMul: 1.0,
     exposure: 1.02,
   },
   twilight: {
-    label: 'Dreamy Twilight',
-    glue: '#6C739C',
+    label: 'Lantern Hour',
+    glue: '#727798',
     skyTop: '#3E4670', skyMid: '#8C86AC', sunGlow: '#F2A877', cloudTop: '#A69EC4', cloudShadow: '#454A74',
     shadow: '#35385A',
     foliageLit: '#5B7A5E', foliageShadow: '#2F4554',
     plaster: '#9BA8B4',
-    waterShallow: '#546E8A', waterDeep: '#2B3552',
+    waterShallow: '#5A798B', waterDeep: '#2E4261',
     accents: ['#FFAE42', '#FF6F3C'],   // windows, lamps
     sun: '#FFB27E', sunIntensity: 1.1, hemiIntensity: 0.95, bounce: '#7C86B8', bounceIntensity: 0.55,
     litTint: '#FFD2B0', rim: '#FFB27A', fogDensity: 0.0082, night: 0.42, glow: 1.0, gradeMul: 3.2,
@@ -50,7 +50,7 @@ const ROLE_GRADE = {
 
 const DREAM_DEFAULTS = {
   on: true, palette: 'golden', camera: 'diorama', weather: 'clear',
-  blur: 1.0, focus: 0.50, mist: 2.6, rim: 0.46, grain: 0.022,
+  blur: 0.34, focus: 0.50, mist: 2.6, rim: 0.36, grain: 0.014,
 };
 
 function createDreamLook(renderer, scene, camera, refs) {
@@ -227,12 +227,12 @@ function createDreamLook(renderer, scene, camera, refs) {
           float drK = 0.075 / max(uDrMistH, 0.5);
           float drSg = 0.0085 * uDrMistAmt / max(uDrMistK, 0.4);
           float drA = drSg + drK * drRd.z;
-          float drI = abs(drA) < 0.0002 ? drDist : (1.0 - exp(-drA * drDist)) / drA;
+          float drI = abs(drA) < 0.0002 ? drDist : (1.0 - exp(clamp(-drA * drDist, -32.0, 6.0))) / drA;
           float drFogExp = clamp(drI * drSg * exp(-drK * max(cameraPosition.z - uDrMistBase, 0.0)) * 1.35, 0.0, 0.76);
-          float drDistGate = smoothstep(4.0 * uDrMistK, 22.0 * uDrMistK, drDist);
+          float drDistGate = smoothstep(9.0 * uDrMistK, 42.0 * uDrMistK, drDist);
           float drMu = max(dot(drRd, normalize(uDrSun)), 0.0);
           vec3 drFogTint = mix(mix(uDrMistCol, uDrShadowCol * 1.38, 0.26), mix(uDrMistCol, uDrLitCol, 0.42), pow(drMu, 2.5));
-          float drWisp = 0.85 + 0.30 * drNoise(drW.xy * 0.06 + vec2(uDrTime * 0.025, uDrTime * 0.015));
+          float drWisp = 0.94 + 0.12 * drNoise(drW.xy * 0.029 + vec2(uDrTime * 0.025, uDrTime * 0.015));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, drFogTint, clamp(drFogExp * drDistGate * drWisp, 0.0, 0.74));
           #ifdef DR_WATER
             gl_FragColor.a = mix(drWaterAlpha, 0.96, clamp(drFogExp * drDistGate * 0.8, 0.0, 0.8));
@@ -446,7 +446,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     const k = (rate) => 1 - Math.exp(-rate * dt);
     zoom += (zoomTarget - zoom) * k(2.5);
     const blend = zoom * zoom * (3 - 2 * zoom);
-    const el = THREE.MathUtils.degToRad(40), distK = Math.min(1.9, Math.max(1, 1.25 / Math.max(camera.aspect, 0.3))), dist = 46 * distK;
+    const el = THREE.MathUtils.degToRad(34), distK = Math.min(1.9, Math.max(1, 1.25 / Math.max(camera.aspect, 0.3))), dist = 46 * distK;
     U.uDrMistK.value = THREE.MathUtils.lerp(1, distK, blend);
     const fx = Math.cos(heading), fy = Math.sin(heading);
     const explore = tmp.fromArray(eye).clone();

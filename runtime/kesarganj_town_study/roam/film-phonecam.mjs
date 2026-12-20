@@ -11,7 +11,7 @@
 const kgPhoneCam = (() => {
   if (typeof window === 'undefined') return {};
   const S = { on: false, q: null, q0: null, base: null, zoom: 1, pinch: null, has: false };
-  let orientDeg = 0;
+  let orientDeg = 0, sensorTimer = null;
   function devQuat(a, b, g) {
     const D = Math.PI / 180;
     const e = new THREE.Euler(b * D, a * D, -g * D, 'YXZ');
@@ -21,7 +21,7 @@ const kgPhoneCam = (() => {
     return q;
   }
   function onOrient(e) {
-    if (e.alpha == null) return;
+    if (!S.on || ![e.alpha, e.beta, e.gamma].every(Number.isFinite)) return;
     S.has = true;
     orientDeg = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
     S.q = devQuat(e.alpha, e.beta, e.gamma);
@@ -47,14 +47,16 @@ const kgPhoneCam = (() => {
     catch (e) { kgStudio?.toast?.(String(e.message || e)); return false; }
     window.addEventListener('deviceorientation', onOrient);
     window.addEventListener('touchmove', onTouch, { passive: true }); window.addEventListener('touchend', onTouch, { passive: true });
-    S.on = true; S.q0 = null; S.zoom = 1;
-    const st = window.kesarganjStatus?.(); S.base = st ? { yaw: st.yaw, tilt: 0 } : { yaw: 0, tilt: 0 };
-    setTimeout(() => { if (S.on && !S.has) kgStudio?.toast?.('No gyroscope here: the phone camera needs a phone or tablet.', 5); }, 1500);
+    S.on = true; S.q = S.q0 = S.pinch = null; S.zoom = 1; S.has = false;
+    const st = window.kesarganjStatus?.(); S.base = { yaw: st?.yaw ?? 0, tilt: st?.tilt ?? 0 };
+    clearTimeout(sensorTimer);
+    sensorTimer = setTimeout(() => { if (S.on && !S.has) kgStudio?.toast?.('No gyroscope here: the phone camera needs a phone or tablet.', 5); }, 1500);
     kgStudio?.toast?.('Phone camera on: hold the phone where you want to look, it is centred now');
     return true;
   }
   function disable() {
-    S.on = false; window.removeEventListener('deviceorientation', onOrient);
+    S.on = false; clearTimeout(sensorTimer); window.removeEventListener('deviceorientation', onOrient);
+    window.removeEventListener('touchmove', onTouch); window.removeEventListener('touchend', onTouch);
     if (!window.__kesarganjFilm?.active) window.__kesarganjCycle?.setCameraOverride?.(null);
     return false;
   }

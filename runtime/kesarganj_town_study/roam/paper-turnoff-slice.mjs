@@ -337,9 +337,9 @@ function kp_extractComponents(buffer, obj, minVerts = 3) {
   return out;
 }
 
-// Compact inner watercolor-paper canopy core (36 tris, recessed inside layered leaf rosettes across whole town)
+// Compact inner watercolor-paper canopy core (56 tris, recessed inside layered leaf rosettes across whole town)
 function kp_buildSculptedPaperCanopyGeo() {
-  const geo = new THREE.SphereGeometry(0.42, 4, 3);
+  const geo = new THREE.SphereGeometry(0.49, 7, 5);
   const pos = geo.attributes.position;
   const sway = new Float32Array(pos.count);
 
@@ -351,10 +351,10 @@ function kp_buildSculptedPaperCanopyGeo() {
     const theta = Math.atan2(y, x);
     const phi = Math.acos(kp_clamp(z / r, -1, 1));
     const cloud =
-      0.92 +
-      0.22 * Math.sin(theta * 3.0 + 0.4) * Math.sin(phi * 2.0) +
-      0.14 * Math.cos(theta * 5.0 - phi * 3.0);
-    const zSquash = z > 0 ? 0.72 : 0.56;
+      0.98 +
+      0.26 * Math.sin(theta * 3.0 + 0.4) * Math.sin(phi * 2.0) +
+      0.12 * Math.cos(theta * 5.0 - phi * 3.0);
+    const zSquash = z > 0 ? 0.91 : 0.67;
     pos.setXYZ(i, x * cloud, y * cloud * 0.92, z * cloud * zSquash);
     sway[i] = kp_clamp((z / 0.42) * 0.5 + 0.5, 0.08, 1.0);
   }
@@ -869,7 +869,12 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
   const canopyLobes = [];
   const canopyRosettes = [];
   const maxRosettes = 2100;
+  // One flowering mass per landmark, masked by the existing crown coordinates.
+  // These are palette accents on the existing trees, not new collidable geometry.
+  const blossomAnchors = [[57,170,6],[41,132,6.8],[62,110,5.5],[63,63,6.2],[133,74,5.5]];
   for (const c of orderedCanopies) {
+    const bloom = blossomAnchors.some(([x,y,r]) => Math.hypot(c.x-x,c.y-y)<r);
+    const grove = Math.sin(c.x*.092 + c.y*.055)*Math.cos(c.y*.101);
     const cb = colZBounds.get(`${Math.round(c.x / 6)}:${Math.round(c.y / 6)}`) || { minZ: c.z - 2, maxZ: c.z + 2 };
     const crownT = kp_clamp((c.z - cb.minZ) / Math.max(1.8, cb.maxZ - cb.minZ), 0, 1);
     const tone = kp_clamp(crownT * 0.78 + (rng() - 0.5) * 0.14, 0, 1);
@@ -885,18 +890,21 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
       : c.inHub
         ? kp_clamp(c.rad * 1.14, 1.32, 2.40)
         : kp_clamp(c.rad * 1.32, 1.65, 2.85);
-    const coreTint = tone > 0.62
-      ? (rng() > 0.45 ? 0xb4d25a : 0xa6c650)
-      : tone > 0.32
-        ? (rng() > 0.5 ? 0x7ca64e : 0x6e9846)
-        : (rng() > 0.5 ? 0x46725a : 0x4e7c62);
+    const variation = rng();
+    const coreTint = bloom
+      ? (tone > .45 ? 0xb5647a : 0x754a67)
+      : tone > 0.62
+        ? (grove > .13 ? 0xa2bd76 : 0x849f72)
+        : tone > 0.32
+          ? (variation > .5 ? 0x759761 : 0x537e66)
+          : (variation > .5 ? 0x3e6d63 : 0x4a765b);
     canopyLobes.push({
       x: c.x + (rng() - 0.5) * 0.65,
       y: c.y + (rng() - 0.5) * 0.65,
       z: c.z + (crownT > 0.5 ? 0.16 : -0.04) + (rng() - 0.5) * 0.34,
-      sx: coreScale * (0.85 + rng() * 0.42),
-      sy: coreScale * (0.85 + rng() * 0.42),
-      sz: coreScale * (0.58 + rng() * 0.24),
+      sx: coreScale * (1.07 + rng() * 0.52),
+      sy: coreScale * (0.91 + rng() * 0.64),
+      sz: coreScale * (0.76 + rng() * 0.46),
       rx: (rng() - 0.5) * 0.34,
       ry: (rng() - 0.5) * 0.34,
       yaw: rng() * Math.PI * 2,
@@ -916,18 +924,22 @@ function buildPaperTurnoffSlice(scene, index, buffer, turnoff, paperTex, wind, s
 
       let tileIdx = 1; // sage_mid_rosette
       let rTint = 0xcfe0a8;
-      if (rTone > 0.64) {
-        tileIdx = (rng() < 0.34) ? 3 : 0; // warm_banyan_spray or sunlit_chartreuse_cluster
-        rTint = tileIdx === 3 ? 0xe8e49a : (rng() > 0.45 ? 0xe6ee98 : 0xd6e682);
-      } else if (rTone > 0.34) {
-        tileIdx = (rng() < 0.22) ? 3 : 1;
-        rTint = tileIdx === 3 ? 0xded994 : 0xc0d89e;
+      const leafRoll = rng();
+      if (bloom && (rTone > .38 || r === 0)) {
+        tileIdx = 3;
+        rTint = leafRoll > .45 ? 0xffdfce : 0xf0cbd4;
+      } else if (rTone > 0.59) {
+        tileIdx = 0;
+        rTint = grove > .13 ? 0xe4edbd : 0xcfe6bb;
+      } else if (rTone > 0.30) {
+        tileIdx = 1;
+        rTint = leafRoll > .5 ? 0xd0e6be : 0xbadad0;
       } else {
-        tileIdx = 2; // viridian_shade_bough
-        rTint = rng() > 0.5 ? 0x9ac4aa : 0x8ab89c;
+        tileIdx = 2;
+        rTint = leafRoll > .5 ? 0xa7cec1 : 0x99bdb1;
       }
 
-      const rScale = outerScale * (c.inHero ? (1.02 + rng() * 0.56) : (c.inHub ? (1.22 + rng() * 0.58) : (1.42 + rng() * 0.58)));
+      const rScale = outerScale * (c.inHero ? (1.11 + rng() * 0.62) : (c.inHub ? (1.27 + rng() * 0.61) : (1.42 + rng() * 0.58)));
       canopyRosettes.push({
         x: c.x + Math.cos(ang) * radial,
         y: c.y + Math.sin(ang) * radial,

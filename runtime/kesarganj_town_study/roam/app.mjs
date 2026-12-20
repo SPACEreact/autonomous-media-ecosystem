@@ -264,26 +264,37 @@ function sync(force=false){
       roam.node==='temple'?'Temple reached. The ferry is your way back.':'Choose a stop, or head for the ghat.'));
   }
 }
+let unbindLook;
 function bindLook(){
+  unbindLook?.();
+  const view=activeView, listeners=new AbortController(), signal=listeners.signal;
   const touches=new Map();let lookId=null,pinchDistance=0;
-  activeView.addEventListener('pointerdown',e=>{
-    activeView.setPointerCapture?.(e.pointerId);
+  const baseLook=()=>{px=touches.get(lookId)||null;};
+  const reset=()=>{touches.clear();lookId=null;pinchDistance=0;px=null;clearMotion();};
+  unbindLook=()=>{listeners.abort();reset();};
+  view.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'&&e.button!==0)return;
+    // Pointer capture is opportunistic (synthetic input and context loss may reject it).
+    try{view.setPointerCapture?.(e.pointerId);}catch{}
     if(e.pointerType==='touch'){
       touches.set(e.pointerId,[e.clientX,e.clientY]);
       if(e.clientX<innerWidth*.48&&joystickId===null&&(manual||pilot.state)){
         joystickId=e.pointerId;motion.style.left=e.clientX+'px';motion.style.top=e.clientY+'px';motion.classList.add('active');
-      }else if(lookId===null){lookId=e.pointerId;px=[e.clientX,e.clientY];}
+      }else if(lookId===null){lookId=e.pointerId;baseLook();}
       return;
     }
-    lookId=e.pointerId;px=[e.clientX,e.clientY];
-  });
-  activeView.addEventListener('pointermove',e=>{
-    if(e.pointerType==='touch'&&touches.has(e.pointerId)){
+    if(lookId===null){lookId=e.pointerId;px=[e.clientX,e.clientY];}
+  },{signal});
+  view.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'){
+      if(!touches.has(e.pointerId))return;
       touches.set(e.pointerId,[e.clientX,e.clientY]);
-      if(touches.size===2){
-        const [a,b]=[...touches.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
-        if(pinchDistance>0)window.__kesarganjDream?.setZoom(window.__kesarganjDream.zoom-(d-pinchDistance)*.004);
-        pinchDistance=d;px=[e.clientX,e.clientY];return;
+      // A left joystick and right look finger must work together, not start a pinch.
+      if(joystickId===null&&touches.size===2){
+        const [a,b]=touches.values();const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+        const dream=window.__kesarganjDream;
+        if(dream&&pinchDistance>0)dream.setZoom(dream.zoom-(d-pinchDistance)*.004);
+        pinchDistance=d;baseLook();return;
       }
       pinchDistance=0;
       if(e.pointerId===joystickId){
@@ -295,10 +306,17 @@ function bindLook(){
     }
     if(e.pointerId!==lookId||!px)return;
     look-=(e.clientX-px[0])*.006;tilt=Math.min(1.25,Math.max(-1.25,tilt+(e.clientY-px[1])*.004));px=[e.clientX,e.clientY];
-  });
-  const stop=e=>{touches.delete(e.pointerId);pinchDistance=0;if(e.pointerId===joystickId){joystickId=null;joystickX=joystickY=0;motion.classList.remove('active');}if(e.pointerId===lookId){lookId=null;px=null;}};
-  activeView.addEventListener('pointerup',stop);activeView.addEventListener('pointercancel',stop);
-  activeView.addEventListener('wheel',e=>{e.preventDefault();const dream=window.__kesarganjDream;dream?.setZoom(dream.zoom+e.deltaY*.001);},{passive:false});
+  },{signal});
+  const stop=e=>{
+    touches.delete(e.pointerId);pinchDistance=0;
+    if(e.pointerId===joystickId){joystickId=null;joystickX=joystickY=0;motion.classList.remove('active');}
+    if(e.pointerId===lookId){lookId=null;px=null;}
+    else if(e.pointerType==='touch'&&touches.has(lookId))baseLook();
+  };
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,stop,{signal});
+  window.addEventListener('blur',reset,{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();},{signal});
+  view.addEventListener('wheel',e=>{e.preventDefault();const dream=window.__kesarganjDream;dream?.setZoom(dream.zoom+e.deltaY*.001);},{passive:false,signal});
 }
 bindLook();
 function freeWalkStep(p,dx,dy,dt){
@@ -308,14 +326,20 @@ function freeWalkStep(p,dx,dy,dt){
   if(moved>=stepLen*0.55)return stepped;
   const nx=Math.max(-120,Math.min(220,p[0]+dx));
   const ny=Math.max(-120,Math.min(240,p[1]+dy));
+  const cell=feet.cell(nx,ny), from=feet.cell(p[0],p[1]);
+  const cellZ=feet.z(cell);
+  // A terrain-height fallback must never override a baked wall/edge or bridge the ferry channel.
+  if(from>=0&&feet.z(from)>-300&&cellZ>-300)return stepped;
+  const [center,width]=riverCrossSection(data.river,ny);
+  const [startCenter]=riverCrossSection(data.river,p[1]);
+  if(Math.abs(nx-center)<width-.7 || (p[0]-startCenter)*(nx-center)<0)return stepped;
   let targetZ=p[2];
-  const cell=feet.cell(nx,ny);
-  const cellZ=cell>=0?feet.z(cell):-327.68;
   if(cellZ>-10&&Math.abs(cellZ-p[2])<2.8){
     targetZ=cellZ;
   }else if(typeof window!=='undefined'&&typeof window.__paperTerrainHeight==='function'){
-    const h=window.__paperTerrainHeight(nx,ny,p[2]);
-    if(Number.isFinite(h))targetZ=h;
+    const h=window.__paperTerrainHeight(nx,ny,NaN);
+    if(!Number.isFinite(h)||h<data.waterline+.16||Math.abs(h-p[2])>1.25)return stepped;
+    targetZ=h;
   }
   const blend=Math.min(1,Math.max(0.15,dt*10));
   return [nx,ny,p[2]+(targetZ-p[2])*blend];
@@ -555,4 +579,4 @@ manual=Boolean(walkPose);
 resumeWalk();
 sync(true);requestAnimationFrame(loop);
 // Read-only state for acceptance tests: no controls or hidden navigation shortcuts.
-Object.defineProperty(window,'kesarganjStatus',{value:()=>({viewMode,node:manual&&!roam.leg?near:roam.node,mode:pilot.state?'pilot':roam.leg?.mode??null,visited:[...roam.visited],manual,near,story:story.stage,yaw:heading+look,pose:[...(pilot.state?pilot.camera:manual&&!roam.leg?walkPose:roam.pose)]})});
+Object.defineProperty(window,'kesarganjStatus',{value:()=>({viewMode,node:manual&&!roam.leg?near:roam.node,mode:pilot.state?'pilot':roam.leg?.mode??null,visited:[...roam.visited],manual,near,story:story.stage,yaw:heading+look,tilt,pose:[...(pilot.state?pilot.camera:manual&&!roam.leg?walkPose:roam.pose)]})});
