@@ -15,7 +15,7 @@ const status=document.querySelector('#status');
 const retry=document.querySelector('button');
 retry.onclick=()=>location.reload();
 try {
-  const parts=await Promise.all(["game-storybook-cf85b82251d6-00", "game-fd4a95a-01", "game-fd4a95a-02", "game-fd4a95a-03", "game-fd4a95a-04", "game-fd4a95a-05", "game-fd4a95a-06", "game-fd4a95a-07", "game-fd4a95a-08", "game-fd4a95a-09", "game-fd4a95a-10", "game-fd4a95a-11", "game-fd4a95a-12", "game-fd4a95a-13", "game-fd4a95a-14", "game-fd4a95a-15", "game-fd4a95a-16", "game-fd4a95a-17", "game-fd4a95a-18", "game-fd4a95a-19", "game-storybook-cf85b82251d6-20", "game-storybook-cf85b82251d6-21", "game-storybook-cf85b82251d6-22"].map(async (name,i)=>{
+  const parts=await Promise.all(["game-storybook-8191e8a2e5a8-00", "game-fd4a95a-01", "game-fd4a95a-02", "game-fd4a95a-03", "game-fd4a95a-04", "game-fd4a95a-05", "game-fd4a95a-06", "game-fd4a95a-07", "game-fd4a95a-08", "game-fd4a95a-09", "game-fd4a95a-10", "game-fd4a95a-11", "game-fd4a95a-12", "game-fd4a95a-13", "game-fd4a95a-14", "game-fd4a95a-15", "game-fd4a95a-16", "game-fd4a95a-17", "game-fd4a95a-18", "game-fd4a95a-19", "game-storybook-8191e8a2e5a8-20", "game-storybook-8191e8a2e5a8-21", "game-storybook-8191e8a2e5a8-22"].map(async (name,i)=>{
     const response=await fetch(name);
     if(!response.ok)throw new Error('Town asset '+i+' returned '+response.status);
     return response.arrayBuffer();
