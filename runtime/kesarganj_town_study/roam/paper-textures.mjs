@@ -16,7 +16,7 @@ const PAPER_CANOPY_SPEC = Object.freeze([
   { index: 0, id: 'sunlit_chartreuse_cluster', label: 'Sunlit chartreuse watercolor foliage rosette', col: 0, row: 0 },
   { index: 1, id: 'sage_mid_rosette', label: 'Olive-sage mid-crown watercolor foliage cluster', col: 1, row: 0 },
   { index: 2, id: 'viridian_shade_bough', label: 'Cool viridian-teal shaded watercolor bough', col: 0, row: 1 },
-  { index: 3, id: 'silk_cotton_bloom', label: 'Dappled warm banyan watercolor leaf spray', col: 1, row: 1 },
+  { index: 3, id: 'silk_cotton_bloom', label: 'Coral silk cotton watercolor blossoms', col: 1, row: 1 },
 ]);
 
 function buildAtlasTileTable(specList, cols, rows, atlasPx, padPx) {

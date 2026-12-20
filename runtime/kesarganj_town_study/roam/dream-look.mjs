@@ -49,7 +49,7 @@ const ROLE_GRADE = {
 };
 
 const DREAM_DEFAULTS = {
-  on: true, palette: 'golden', camera: 'diorama', weather: 'clear',
+  on: true, palette: 'golden', camera: 'diorama', weather: 'clear', cutaway: 'off',
   blur: 0.34, focus: 0.50, mist: 2.6, rim: 0.36, grain: 0.014,
 };
 
@@ -596,7 +596,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     wMat.uniforms.uCol.value.set(S.weather === 'rain' ? '#cdd8e6' : '#ffffff');
     wGeo.setDrawRange(0, S.weather === 'fireflies' ? 320 : S.weather === 'snow' ? 1800 : WN);
     marker.visible = S.camera === 'diorama' && !film;
-    U.uDrCut.value = marker.visible ? 1 : 0; U.uDrFocusP.value.set(eye[0], eye[1], eye[2] - 0.8);
+    U.uDrCut.value = marker.visible && S.cutaway === 'on' ? 1 : 0; U.uDrFocusP.value.set(eye[0], eye[1], eye[2] - 0.8);
     if (marker.visible) { marker.position.set(eye[0], eye[1], eye[2] - 1.58); }
 
   }
@@ -808,6 +808,7 @@ function createDreamLook(renderer, scene, camera, refs) {
     sel('Look', 'on', [['true', 'Dream diorama'], ['false', 'Original']], () => { setOn(S.on === true || S.on === 'true'); document.body.classList.toggle('dream', S.on); });
     sel('Palette', 'palette', Object.entries(PALETTES).map(([k, p]) => [k, p.label]), resolvePalette);
     sel('Camera', 'camera', [['diorama', 'Diorama'], ['explore', 'Explore']], () => setZoom(S.camera === 'diorama' ? 1 : 0));
+    sel('See-through', 'cutaway', [['off', 'Solid scenery'], ['on', 'Reveal walker']]);
     sel('Weather', 'weather', [['clear', 'Clear'], ['fireflies', 'Fireflies'], ['rain', 'Rain'], ['snow', 'Snow']]);
     rng('Blur', 'blur', 0, 2, 0.05, (v) => { postMat.uniforms.uBlur.value = v; });
     rng('Focus band', 'focus', 0.3, 0.7, 0.01, (v) => { postMat.uniforms.uFocus.value = v; });

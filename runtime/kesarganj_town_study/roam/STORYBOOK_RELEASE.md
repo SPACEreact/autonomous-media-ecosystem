@@ -8,7 +8,7 @@ commit `93b5b308`. It is an art and input pass, not a complete town rebuild.
   solid foliage backed by small paper-like leaf clusters, not new billboard trees.
 - Pale clear air, sage and jade by day; ink-blue atmosphere with warm lights at
   dusk. Keep plaster warm but not yellow. Distance, not a screen-aligned fog
-  card, softens the landscape. Keep the foreground readable and tilt-shift light.
+  card, softens the landscape. The old dotted walker cutaway is opt-in. Keep the foreground readable and tilt-shift light.
 - Own procedural atlas and geometry. No newly imported scan, asset pack, API,
   or network request at runtime. Instance limits and shadow pass are unchanged.
 - Left movement and right look can operate together. Clear captured input on
